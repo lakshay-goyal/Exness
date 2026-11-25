@@ -1,82 +1,63 @@
 import { createClient, type RedisClientType } from 'redis';
-import { v4 as uuidv4 } from 'uuid';
 
-interface StreamMessage {
+// Redis Streams over the standard Redis protocol. In production REDIS_URL
+// points at Upstash (`rediss://default:<password>@<host>:6379`); locally it is
+// the redis:7 container. Only long-running container processes use this —
+// the Worker never talks to Redis.
+//
+// Upstash bills per command, so the API is deliberately small: one XADD per
+// event (with approximate MAXLEN trimming so the stream cannot grow forever)
+// and long-blocking XREADGROUP reads on the consumer side.
+
+export interface StreamEntry<T = unknown> {
+  id: string;
+  data: T;
+}
+
+interface RawStreamMessage {
   id: string;
   message: Record<string, string>;
 }
 
-interface StreamResponse {
+interface RawStreamResponse {
   name: string;
-  messages: StreamMessage[];
+  messages: RawStreamMessage[];
 }
 
-interface MessageData {
-  requestId?: string;
-  correlationId?: string;
-  [key: string]: unknown;
-}
+// Every entry carries its JSON payload in a single `message` field.
+const PAYLOAD_FIELD = 'message';
 
-const parseMessageData = (message: Record<string, string>): unknown => {
-  const payload: Record<string, string> = {};
-  for (const key in message) {
-    const value = message[key];
-    if (Object.prototype.hasOwnProperty.call(message, key) && value !== undefined) {
-      payload[key] = value;
-    }
+const parsePayload = (message: Record<string, string>): unknown => {
+  const raw = message[PAYLOAD_FIELD];
+  if (raw === undefined) {
+    return null;
   }
-  const jsonString = Object.values(payload).join('');
-  return JSON.parse(jsonString);
-};
-
-const extractRequestId = (data: unknown): string | undefined => {
-  const msgData = data as MessageData;
-  return msgData.requestId ?? msgData.correlationId;
-};
-
-const parseStreamEntry = (entry: unknown): unknown => {
-  const entryArray = entry as [string, string[]] | { message: Record<string, string> };
-  const rawFields = Array.isArray(entryArray) ? entryArray[1] : entryArray.message;
-  const payload: Record<string, string> = {};
-
-  if (Array.isArray(rawFields)) {
-    for (let index = 0; index < rawFields.length; index += 2) {
-      const key = rawFields[index];
-      const value = rawFields[index + 1];
-      if (key !== undefined && value !== undefined) {
-        payload[key] = value;
-      }
-    }
-  } else if (rawFields !== undefined && rawFields !== null && typeof rawFields === 'object') {
-    for (const key in rawFields) {
-      const value = rawFields[key];
-      if (Object.prototype.hasOwnProperty.call(rawFields, key) && value !== undefined) {
-        payload[key] = value;
-      }
-    }
-  }
-
-  const jsonString = Object.values(payload).join('');
-  if (jsonString === '') return null;
-
   try {
-    return JSON.parse(jsonString);
+    return JSON.parse(raw);
   } catch {
     return null;
   }
 };
 
+export interface ReadGroupOptions {
+  stream: string;
+  group: string;
+  consumer: string;
+  /** Milliseconds to block waiting for new entries (keep high on Upstash). */
+  blockMs: number;
+  count: number;
+  /** Re-read this consumer's delivered-but-unacknowledged entries instead of new ones. */
+  pending?: boolean;
+}
+
 class RedisStreams {
   private readonly client: RedisClientType;
-  private readonly consumerGroupInitialized: Set<string>;
-  private readonly url: string;
+  private readonly groups = new Set<string>();
 
   constructor(url: string) {
-    this.url = url;
     this.client = createClient({ url });
-    this.consumerGroupInitialized = new Set();
     this.client.on('error', (err: Error) => {
-      console.error(`Error creating client: ${String(err)}`);
+      console.error(`Redis client error: ${String(err)}`);
     });
   }
 
@@ -86,324 +67,62 @@ class RedisStreams {
     }
   }
 
-  async ensureConsumerGroup(streamName: string, groupName: string): Promise<void> {
-    if (this.consumerGroupInitialized.has(`${streamName}:${groupName}`)) {
-      return;
-    }
-
-    try {
-      await this.client.xGroupCreate(
-        streamName,
-        groupName,
-        '0',
-        { MKSTREAM: true },
-      );
-    } catch (error: unknown) {
-      if (error instanceof Error && error.message.includes('BUSYGROUP')) {
-        // Group already exists, ignore
-      } else {
-        console.error('Error creating consumer group:', error);
-      }
-    }
-
-    this.consumerGroupInitialized.add(`${streamName}:${groupName}`);
-  }
-
-  async addToRedisStream(
-    streamName: string,
-    data: MessageData,
-  ): Promise<{ messageId: string; requestId: string | undefined }> {
-    const dataToSend = { ...data };
-    
-    if (dataToSend.requestId === undefined && dataToSend.correlationId === undefined) {
-      dataToSend.requestId = uuidv4();
-    }
-
-    const messageId = await this.client.xAdd(
-      streamName,
-      '*',
-      { message: JSON.stringify(dataToSend) },
-    );
-    
-    return { messageId, requestId: dataToSend.requestId ?? dataToSend.correlationId };
-  }
-
-  async readRedisStream(
-    STREAM_KEY: string,
-    callbackFunction: (msg: unknown) => void,
-  ): Promise<void> {
-    let lastId = '$';
-    
-    while (true) {
-      if (!this.client.isOpen) return;
-
-      const response = await this.client.xRead(
-        [{ key: STREAM_KEY, id: lastId }],
-        { BLOCK: 0, COUNT: 1 },
-      ) as StreamResponse[] | null;
-
-      if (response !== null && response.length > 0 && response[0] !== undefined) {
-        const { messages } = response[0];
-
-        for (const msg of messages) {
-          const { id, message } = msg;
-          lastId = id;
-
-          const result = parseMessageData(message);
-          callbackFunction(result);
-          break;
-        }
-      }
-    }
-  }
-
-  private async readWithConsumerGroup(options: {
-    streamName: string;
-    blockMs: number;
-    consumerGroup: string;
-    consumerName: string;
-    requestIdFilter?: string;
-  }): Promise<unknown | null> {
-    const { streamName, blockMs, consumerGroup, consumerName, requestIdFilter } = options;
-    await this.ensureConsumerGroup(streamName, consumerGroup);
-
-    let response = await this.client
-      .xReadGroup(
-        consumerGroup,
-        consumerName,
-        [{ key: streamName, id: '0' }],
-        { BLOCK: 0, COUNT: 1 },
-      )
-      .catch(() => null) as StreamResponse[] | null;
-
-    if (
-      response === null ||
-      response.length === 0 ||
-      response[0] === undefined ||
-      response[0].messages.length === 0
-    ) {
-      response = await this.client.xReadGroup(
-        consumerGroup,
-        consumerName,
-        [{ key: streamName, id: '>' }],
-        { BLOCK: blockMs, COUNT: 1 },
-      ) as StreamResponse[] | null;
-    }
-
-    if (response === null || response.length === 0) {
-      return null;
-    }
-
-    const [firstResponse] = response;
-    if (firstResponse === undefined) {
-      return null;
-    }
-    const { messages } = firstResponse;
-    if (messages.length === 0) {
-      return null;
-    }
-
-    const [firstMessage] = messages;
-    if (firstMessage === undefined || typeof firstMessage !== 'object' || !('id' in firstMessage) || !('message' in firstMessage)) {
-      return null;
-    }
-
-    const { id, message } = firstMessage;
-    const result = parseMessageData(message);
-
-    try {
-      await this.client.xAck(streamName, consumerGroup, id);
-    } catch (ackError) {
-      console.error('Error acknowledging message:', ackError);
-    }
-
-    if (requestIdFilter !== undefined) {
-      const resultRequestId = extractRequestId(result);
-      if (resultRequestId !== requestIdFilter) {
-        return this.readWithConsumerGroup({ streamName, blockMs, consumerGroup, consumerName, requestIdFilter });
-      }
-    }
-
-    return result;
-  }
-
-  private async searchMessagesByRequestId(
-    streamName: string,
-    blockMs: number,
-    requestId: string,
-  ): Promise<unknown | null> {
-    // Step 1: Try reading new messages first
-    try {
-      const newMsgResponse = await this.client.xRead(
-        [{ key: streamName, id: '$' }],
-        { BLOCK: 100, COUNT: 10 },
-      ) as StreamResponse[] | null;
-
-      if (newMsgResponse !== null && newMsgResponse.length > 0 && newMsgResponse[0] !== undefined) {
-        const [firstResponse] = newMsgResponse;
-        for (const msg of firstResponse?.messages ?? []) {
-          const result = parseMessageData(msg.message);
-          const resultRequestId = extractRequestId(result);
-          if (resultRequestId === requestId) {
-            return result;
-          }
-        }
-      }
-    } catch {
-      // Ignore errors, continue to search existing messages
-    }
-
-    // Step 2: Search through existing messages from the beginning
-    let lastId = '0';
-    const maxAttempts = 200;
-    let attempts = 0;
-    const seenIds = new Set<string>();
-
-    while (attempts < maxAttempts) {
-      const response = await this.client.xRead(
-        [{ key: streamName, id: lastId }],
-        { BLOCK: blockMs > 0 ? Math.min(blockMs, 1000) : 0, COUNT: 10 },
-      ) as StreamResponse[] | null;
-
-      if (response === null || response.length === 0) {
-        return null;
-      }
-
-      const [firstResponse] = response;
-      if (firstResponse === undefined) {
-        return null;
-      }
-      const { messages } = firstResponse;
-      if (messages.length === 0) {
-        return null;
-      }
-
-      for (const msg of messages) {
-        if (seenIds.has(msg.id)) {
-          continue;
-        }
-        seenIds.add(msg.id);
-
-        if (typeof msg !== 'object' || !('id' in msg) || !('message' in msg)) {
-          continue;
-        }
-
-        const result = parseMessageData(msg.message);
-        const resultRequestId = extractRequestId(result);
-
-        if (resultRequestId === requestId) {
-          return result;
-        }
-      }
-
-      if (messages.length === 0) {
-        return null;
-      }
-
-      const lastMessage = messages[messages.length - 1];
-      if (typeof lastMessage === 'object' && 'id' in lastMessage) {
-        lastId = lastMessage.id;
-      } else {
-        return null;
-      }
-      attempts++;
-    }
-
-    return null;
-  }
-
-  private async readNextMessage(
-    streamName: string,
-    blockMs: number,
-  ): Promise<unknown | null> {
-    const response = await this.client.xRead([{ key: streamName, id: '$' }], {
-      BLOCK: blockMs,
-      COUNT: 1,
-    }) as StreamResponse[] | null;
-
-    if (response === null || response.length === 0) {
-      return null;
-    }
-
-    const [firstResponse] = response;
-    if (firstResponse === undefined) {
-      return null;
-    }
-    const { messages } = firstResponse;
-    if (messages.length === 0) {
-      return null;
-    }
-
-    const [firstMessage] = messages;
-    if (firstMessage === undefined || typeof firstMessage !== 'object' || !('id' in firstMessage) || !('message' in firstMessage)) {
-      return null;
-    }
-
-    return parseMessageData(firstMessage.message);
-  }
-
-  async readNextFromRedisStream(
-    streamName: string,
-    blockMs = 0,
-    options?: {
-      requestId?: string;
-      consumerGroup?: string;
-      consumerName?: string;
-    },
-  ): Promise<unknown | null> {
-    if (!this.client.isOpen) {
-      throw new Error('Redis client is not connected');
-    }
-
-    if (options?.consumerGroup !== undefined && options?.consumerName !== undefined) {
-      return this.readWithConsumerGroup({
-        streamName,
-        blockMs,
-        consumerGroup: options.consumerGroup,
-        consumerName: options.consumerName,
-        requestIdFilter: options.requestId,
-      });
-    }
-
-    if (options?.requestId !== undefined) {
-      return this.searchMessagesByRequestId(streamName, blockMs, options.requestId);
-    }
-
-    return this.readNextMessage(streamName, blockMs);
-  }
-
-  async readLatestFromRedisStream(streamName: string, count = 1): Promise<unknown[]> {
-    if (!this.client.isOpen) {
-      throw new Error('Redis client is not connected');
-    }
-
-    const response = await (this.client as unknown as { sendCommand: (args: string[]) => Promise<unknown[]> }).sendCommand([
-      'XREVRANGE',
-      streamName,
-      '+',
-      '-',
-      'COUNT',
-      String(count),
-    ]);
-
-    if (!Array.isArray(response)) {
-      return [];
-    }
-
-    return response
-      .map((entry) => parseStreamEntry(entry))
-      .filter((item): item is unknown => item !== null);
-  }
-
+  // Immediate close: a graceful QUIT would wait behind an in-flight blocking
+  // XREADGROUP (up to BLOCK ms) and outlive the container's SIGTERM grace period.
   async disconnect(): Promise<void> {
     if (this.client.isOpen) {
-      try {
-        await this.client.quit();
-      } catch {
-        // Ignore errors during disconnect
+      this.client.destroy();
+    }
+    await Promise.resolve();
+  }
+
+  async publish(stream: string, data: unknown, maxLen = 10_000): Promise<string> {
+    return this.client.xAdd(
+      stream,
+      '*',
+      { [PAYLOAD_FIELD]: JSON.stringify(data) },
+      { TRIM: { strategy: 'MAXLEN', strategyModifier: '~', threshold: maxLen } },
+    );
+  }
+
+  async ensureConsumerGroup(stream: string, group: string): Promise<void> {
+    const key = `${stream}:${group}`;
+    if (this.groups.has(key)) {
+      return;
+    }
+    try {
+      // '0' so a brand-new group also picks up entries written before it existed.
+      await this.client.xGroupCreate(stream, group, '0', { MKSTREAM: true });
+    } catch (error: unknown) {
+      if (!(error instanceof Error && error.message.includes('BUSYGROUP'))) {
+        throw error;
       }
+    }
+    this.groups.add(key);
+  }
+
+  async readGroup<T = unknown>(options: ReadGroupOptions): Promise<StreamEntry<T | null>[]> {
+    const { stream, group, consumer, blockMs, count, pending = false } = options;
+    await this.ensureConsumerGroup(stream, group);
+
+    const response = (await this.client.xReadGroup(
+      group,
+      consumer,
+      [{ key: stream, id: pending ? '0' : '>' }],
+      pending ? { COUNT: count } : { BLOCK: blockMs, COUNT: count },
+    )) as RawStreamResponse[] | null;
+
+    const messages = response?.[0]?.messages ?? [];
+    return messages.map(({ id, message }) => ({ id, data: parsePayload(message) as T | null }));
+  }
+
+  async ack(stream: string, group: string, ids: string[]): Promise<void> {
+    if (ids.length > 0) {
+      await this.client.xAck(stream, group, ids);
     }
   }
 }
+
+export type { RedisStreams };
 
 export const redisStreams = (url: string): RedisStreams => new RedisStreams(url);

@@ -1,309 +1,106 @@
-# Exness — AWS Architecture & Deployment Guide
+# Exness — Cloudflare Architecture
 
-Everything you need to understand, set up, and operate the AWS deployment.
-Companion to [infra/README.md](README.md) (quick reference).
+Companion to [infra/README.md](README.md) (setup and operations). This document
+explains the design and what changed from the AWS version.
 
----
-
-## 1. The Big Picture
+## 1. Big picture
 
 ```
-                                   ┌──────────────────────────────┐
-                                   │   GitHub repo  (monorepo)    │
-                                   │                              │
-                                   │  apps/Backend   apps/web     │
-                                   │  apps/Engine                 │
-                                   │  apps/DBstorage              │
-                                   │  packages/snap-shotting      │
-                                   │  apps/mobile  ◄── EXCLUDED   │
-                                   └──────────────┬───────────────┘
-                                                  │  git push → main
-                                                  ▼
-                                   ┌──────────────────────────────┐
-                                   │  GitHub Actions (deploy.yml) │
-                                   │  auth: OIDC → AWS_ROLE_ARN   │
-                                   │  (no AWS keys stored!)       │
-                                   └──────────────┬───────────────┘
-                 ┌────────────────────────────────┼────────────────────────────┐
-                 ▼                                ▼                            ▼
-   ┌──────────────────────-┐        ┌──────────────────────────┐   ┌─────────────────────┐
-   │  Terraform (infra/aws)│        │  docker build & push ×5  │   │  SSM Run Command    │
-   │  state → S3 bucket    │        │  tag: <git-sha>, latest  │   │  "run deploy.sh"    │
-   └──────────┬───────────-┘        └────────────┬─────────────┘   └──────────┬──────────┘
-              │ creates/updates                 │ pushes to                  │ executes on
-              ▼                                 ▼                            ▼
-┌────────────────────────────────────────── AWS ───────────────────────────────────────-───┐
-│                                                                                          │
-│   ┌────────────-─┐    ┌──────────────────────────────────────────────────────────────┐   │
-│   │ ECR ×5 repos │    │  VPC 10.0.0.0/16 — public subnet, NO NAT (saves $32/mo)      │   │
-│   │ exness-      │    │                                                              │   │
-│   │  backend     │    │   ┌────────────────── EC2 t3.medium ──────────────────┐      │   │
-│   │  engine      │───▶│   │  Docker Compose (/opt/exness)                     │      │   │
-│   │  snapshotting│    │   │                                                   │      │   │
-│   │  dbstorage   │    │   │  ┌─────────┐ ┌────────┐                           │      │   │
-│   │  web         │    │   │  │ backend │ │  web   │  ◄── public               │      │   │
-│   │              │    │   │  │  :8000  │ │ :3001  │      ports                │      │   │
-│   └──────-───────┘    │   │  └────┬────┘ └────────┘                           │      │   │
-│                       │   │       │                                           │      │   │
-│   ┌─────────────--┐    │   │  ┌────┴────┐ ┌──────────────┐ ┌───────────┐      │      │   │
-│   │ SSM Param     │    │   │  │ engine  │ │snap-shotting │ │ dbstorage │      │      │   │
-│   │ Store         │───▶│   │  └────┬────┘ └──────┬───────┘ └─────┬─────┘      │      │   │
-│   │ /exness/prod/*│   │   │       │             │               │             │      │   │
-│   │ (SecureString)│   │   │  ┌────┴─────┐ ┌─────┴────┐ ┌────────┴┐            │      │   │
-│   └─────────────--┘    │   │  │ postgres  │ │ mongodb  │ │  redis  │(internal)│      │   │
-│                       │   │  └──────────┘ └──────────┘ └─────────┘            │      │   │
-│   ┌─────────────-┐    │   └───────────────────▲───────────────────────────────┘      │   │
-│   │ S3 artifacts │────┼───────────────────────┘  compose file + deploy.sh            │   │
-│   └─────────────-┘    │                                                              │   │
-│                       │        Elastic IP  ◄── stable public address                 │   │
-│   ┌─────────────-┐    └──────────┬───────────────────────────────────────────────────┘   │
-│   │ S3 tf-state  │              │                                                        │
-│   └─────────────-┘              │                                                        │
-└───────────────────-─────────────┼────────────────────────────────────────────────────────┘
-                                  ▼
-                       Users / Browser
-                       http://<EIP>:3001  → Web app
-                       http://<EIP>:8000  → Backend API + WebSocket
+                      ┌──────────────────────────── Cloudflare ────────────────────────────┐
+ Browser / Mobile ───▶│ Worker "exness"                                                     │
+                      │  ├─ Static Assets  /*      Next.js export (apps/web/out)    [free]   │
+                      │  ├─ Express        /api/*  apps/Backend via node:http compat         │
+                      │  ├─ cron * * * * *         engine keep-alive / restart               │
+                      │  └─ DO EngineContainer ──▶ Container (lite, always on)               │
+                      │                              ├─ engine     :8080 /rpc /health        │
+                      │                              └─ dbstorage  stream consumer           │
+                      │  R2: Terraform state                                                 │
+                      └──────────────┬───────────────────────────────┬───────────────────────┘
+                                     │ HTTPS                         │ rediss://
+                              ┌──────▼──────┐                 ┌──────▼──────┐
+                              │   Convex    │                 │   Upstash   │
+                              │ users       │                 │ stream:     │
+                              │ openOrders  │◀── dbstorage ───│ dbStorage   │
+                              │ orders      │                 └─────────────┘
+                              │ auth*       │
+                              └─────────────┘
 ```
 
-Security group only opens **3001, 8000** (plus 80/443 for nginx). No port 22 — shell access is
-SSM Session Manager. Databases are reachable only inside the Compose network.
+## 2. Service mapping (AWS → Cloudflare)
 
----
-
-## 2. Why This Architecture (Cost)
-
-| Component | This setup | Managed alternative |
+| Before (AWS) | After | Notes |
 | --- | --- | --- |
-| Compute | 1× EC2 t3.medium ≈ $30/mo | 5× Fargate tasks ≈ $50/mo + ALB $18/mo |
-| Postgres | container on EC2 | RDS t4g.micro ≈ $13/mo |
-| Redis | container on EC2 | ElastiCache ≈ $12/mo |
-| MongoDB | container on EC2 | **DocumentDB ≈ $200+/mo** |
-| Networking | EIP (free while attached), no NAT | NAT gateway $32/mo |
-| **Total** | **≈ $35/mo** | **≈ $330+/mo** |
+| EC2 + Docker Compose (6 containers) | Worker + 1 Container | only the stateful engine is always on |
+| Next.js `next start` server | Workers Static Assets | every page is a client component, so it exports statically |
+| Express on EC2 :8000 | Same Express app in a Worker | `httpServerHandler` from `cloudflare:node` |
+| Postgres + Prisma | Convex | `packages/db/convex/*`; better-auth uses a custom Convex adapter |
+| MongoDB snapshots (`snap-shotting`) | removed | open positions are written transactionally to Convex instead |
+| Self-hosted Redis | Upstash Redis | persistence stream only |
+| Redis streams for backend↔engine RPC | HTTP through a Durable Object | no polling, no shared reply stream |
+| ECR | Cloudflare container registry | `wrangler deploy` builds and pushes |
+| SSM Parameter Store | Worker secrets + Convex env | values come from Terraform outputs and GitHub secrets |
+| S3 (state + deploy artifacts) | R2 (state) | deploy artifacts are no longer needed |
+| nginx + Let's Encrypt + EIP | Cloudflare edge | TLS and the custom domain come from the Worker route |
+| GitHub OIDC → IAM role | Cloudflare / R2 / Upstash API tokens | Cloudflare has no OIDC federation for deploys |
 
-Trade-off: single point of failure, data on instance EBS. Fine for this
-project; whole stack rebuilds from Terraform + ECR in minutes.
+## 3. Design decisions
 
----
+**Backend → engine over HTTP, not streams.** The old flow pushed a command to
+`stream:exness`. It then polled `stream:exnessReceive` for a matching
+`requestId`, using up to 200 XREADs, and that stream was never trimmed. That
+would be slow from a Worker and expensive on Upstash, which bills per command.
+Now the Worker calls `getContainer(env.ENGINE, 'singleton').fetch('/rpc')`.
+That is one HTTP round trip and costs no Redis commands.
 
-## 3. One-Time Setup, Command by Command
+**Margin and position are one transaction.** `engine.openPosition` checks and
+deducts the balance and inserts the `openOrders` row in a single serializable
+Convex mutation. `engine.closePosition` credits margin ± P&L and deletes the
+row the same way. A second close of the same order is rejected, so a manual
+close racing a stop-loss can no longer credit twice. Previously the balance
+was in Postgres and the positions were only in memory, so a crash stranded
+reserved margin.
 
-### Step 0 — Prerequisites
+**Snapshotting removed.** The old `snap-shotting` service imported the
+engine's state arrays in a *separate process*, so it only ever saved its own
+empty memory. Recovery now comes from `engine.loadState` on boot: users plus
+open positions from Convex.
 
-```sh
-brew install terraform awscli        # if not installed
-aws configure                        # admin credentials, only needed locally for bootstrap
-```
+**Upstash stream kept for persistence.** The engine `XADD`s closed orders and
+user upserts with approximate `MAXLEN ~ 10000` trimming. DBstorage reads with a
+consumer group using a stable consumer name and acknowledges entries only after
+Convex accepts the write. The writes are idempotent on `orderId`, which makes
+delivery at-least-once and safe. If Upstash is unreachable, the engine writes
+the event to Convex directly.
 
-### Step 1 — Bootstrap (creates state bucket + CI role)
+**Convex access control.** Every Convex function is public at the HTTP API, so
+each one requires a `secret` argument. It must match the deployment env var
+`CONVEX_SERVER_SECRET`, which is generated by Terraform. `@repo/db` injects it
+automatically.
 
-```sh
-cd infra/bootstrap
-terraform init
-# owner/repo form — NOT the full https:// URL
-terraform apply -var "github_repository=<YOUR-GITHUB-URL>"
-```
+**Always-on container.** `EngineContainer.onActivityExpired` is a no-op, so the
+container never sleeps. The minute cron calls `/health`, which also starts the
+container after a deploy, host maintenance or a crash. `core-entrypoint.sh`
+exits if either process dies, so the container restarts cleanly.
 
-Copy the two outputs:
+## 4. Verification done for this migration
 
-```sh
-terraform output tf_state_bucket          # → GitHub secret TF_STATE_BUCKET
-terraform output github_deploy_role_arn   # → GitHub secret AWS_ROLE_ARN
-```
+Everything below ran locally with no cloud credentials. Convex ran as an
+anonymous local backend and a Redis container stood in for Upstash.
 
-### Step 2 — GitHub secrets
+- `turbo check-types` for all packages, including the Worker build with workerd types.
+- `next build` static export.
+- `terraform validate` and `fmt` for both stacks.
+- `scripts/test-api.ts`, 15/15, against each runtime:
+  - Bun processes
+  - Docker Compose (nginx single origin)
+  - `wrangler dev`: Worker → Durable Object → real container in Docker
+- Engine restart restores open positions, which can then be closed.
+- A live Binance tick triggers a take-profit, and the trade is written to history.
+- The stream consumer group fully acknowledges every event.
+- The better-auth Convex adapter (user, session, update, delete, user-create hook)
+  works through better-auth's internal adapter.
+- The container shuts down cleanly on SIGTERM.
 
-GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**.
-Or with the `gh` CLI:
-
-```sh
-gh secret set AWS_ROLE_ARN         --body "arn:aws:iam::<account>:role/exness-github-deploy"
-gh secret set TF_STATE_BUCKET      --body "exness-tfstate-<account>-<suffix>"
-gh secret set JWT_SECRET           --body "$(openssl rand -base64 32)"
-gh secret set BETTER_AUTH_SECRET   --body "$(openssl rand -base64 32)"
-gh secret set GOOGLE_CLIENT_ID     --body "<from Google Cloud Console>"
-gh secret set GOOGLE_CLIENT_SECRET --body "<from Google Cloud Console>"
-gh secret set USER_EMAIL           --body "<nodemailer sender gmail>"
-gh secret set USER_PASSWORD        --body "<gmail app password>"
-```
-
-Optional repository **variable** (not secret): `AWS_REGION` — defaults to `ap-south-1`.
-
-```sh
-gh variable set AWS_REGION --body "ap-south-1"   # example override
-```
-
-### Step 3 — First deploy
-
-```sh
-git add .
-git commit -m "Add AWS infrastructure and CI/CD pipeline"
-git push origin main
-```
-
-Watch: GitHub repo → **Actions** tab. First run takes ~15–25 min
-(instance boot + 5 image builds + first image pulls). Service URLs appear in
-the run's **Summary** page when done.
-
-### (Optional) Run Terraform manually instead of CI
-
-```sh
-cd infra/aws
-export TF_VAR_jwt_secret=... TF_VAR_better_auth_secret=... \
-       TF_VAR_google_client_id=... TF_VAR_google_client_secret=... \
-       TF_VAR_user_email=... TF_VAR_user_password=...
-terraform init \
-  -backend-config="bucket=<TF_STATE_BUCKET>" \
-  -backend-config="key=exness/prod.tfstate" \
-  -backend-config="region=ap-south-1"
-terraform plan
-terraform apply
-terraform output        # URLs only — never secrets
-```
-
----
-
-## 4. How Env Files / Secrets Are Managed
-
-**There are no committed .env files for production.** Three layers:
-
-```
- GitHub Secrets                Terraform                    EC2 instance
-┌────────────────┐   TF_VAR_*  ┌───────-───────────┐  read    ┌─────────────────────┐
-│ JWT_SECRET     │────────────▶│ SSM Parameter     │◀────────-│ deploy.sh writes    │
-│ BETTER_AUTH_…  │  (sensitive)│ Store SecureString│ at deploy│ /opt/exness/.env    │
-│ GOOGLE_…  ×2   │             │ /exness/prod/*    │  time    │ (chmod 600)         │
-│ USER_EMAIL/PASS│             │                   │          │        │            │
-└────────────────┘             │ + Terraform-      │          │        ▼            │
-                               │ generated:        │          │ docker compose      │
-                               │ POSTGRES_PASSWORD │          │ --env-file .env     │
-                               │ MONGO_PASSWORD    │          │ injects into        │
-                               │ (random_password) │          │ containers          │
-                               └──────────────────-┘          └─────────────────────┘
-```
-
-| Variable | Source | Where it ends up |
-| --- | --- | --- |
-| `JWT_SECRET`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `USER_EMAIL`, `USER_PASSWORD` | GitHub secret → `TF_VAR_*` → SSM | backend container env |
-| `POSTGRES_PASSWORD`, `MONGO_PASSWORD` | generated by Terraform (`random_password`), never typed by you | SSM → DB containers + connection URLs |
-| `DATABASE_URL`, `REDIS_URL`, `MONGODB_URL` | composed inside `docker-compose.yml.tpl` (internal hostnames `postgres`, `redis`, `mongodb`) | all app containers |
-| `FRONTEND_URL`, `BACKEND_URL` | derived from Elastic IP by Terraform | backend/workers |
-| `NEXT_PUBLIC_BACKEND_URL` | Terraform output → docker **build arg** in CI (baked into web bundle) | web image at build time |
-| `IMAGE_TAG` | git SHA, appended to `.env` by deploy.sh | selects ECR image version |
-
-Guarantees:
-
-- Terraform **outputs contain zero secrets** (URLs, instance ID, bucket names only).
-- All secret variables are `sensitive = true` → masked in `terraform plan` logs.
-- CI logs never echo secret values (GitHub also masks registered secrets).
-- The instance fetches secrets at deploy time over IAM-authorized SSM calls;
-  `.env` on the box is root-only (`umask 077`).
-
-Local development is unchanged: `docker-compose.yml` + `apps/docker/env/.env.*`
-files keep working exactly as before.
-
----
-
-## 5. End-to-End Pipeline Flow
-
-```
- you                GitHub Actions                                    AWS
-  │
-  │ git push main
-  ├────────────────▶ ① checks
-  │                    bun install
-  │                    turbo check-types build --filter='!mobile'   ◄── mobile skipped
-  │                       │ pass
-  │                       ▼
-  │                  ② terraform
-  │                    OIDC assume AWS_ROLE_ARN ──────────────────▶ STS (15-min creds)
-  │                    init  (state from S3)                        S3 tf-state
-  │                    plan → apply ─────────────────────────────▶ creates/updates:
-  │                       │                                          ECR, VPC, EC2, EIP,
-  │                       │ outputs: urls, registry,                 SSM params, S3 artifacts,
-  │                       │          instance_id, bucket             compose file rendered→S3
-  │                       ▼
-  │                  ③ build-push  (5 parallel jobs)
-  │                    docker build -f apps/docker/<X>.Dockerfile
-  │                    web: --build-arg NEXT_PUBLIC_*=<EIP urls>
-  │                    push :<git-sha> + :latest ────────────────▶ ECR
-  │                       │
-  │                       ▼
-  │                  ④ deploy
-  │                    wait until instance Online in SSM
-  │                    ssm send-command ──────────────────────────▶ EC2 runs deploy.sh:
-  │                       │                                          1. s3 cp compose+script
-  │                       │                                          2. ssm get secrets → .env
-  │                       │                                          3. ecr login
-  │                       │                                          4. compose pull <sha>
-  │                       │                                          5. compose up -d
-  │                       │                                             (db-migrate runs
-  │                       │                                              Prisma migrations
-  │                       │                                              before backend starts)
-  │                       │ poll status ≤20 min
-  │                       ▼
-  │                  ⑤ summary: service URL table
-  │◀─────────────── Actions run Summary page
-  │
-  │   Pull requests: only ① + terraform plan. Nothing applied, nothing deployed.
-  │   Changes under apps/mobile/** or *.md: workflow doesn't even start.
-```
-
-Container boot order on the instance (Compose `depends_on`):
-
-```
-postgres ──healthy──┐
-redis    ──healthy──┼─▶ db-migrate (Prisma migrate, exits 0) ─▶ backend ─▶ web
-mongodb  ──healthy──┘                                        └▶ engine ─▶ snap-shotting
-                                                             └▶ dbstorage
-```
-
----
-
-## 6. Who Manages What
-
-| Concern | Managed by | Where |
-| --- | --- | --- |
-| State bucket, OIDC role | you, once | `infra/bootstrap` (local apply) |
-| ECR, VPC, EC2, EIP, IAM, SSM params, artifacts | Terraform via CI | `infra/aws` |
-| Prod compose topology | Terraform template → S3 | `infra/aws/templates/docker-compose.yml.tpl` |
-| Deploy procedure | shell script → S3, run via SSM | `infra/aws/templates/deploy.sh.tpl` |
-| Instance provisioning (docker install) | cloud-init, first boot only | `infra/aws/templates/user_data.sh` |
-| Build/test/deploy orchestration | GitHub Actions | `.github/workflows/deploy.yml` |
-| App secrets | GitHub Secrets → SSM SecureString | never in git, never in outputs |
-| DB passwords | Terraform `random_password` → SSM | you never see or type them |
-| Mobile app | **nothing here** — EAS | excluded everywhere |
-
----
-
-## 7. Day-2 Cheat Sheet
-
-```sh
-# Shell on the instance (no SSH key needed)
-aws ssm start-session --target $(cd infra/aws && terraform output -raw instance_id)
-
-# On the instance: status / logs
-docker compose -f /opt/exness/docker-compose.yml ps
-docker logs -f exness-backend
-
-# Read a secret (your IAM user, locally)
-aws ssm get-parameter --name /exness/prod/POSTGRES_PASSWORD --with-decryption --query Parameter.Value --output text
-
-# Roll back to an older build (on the instance)
-/opt/exness/deploy.sh <old-git-sha>
-
-# Tear everything down (keeps bootstrap: state bucket + OIDC role)
-cd infra/aws && terraform destroy
-```
-
----
-
-## 8. Known Gaps / Next Steps
-
-1. **HTTPS**: currently plain HTTP on the EIP. Point a domain at the EIP and
-   add Caddy (auto-TLS) in front, or put CloudFront before the ports.
-   Required before Google OAuth works on a public origin.
-2. **Backups**: schedule EBS snapshots (AWS Backup or DLM) — DB data lives on
-   the instance volume.
-3. **Bootstrap role** uses `AdministratorAccess`; scope down once resources stabilize.
+Not verified: a real `wrangler deploy`, `convex deploy` or `terraform apply`
+against live accounts (no credentials here), and Upstash's handling of blocking
+`XREADGROUP`, which local Redis stood in for.

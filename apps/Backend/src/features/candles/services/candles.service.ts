@@ -15,7 +15,7 @@ const symbolMapping: Record<string, string> = {
 };
 
 class CandlesService {
-  async initDatabase() {
+  initDatabase() {
     // No database initialization needed - we use Binance API directly
     console.log('✅ Candle service initialized (using Binance Kline API)');
   }

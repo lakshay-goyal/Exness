@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
 import { config } from '@repo/config';
-import { prisma } from '@repo/db';
+import { api, getDb } from '@repo/db';
 
 import { auth } from './better-auth.js';
 import { ensureTradingUser } from './trading-user.js';
@@ -17,9 +17,7 @@ export async function getMobileAuthUser(req: Request) {
     return null;
   }
 
-  const authUser = await prisma.authUser.findUnique({
-    where: { id: session.user.id },
-  });
+  const authUser = await getDb().query(api.authUsers.getById, { id: session.user.id });
 
   if (!authUser) {
     return null;

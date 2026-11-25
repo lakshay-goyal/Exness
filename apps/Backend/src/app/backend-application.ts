@@ -1,13 +1,13 @@
-import 'dotenv/config';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { toNodeHandler } from 'better-auth/node';
-import { config, redisStreams, API_ROUTES, MESSAGES } from '@repo/config';
+import { config, API_ROUTES, MESSAGES } from '@repo/config';
 
 import { auth } from '../features/auth/services/better-auth.js';
 import { candlesService } from '../features/candles/services/candles.service.js';
+import { EngineClient, type EngineFetch } from '../infrastructure/engine/engine-client.js';
 import authRouter from '../routes/auth.routes.js';
 import balanceRouter from '../routes/balance.routes.js';
 import assetRouter from '../routes/assets.routes.js';
@@ -19,16 +19,18 @@ import { globalErrorHandler, notFoundHandler } from '../validation/error-handler
 export class BackendApplication {
   readonly app: Express;
 
-  constructor() {
+  // engineFetch is injected per runtime: a Durable Object stub on Cloudflare
+  // (src/worker.ts), plain fetch to ENGINE_URL under Bun (src/index.ts).
+  constructor(private readonly engineFetch: EngineFetch) {
     this.app = express();
   }
 
-  async configure() {
+  configure() {
     this.configureSecurity();
     this.configureAuthAdapter();
     this.configureBodyParsing();
-    await this.configureRedisStreams();
-    await this.configureDatabases();
+    this.app.locals.engineClient = new EngineClient(this.engineFetch);
+    candlesService.initDatabase();
     this.configureRoutes();
     this.configureErrorHandling();
     return this;
@@ -68,16 +70,6 @@ export class BackendApplication {
     this.app.use(cookieParser());
   }
 
-  private async configureRedisStreams() {
-    const redisStreamClient = redisStreams(config.REDIS_URL);
-    await redisStreamClient.connect();
-    this.app.locals.redisStreams = redisStreamClient;
-  }
-
-  private async configureDatabases() {
-    await candlesService.initDatabase();
-  }
-
   private configureRoutes() {
     this.app.use(API_ROUTES.AUTH, authRouter);
     this.app.use(API_ROUTES.BALANCE, balanceRouter);
@@ -85,7 +77,8 @@ export class BackendApplication {
     this.app.use(API_ROUTES.CANDLES, candleRouter);
     this.app.use(API_ROUTES.TRADE, tradeRouter);
 
-    this.app.get('/', (_req, res) => {
+    // On Cloudflare `/` is the static web app, so health also lives under /api.
+    this.app.get(['/', '/api/health'], (_req, res) => {
       ResponseWriter.success(res, MESSAGES.SERVER_RUNNING);
     });
   }

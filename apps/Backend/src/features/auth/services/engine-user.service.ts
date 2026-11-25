@@ -1,9 +1,9 @@
 import type { Request } from 'express';
-import { getEngineStreamClient } from '../../../infrastructure/redis/engine-stream.service.js';
+import { getEngineClient } from '../../../infrastructure/engine/engine-client.js';
 
 class EngineUserService {
   async ensureEngineUser(req: Request, userId: string, userEmail: string) {
-    const { response } = await getEngineStreamClient(req).request({
+    const { response } = await getEngineClient(req).request({
       function: 'createUser',
       userId,
       userEmail,

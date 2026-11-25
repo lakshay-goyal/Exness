@@ -48,11 +48,12 @@ export const API_ROUTES = {
 } as const;
 
 // ============================================
-// Redis Stream Keys
+// Redis Stream Keys (Upstash in production)
 // ============================================
+// Backend -> Engine request/reply goes over HTTP (Worker -> Durable Object ->
+// engine container), so the only stream left is the engine's persistence
+// event log consumed by DBstorage.
 export const REDIS_STREAMS = {
-  EXNESS: 'stream:exness',
-  EXNESS_RECEIVE: 'stream:exnessReceive',
   DB_STORAGE: 'stream:dbStorage',
 } as const;
 
@@ -60,12 +61,29 @@ export const REDIS_STREAMS = {
 // Engine Constants
 // ============================================
 export const ENGINE_CONFIG = {
-  CONCURRENCY_LIMIT: 10,
-  MAX_WORKERS: 5,
-  CONSUMER_GROUP: 'engine-group',
-  CONSUMER_NAME_PREFIX: 'engine',
-  POLLING_TIMEOUT_MS: 10,
-  ERROR_RETRY_DELAY_MS: 1000,
+  /** Backend -> engine RPC timeout (covers a container cold start). */
+  RPC_TIMEOUT_MS: 10000,
+  RPC_PATH: '/rpc',
+  HEALTH_PATH: '/health',
+} as const;
+
+// ============================================
+// DB Storage Consumer Constants
+// ============================================
+export const DB_STORAGE_CONFIG = {
+  CONSUMER_GROUP: 'dbstorage',
+  /**
+   * Stable consumer name: exactly one DBstorage runs (inside the single engine
+   * container), and a per-host name would strand un-acked entries in a dead
+   * consumer's pending list after every container restart.
+   */
+  CONSUMER_NAME: 'dbstorage-main',
+  /** Long block keeps idle Upstash usage to ~2 commands/minute. */
+  BLOCK_MS: 30000,
+  BATCH_SIZE: 50,
+  ERROR_RETRY_DELAY_MS: 5000,
+  /** Approximate cap on stream length (XADD MAXLEN ~). */
+  STREAM_MAX_LEN: 10000,
 } as const;
 
 // ============================================
@@ -161,15 +179,6 @@ export const SUPPORTED_ASSETS = [
     imageUrl: 'https://s2.coinmarketcap.com/static/img/coins/200x200/5426.png',
   },
 ] as const;
-
-// ============================================
-// Legacy Export (for backwards compatibility)
-// ============================================
-export const constant = {
-  redisStream: REDIS_STREAMS.EXNESS,
-  secondaryRedisStream: REDIS_STREAMS.EXNESS_RECEIVE,
-  dbStorageStream: REDIS_STREAMS.DB_STORAGE,
-} as const;
 
 // ============================================
 // Security Constants

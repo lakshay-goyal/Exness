@@ -57,4 +57,18 @@ export default [
       'default-case': 'off',
     },
   },
+  // Worker-only files are type-checked against workerd types (tsconfig.worker.json).
+  {
+    files: ['src/worker.ts', 'src/engine-container.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: './tsconfig.worker.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
+    ignores: ['worker-configuration.d.ts'],
+  },
 ];

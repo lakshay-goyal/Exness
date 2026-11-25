@@ -1,0 +1,9 @@
+{
+  // Type-checks the Cloudflare Worker build (workerd runtime types from
+  // `wrangler types`, not Bun's) — the whole app is compiled against it.
+  "extends": "@repo/typescript-config/bun-app.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "worker-configuration.d.ts"]
+}

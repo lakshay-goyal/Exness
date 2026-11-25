@@ -15,7 +15,9 @@
     "typescript": "^5.9.2"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./streams": "./src/streams/index.ts",
+    "./load-env": "./src/env/load-dotenv.ts"
   },
   "peerDependencies": {
     "typescript": "^5"

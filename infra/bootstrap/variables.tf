@@ -1,21 +1,16 @@
-variable "aws_region" {
-  description = "AWS region for the Terraform state bucket."
+variable "cloudflare_account_id" {
+  description = "Cloudflare account ID (dashboard sidebar → Account ID)."
   type        = string
-  default     = "ap-south-1"
 }
 
 variable "project_name" {
-  description = "Prefix attached to created AWS resources."
+  description = "Prefix for created resources."
   type        = string
   default     = "exness"
 }
 
-variable "github_repository" {
-  description = "GitHub repository allowed to assume the deploy role, in 'owner/repo' form."
+variable "state_bucket_location" {
+  description = "R2 location hint for the state bucket (wnam, enam, weur, eeur, apac, oc)."
   type        = string
-
-  validation {
-    condition     = can(regex("^[^/]+/[^/]+$", var.github_repository))
-    error_message = "github_repository must look like 'owner/repo'."
-  }
+  default     = "apac"
 }

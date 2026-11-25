@@ -16,10 +16,7 @@ function run(command: string, args: string[]): void {
   }
 }
 
-console.log('Syncing docker env from root .env...');
-run('bun', ['run', 'sync:docker-env']);
-
-console.log('\nApplying dev overlay (volume mounts + watch mode)...');
+console.log('Applying dev overlay (volume mounts + watch mode)...');
 run('docker', ['compose', ...COMPOSE, 'up', '-d', '--remove-orphans']);
 
 console.log('\nDocker dev stack synced.');

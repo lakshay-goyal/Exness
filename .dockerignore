@@ -20,3 +20,9 @@ README.md
 .idea
 apps/docker
 
+!apps/docker/core-entrypoint.sh
+apps/mobile
+apps/web/out
+**/.wrangler
+infra
+!apps/docker/web-nginx.conf
