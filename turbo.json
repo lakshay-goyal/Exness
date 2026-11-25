@@ -13,7 +13,8 @@
       "outputs": [
         "dist/**",
         ".next/**",
-        "!.next/cache/**"
+        "!.next/cache/**",
+        "out/**"
       ],
       "env": [
         "NEXT_PUBLIC_BACKEND_URL"

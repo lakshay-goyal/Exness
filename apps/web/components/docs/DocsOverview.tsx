@@ -1,29 +1,39 @@
 import type { ReactElement } from 'react';
 import Image from 'next/image';
-import { Activity, Database, Radio, Server } from 'lucide-react';
+import { Activity, CandlestickChart, Database, Mail, Radio, Server } from 'lucide-react';
 import { Code, DocSection } from '@/components/docs/DocSection';
 import { openapiSpec } from '@/lib/openapi-spec';
 
 const PILLARS = [
   {
     icon: Server,
-    title: 'Backend API',
-    body: 'Stateless REST gateway — auth, market data, balance and trades.',
-  },
-  {
-    icon: Radio,
-    title: 'Redis Streams',
-    body: 'Ordered, asynchronous broker between the API and the Engine.',
+    title: 'Backend',
+    body: 'REST API and auth. Hands trading work to the Engine over queues and serves /close data from the DB.',
   },
   {
     icon: Activity,
     title: 'Engine',
-    body: 'In-memory matching, margin checks and liquidations on every tick.',
+    body: 'Holds userData and open orders in memory; consumes /trade, /balance and /open from a queue and replies on another.',
+  },
+  {
+    icon: Radio,
+    title: 'Live prices',
+    body: 'Price Poller takes Binance ticks and publishes bid/ask through Pub/Sub to a cluster of WS servers.',
+  },
+  {
+    icon: CandlestickChart,
+    title: 'Candles',
+    body: 'A queue and Batch Uploader write ticks into TimescaleDB, which the Backend reads as candles.',
   },
   {
     icon: Database,
     title: 'Persistence',
-    body: 'DBstorage worker writes to PostgreSQL / TimescaleDB; snapshots live in MongoDB.',
+    body: 'Users and closed orders flow through a queue to DB storage; Engine state is snapshotted for recovery.',
+  },
+  {
+    icon: Mail,
+    title: 'Workers',
+    body: 'Signup and trade events fan out to Email and SMS workers; a separate queue creates transactions.',
   },
 ] as const;
 
@@ -84,9 +94,10 @@ export function DocsOverview(): ReactElement {
       title="How the platform fits together"
       description={
         <>
-          Live market data streams from Binance, orders flow through the Backend API into the
-          in-memory Engine via Redis Streams, and dedicated services persist state to PostgreSQL,
-          TimescaleDB and MongoDB snapshots. Every endpoint is served under <Code>{baseUrl}</Code>.
+          Binance prices fan out to every client over WebSockets, orders travel from the Backend
+          to an in-memory Engine through queues, and dedicated workers handle storage, candles and
+          notifications — the topology above shows every hop. Every endpoint is served under{' '}
+          <Code>{baseUrl}</Code>.
         </>
       }
     >
@@ -105,18 +116,7 @@ export function DocsOverview(): ReactElement {
         ))}
       </div>
 
-      <div className="mt-6">
-        <FramedImage
-          src="/ExnessArchitecture.png"
-          alt="CryptoCFD system architecture"
-          width={1600}
-          height={1062}
-          caption="system architecture · overview"
-          priority
-        />
-      </div>
-
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {PILLARS.map(({ icon: Icon, title, body }) => (
           <div key={title} className="surface flex gap-4 rounded-2xl p-5">
             <span className="neu-sm flex size-9 shrink-0 items-center justify-center rounded-xl">

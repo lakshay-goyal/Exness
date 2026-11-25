@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { Code, DocSection } from '@/components/docs/DocSection';
+import { DocSection } from '@/components/docs/DocSection';
 import { FramedImage } from '@/components/docs/DocsOverview';
 import { cn } from '@/lib/utils';
 
@@ -24,12 +24,8 @@ const V1_UPGRADES: Array<[string, ReactNode]> = [
     'The Backend handles API requests and mounts user tokens, while the dedicated Engine microservice processes limits and liquidations in isolated processes with maximum safety.',
   ],
   [
-    'Redis Stream broker',
-    <>
-      Redis streams act as message brokers. The Backend streams order events onto{' '}
-      <Code>stream:exness</Code> and polls <Code>stream:exnessReceive</Code>. This creates an
-      asynchronous, robust thread model capable of handling thousands of requests concurrently.
-    </>,
+    'Queue-based messaging',
+    'The Backend pushes /trade, /balance and /open onto a queue the Engine consumes, and reads results back from a second queue — asynchronous, ordered and safe to replay.',
   ],
   [
     'TimescaleDB integration',
@@ -125,13 +121,13 @@ export function DocsArchitecture(): ReactElement {
           title="Distributed architecture"
           status="Active production"
           tone="active"
-          summary="The active system decouples state and scaling vectors into an event-driven core. The matching engine is extracted into an independent service (Engine), communicating through Redis Streams for thread-safe asynchronous order dispatching."
+          summary="The active system decouples state and scaling vectors into an event-driven core. The matching engine is extracted into an independent service (Engine), communicating through queues for thread-safe asynchronous order dispatching."
           image={{
             src: '/v1-architecture.png',
             alt: 'Event-driven microservices architecture (v1)',
             width: 1024,
             height: 679,
-            caption: 'version 1 · event-driven topology',
+            caption: 'version 1 · original whiteboard',
           }}
           listTitle="Version 1 upgrades"
           items={V1_UPGRADES}

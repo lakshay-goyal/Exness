@@ -11,7 +11,7 @@ import {
   Settings,
   Wallet,
 } from 'lucide-react';
-import { AsciiBackground } from '@/components/shared/AsciiBackground';
+import { ParticleWave } from '@/components/shared/ParticleWave';
 import { Container, Eyebrow, PillButton } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
 
@@ -365,7 +365,7 @@ export function HeroSection(): ReactElement {
       {/* backdrop */}
       <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[100svh] min-h-[640px]">
         <div className="mask-fade-b absolute inset-0">
-          <AsciiBackground variant="terrain" cell={13} intensity={0.5} speed={0.8} />
+          <ParticleWave center={0.6} amplitude={0.15} density={1.6} intensity={1.3} />
         </div>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_50%_38%,var(--background)_20%,transparent_75%)]" />
         <div className="absolute top-[-12rem] left-1/2 h-[28rem] w-[min(56rem,120vw)] -translate-x-1/2 rounded-full bg-white/[0.06] blur-[120px]" />

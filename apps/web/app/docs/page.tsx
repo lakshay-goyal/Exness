@@ -1,16 +1,33 @@
 import type { ReactElement } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowLeft } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Container, Eyebrow } from '@/components/shared/primitives';
+import { ParticleWave } from '@/components/shared/ParticleWave';
+import { ArchitectureDiagram } from '@/components/shared/ArchitectureDiagram';
 import { DocsMobileNav, DocsSidebar } from '@/components/docs/DocsSidebar';
 import { DocsOverview } from '@/components/docs/DocsOverview';
 import { DocsArchitecture } from '@/components/docs/DocsArchitecture';
 import { DocsInfrastructure } from '@/components/docs/DocsInfrastructure';
 import { DocsEndpoints } from '@/components/docs/DocsEndpoints';
-import { DocsApiReference } from '@/components/docs/DocsApiReference';
-import { DocSection } from '@/components/docs/DocSection';
+import { CodeBlock } from '@/components/docs/CodeBlock';
+import { getEndpointGroups } from '@/components/docs/endpoint-data';
 import { SiteFooter } from '@/components/landing/SiteFooter';
+
+function quickstart(): string {
+  const all = getEndpointGroups().flatMap((g) => g.endpoints);
+  const curl = (id: string): string => all.find((e) => e.id === id)?.curl ?? '';
+  return [
+    '# 1 · request a magic sign-in link',
+    curl('post-auth-login'),
+    '',
+    '# 2 · open a leveraged position',
+    curl('post-trade-create'),
+    '',
+    '# 3 · check your balance',
+    curl('get-balance'),
+  ].join('\n');
+}
 
 export default function DocsPage(): ReactElement {
   return (
@@ -18,9 +35,11 @@ export default function DocsPage(): ReactElement {
       <Navbar />
 
       {/* Header band */}
-      <header className="border-hairline relative overflow-hidden border-b pt-32 pb-14 md:pt-40 md:pb-20">
-        <div className="bg-grid mask-fade-b pointer-events-none absolute inset-0 opacity-70" />
-        <div className="pointer-events-none absolute top-10 left-1/2 h-64 w-[min(680px,90vw)] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl" />
+      <header className="relative overflow-hidden pt-32 pb-14 md:pt-40 md:pb-20">
+        <div className="mask-fade-b pointer-events-none absolute inset-0 opacity-60">
+          <ParticleWave center={0.78} amplitude={0.08} density={0.8} intensity={0.75} />
+        </div>
+        <div className="from-background pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t" />
         <Container className="relative">
           <Link
             href="/"
@@ -28,34 +47,46 @@ export default function DocsPage(): ReactElement {
           >
             <ArrowLeft className="size-3.5" /> Back to home
           </Link>
-          <div className="mt-6 flex flex-col gap-5">
-            <Eyebrow className="self-start">Developer documentation</Eyebrow>
-            <h1 className="font-display text-gradient max-w-3xl text-4xl font-medium tracking-[-0.035em] text-balance sm:text-5xl md:text-6xl">
-              Build on the CryptoCFD engine
-            </h1>
-            <p className="text-muted-foreground max-w-2xl text-base leading-relaxed text-pretty md:text-lg">
-              Architecture, infrastructure deep-dives and every REST endpoint — plus an interactive
-              explorer to send real requests against the API.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <a
-                href="#api-reference"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-black transition-colors hover:bg-zinc-200"
-              >
-                Open API explorer <ArrowUpRight className="size-4" />
-              </a>
-              <a
-                href="#architecture"
-                className="neu-sm neu-pressable inline-flex h-10 items-center rounded-full px-5 text-sm font-medium text-white"
-              >
-                Architecture
-              </a>
+          <div className="mt-6 grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
+            <div className="flex flex-col gap-5">
+              <Eyebrow className="self-start">Developer documentation</Eyebrow>
+              <h1 className="font-display text-gradient max-w-3xl text-4xl font-medium tracking-[-0.035em] text-balance sm:text-5xl md:text-6xl">
+                Build on the CryptoCFD engine
+              </h1>
+              <p className="text-muted-foreground max-w-xl text-base leading-relaxed text-pretty md:text-lg">
+                How the platform is wired, why it was rebuilt, and every REST endpoint — with
+                request bodies, responses and copy-ready commands.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <a
+                  href="#api-endpoints"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-black transition-colors hover:bg-zinc-200"
+                >
+                  API reference <ArrowDown className="size-4" />
+                </a>
+                <a
+                  href="#topology"
+                  className="neu-sm neu-pressable inline-flex h-10 items-center rounded-full px-5 text-sm font-medium text-white"
+                >
+                  System topology
+                </a>
+              </div>
+            </div>
+            <div className="surface ring-gradient relative min-w-0 rounded-2xl p-2 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)]">
+              <CodeBlock title="Quickstart" lang="bash" code={quickstart()} wrap />
             </div>
           </div>
         </Container>
       </header>
 
-      <Container className="py-12 md:py-16">
+      {/* Full-width topology */}
+      <Container className="relative">
+        <section id="topology" className="scroll-mt-24">
+          <ArchitectureDiagram caption="system topology · v1" />
+        </section>
+      </Container>
+
+      <Container className="py-16 md:py-24">
         <DocsMobileNav />
         <div className="grid gap-12 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
           <DocsSidebar />
@@ -64,14 +95,6 @@ export default function DocsPage(): ReactElement {
             <DocsArchitecture />
             <DocsInfrastructure />
             <DocsEndpoints />
-            <DocSection
-              id="api-reference"
-              index={5}
-              title="Interactive API reference"
-              description="Every API exposed in this environment — explore schemas, inspect examples and send live requests. Powered by Scalar."
-            >
-              <DocsApiReference />
-            </DocSection>
           </main>
         </div>
       </Container>

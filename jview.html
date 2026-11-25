@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Exness Architecture Review</title>
+<meta name="description" content="Cost, consistency and fault-tolerance review of the Exness trading platform, with a target design that makes the Engine the single source of truth." />
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --surface-2: #f1f0ec;
+    --text: #1c1b19;
+    --muted: #64615a;
+    --border: #e3e1da;
+    --accent: #2f5bd3;
+    --accent-soft: #e6ecfb;
+    --crit: #c62828;
+    --crit-soft: #fdecec;
+    --high: #c2570c;
+    --high-soft: #fdf0e6;
+    --med: #a07a00;
+    --med-soft: #fbf5df;
+    --low: #4b6b4f;
+    --low-soft: #e9f2ea;
+    --good: #1f8a4c;
+    --bar-now: #d4553f;
+    --bar-p1: #d59a2a;
+    --bar-p2: #2f9a5d;
+    --code-bg: #f1f0ec;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141413;
+      --surface: #1c1c1a;
+      --surface-2: #242421;
+      --text: #ecebe6;
+      --muted: #a19e95;
+      --border: #33322e;
+      --accent: #7f9cf5;
+      --accent-soft: #232b44;
+      --crit: #ff7b72;
+      --crit-soft: #3a1d1c;
+      --high: #f0a35e;
+      --high-soft: #3a2a1a;
+      --med: #e2c15a;
+      --med-soft: #343018;
+      --low: #8fc29a;
+      --low-soft: #1f2e22;
+      --good: #5fd08f;
+      --bar-now: #e0705c;
+      --bar-p1: #e2b04a;
+      --bar-p2: #4fc282;
+      --code-bg: #262623;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141413; --surface: #1c1c1a; --surface-2: #242421; --text: #ecebe6; --muted: #a19e95;
+    --border: #33322e; --accent: #7f9cf5; --accent-soft: #232b44; --crit: #ff7b72; --crit-soft: #3a1d1c;
+    --high: #f0a35e; --high-soft: #3a2a1a; --med: #e2c15a; --med-soft: #343018; --low: #8fc29a;
+    --low-soft: #1f2e22; --good: #5fd08f; --bar-now: #e0705c; --bar-p1: #e2b04a; --bar-p2: #4fc282;
+    --code-bg: #262623; --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.6 ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, .mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: .86em; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+  a { color: var(--accent); }
+
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+  nav.toc { position: sticky; top: 24px; align-self: start; font-size: 13.5px; }
+  nav.toc .label { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  nav.toc ol { list-style: none; padding: 0; margin: 0; counter-reset: toc; }
+  nav.toc li { counter-increment: toc; }
+  nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; border-left: 2px solid transparent; }
+    nav.toc a:hover { color: var(--text); background: var(--surface-2); }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 20px 16px 60px; gap: 16px; }
+    nav.toc { position: static; }
+    nav.toc ol { display: flex; flex-wrap: wrap; gap: 4px; }
+    nav.toc a { border: 1px solid var(--border); }
+  }
+
+  header.hero { margin-bottom: 36px; }
+  .eyebrow { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 8px 0 12px; letter-spacing: -.02em; }
+  .lede { font-size: 17px; color: var(--muted); max-width: 760px; margin: 0; }
+  .meta { margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+  section { margin: 56px 0; scroll-margin-top: 20px; }
+  h2 { font-size: 24px; letter-spacing: -.01em; margin: 0 0 6px; }
+  h2 + .sub { color: var(--muted); margin: 0 0 20px; }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 24px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .stat .num { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat .num small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .stat .cap { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .stat.crit .num { color: var(--crit); }
+  .stat.good .num { color: var(--good); }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
+  .diagram { overflow-x: auto; padding: 8px 4px; }
+  .diagram .mermaid { display: flex; justify-content: center; min-width: 640px; }
+  .diagram .mermaid svg { max-width: 100%; height: auto; }
+  .caption { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; border: 1px solid rgba(0,0,0,.2); }
+
+  .findings { display: grid; gap: 12px; }
+  details.f { background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; border-radius: 10px; box-shadow: var(--shadow); }
+  details.f > summary { cursor: pointer; list-style: none; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+  details.f > summary::-webkit-details-marker { display: none; }
+  details.f > summary .id { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); }
+  details.f > summary .t { font-weight: 600; }
+  details.f > summary .chev { color: var(--muted); transition: transform .15s; }
+  details.f[open] > summary .chev { transform: rotate(90deg); }
+  details.f .body { padding: 0 16px 16px 16px; border-top: 1px dashed var(--border); }
+  details.f .body p { margin: 12px 0 0; }
+  details.f .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+  @media (max-width: 720px) { details.f .grid2 { grid-template-columns: 1fr; } }
+  .box { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  .box b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
+  .where { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .crit { border-left-color: var(--crit); }
+  .high { border-left-color: var(--high); }
+  .med { border-left-color: var(--med); }
+  .low { border-left-color: var(--low); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+  .badge.crit { background: var(--crit-soft); color: var(--crit); }
+  .badge.high { background: var(--high-soft); color: var(--high); }
+  .badge.med { background: var(--med-soft); color: var(--med); }
+  .badge.low { background: var(--low-soft); color: var(--low); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+
+  .bars { display: grid; gap: 18px; }
+  .bar-group .bar-title { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .bar-row { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; font-size: 13px; margin: 3px 0; }
+  .bar-row .lab { color: var(--muted); }
+  .bar-track { background: var(--surface-2); border-radius: 4px; height: 14px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; min-width: 3px; }
+  .bar-row .val { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  .f-now { background: var(--bar-now); }
+  .f-p1 { background: var(--bar-p1); }
+  .f-p2 { background: var(--bar-p2); }
+
+  .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .pr { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .pr .n { font-family: ui-monospace, Menlo, monospace; color: var(--accent); font-size: 12px; }
+  .pr .h { font-weight: 600; margin: 2px 0 4px; }
+  .pr .d { color: var(--muted); font-size: 14px; }
+
+  .timeline { position: relative; padding-left: 28px; }
+  .timeline::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+  .phase { position: relative; margin-bottom: 22px; }
+  .phase::before { content: ""; position: absolute; left: -25px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+  .phase h3 { margin: 0 0 2px; }
+  .phase .eta { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+  .phase ul { margin: 6px 0 0; padding-left: 18px; }
+  .phase li { margin: 4px 0; }
+  .phase li .ref { color: var(--muted); font-size: 12.5px; }
+
+  .callout { border: 1px solid var(--border); background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; font-size: 14px; margin: 16px 0; }
+  .callout b { color: var(--accent); }
+  .yes { color: var(--good); font-weight: 600; }
+  .no { color: var(--crit); font-weight: 600; }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); padding-top: 18px; margin-top: 60px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <div class="label">Contents</div>
+  <ol>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#current">Current architecture</a></li>
+    <li><a href="#cost">Where the compute goes</a></li>
+    <li><a href="#hotspots">Cost hotspots</a></li>
+    <li><a href="#risks">Consistency risks</a></li>
+    <li><a href="#target">Target architecture</a></li>
+    <li><a href="#lifecycle">Order lifecycle</a></li>
+    <li><a href="#recovery">Recovery and fencing</a></li>
+    <li><a href="#engine">Engine hot loop</a></li>
+    <li><a href="#options">Option A vs B</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#metrics">What to measure</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero" id="summary">
+  <div class="eyebrow">Architecture review</div>
+  <h1>Exness: cut the polling, make the Engine the source of truth</h1>
+  <p class="lede">Most of the spend comes from clients polling three endpoints every 3 seconds, and every poll fans out into Convex reads. Convex is also the real authority today: the Engine only caches state and makes a synchronous Convex mutation for every order. This review lists the hotspots and the consistency gaps. It then proposes an Engine-authoritative design with a journal, snapshots and a push channel.</p>
+  <div class="meta">Branch <code>feat/cloudflare-migration</code> at <code>391af5e</code> · reviewed 2026-11-26 · scope: <code>apps/Engine</code>, <code>apps/Backend</code>, <code>apps/DBstorage</code>, <code>packages/db</code>, <code>packages/config</code>, <code>packages/trading-core</code>, web and mobile data fetching</div>
+
+  <div class="stats">
+    <div class="stat crit"><div class="num">100<small> /min</small></div><div class="cap">Convex function calls from one open web dashboard (3 s poll × 5 calls)</div></div>
+    <div class="stat crit"><div class="num">240k<small> docs/h</small></div><div class="cap">Convex documents read per dashboard-hour, because closed history is fully re-read on every poll (assumes 200 trades)</div></div>
+    <div class="stat crit"><div class="num">1<small> critical</small></div><div class="cap">The Engine fills orders at the bid/ask the <em>client</em> sends</div></div>
+    <div class="stat good"><div class="num">~99%<small> less</small></div><div class="cap">Idle request volume after moving from polling to push (Phase 2)</div></div>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<section id="current">
+  <h2>1. Current architecture</h2>
+  <p class="sub">What runs today on Cloudflare. Red marks the paths that burn compute or Convex quota continuously. Thick arrows run on every Binance tick.</p>
+  <div class="panel diagram">
+<pre class="mermaid">
+flowchart TB
+  subgraph CL["Clients"]
+    W["Web dashboard<br/>Next.js static"]
+    M["Mobile<br/>Expo"]
+  end
+  BN[("Binance SPOT<br/>bookTicker WS")]
+  BF[("Binance FUTURES<br/>klines REST")]
+  subgraph CF["Cloudflare"]
+    WK["Worker exness<br/>Express via node:http compat"]
+    CR["Cron every minute"]
+    DO["EngineContainer DO<br/>singleton"]
+    subgraph CT["Container - lite, 1/16 vCPU, 256 MiB"]
+      EN["Engine<br/>in-memory cache of users, positions, prices"]
+      DS["DBstorage<br/>stream consumer"]
+    end
+  end
+  CVX[("Convex<br/>users, openOrders, orders, auth")]
+  UP[("Upstash Redis<br/>stream:dbStorage")]
+
+  W -- "poll 3s: /trade/open, /trade/close, /balance" --> WK
+  M -- "post-trade refresh loops, 6-8 x 3 calls" --> WK
+  W -.-> BN
+  M -.-> BN
+  WK -- "auth lookup on EVERY request" --> CVX
+  WK -- "/balance + full closed history" --> CVX
+  WK -- "/trade/open, create, close" --> DO
+  DO --> EN
+  CR -- "/health" --> DO
+  WK -- "candles, uncached, up to 1500 rows" --> BF
+  EN -- "openPosition / closePosition, synchronous in hot path" --> CVX
+  EN -- "XADD close + user events" --> UP
+  UP -- "XREADGROUP block 30s" --> DS
+  DS -- "recordClosed / upsertFromEngine" --> CVX
+  BN == "every tick" ==> EN
+
+  classDef hot fill:#fde2e1,stroke:#d32f2f,color:#5c1111
+  classDef store fill:#e4e9fb,stroke:#4f63d2,color:#1b2150
+  classDef ok fill:#eef3ea,stroke:#5c8a5f,color:#1f3321
+  class WK,CVX hot
+  class UP,BN,BF store
+  class EN,DS,DO,CR ok
+</pre>
+  </div>
+  <div class="legend"><span><i style="background:#fde2e1"></i>continuous cost</span><span><i style="background:#e4e9fb"></i>external store or feed</span><span><i style="background:#eef3ea"></i>own compute</span></div>
+
+  <h3>Who owns what today</h3>
+  <div class="table-wrap panel" style="padding:0">
+  <table>
+    <thead><tr><th>Data</th><th>Written by</th><th>Read by</th><th>Real authority</th></tr></thead>
+    <tbody>
+      <tr><td>Balance</td><td>Engine through Convex <code>openPosition</code>/<code>closePosition</code>; Backend <code>users.ensure</code>; DBstorage <code>upsertFromEngine</code></td><td>Backend <code>/balance</code> reads Convex directly</td><td><span class="no">Convex</span> (three writers)</td></tr>
+      <tr><td>Open positions</td><td>Engine, in memory plus Convex in one mutation</td><td>Backend through Engine RPC</td><td>Convex (Engine rebuilds from it on boot)</td></tr>
+      <tr><td>Closed history</td><td>DBstorage from the stream, or the Engine fallback</td><td>Backend reads Convex directly</td><td>Convex, but written <em>after</em> settlement (see R2)</td></tr>
+      <tr><td>Prices</td><td>Engine Binance feed <strong>and the client order payload</strong></td><td>Engine SL/TP and closes</td><td><span class="no">Whoever wrote last</span> (see R1)</td></tr>
+      <tr><td>Accounts / userId</td><td>Backend <code>users.ensure</code> and Engine <code>createUser</code> → stream → <code>upsertFromEngine</code> (re-keys)</td><td>Everyone</td><td>Two writers that race</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="cost">
+  <h2>2. Where the compute goes</h2>
+  <p class="sub">One open web dashboard, per hour. Assumptions: a single tab, a 3 s poll (<code>apps/web/app/dashboard/page.tsx:337</code>) and 200 closed trades in the user's history. Bars are scaled to the current value of each metric.</p>
+
+  <div class="panel">
+    <div class="bars" id="bars"></div>
+    <div class="legend" style="margin-top:14px"><span><i class="f-now"></i>Now</span><span><i class="f-p1"></i>After Phase 1 (cheap fixes, still polling)</span><span><i class="f-p2"></i>After Phase 2 (push over WebSocket)</span></div>
+  </div>
+
+  <h3>Fan-out of a single 3-second poll tick</h3>
+  <div class="panel diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant W as Worker
+  participant X as Convex
+  participant D as Engine DO
+  participant E as Engine
+  par /trade/open
+    B->>W: GET /trade/open
+    W->>X: users.getByUserIdOrEmail (auth)
+    W->>D: rpc getOpenOrder
+    D->>E: POST /rpc
+  and /trade/close
+    B->>W: GET /trade/close
+    W->>X: users.getByUserIdOrEmail (auth)
+    W->>X: orders.listClosedByUser - collect() ALL rows
+  and /balance
+    B->>W: GET /balance
+    W->>X: users.getByUserIdOrEmail (auth)
+    W->>X: users.getByUserId
+  end
+  Note over B,E: 3 Worker invocations, 5 Convex calls, 1 DO request, 1 container RPC, repeated 20 times a minute even when nothing changed
+</pre>
+  </div>
+  <p class="caption">Live P&amp;L does not need any of these calls. Both clients already stream Binance bookTicker directly and can compute P&amp;L locally from the open positions.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="hotspots">
+  <h2>3. Cost hotspots</h2>
+  <p class="sub">Ordered by how much steady-state spend they cause. Click a row for the evidence and the fix.</p>
+  <div class="findings">
+
+    <details class="f crit" open>
+      <summary><span class="id">C1</span><span class="t">Web dashboard polls 3 endpoints every 3 s</span><span class="badge crit">critical</span></summary>
+      <div class="body">
+        <p>A <code>setInterval</code> runs <code>fetchOpenOrders</code>, <code>fetchCloseOrders</code> and <code>fetchBalance</code> every 3000 ms, even when the tab is hidden and nothing has changed. That is 60 Worker invocations a minute for each open tab.</p>
+        <div class="grid2">
+          <div class="box"><b>Why it costs</b>Workers bill per request, and each request fans out to Convex (C2, C3) and to the container (C4).</div>
+          <div class="box"><b>Fix</b>Phase 1: poll every 15 s, pause on <code>visibilitychange</code>, and refresh from mutation responses. Phase 2: push over WebSocket and drop the poll.</div>
+        </div>
+        <div class="where"><code>apps/web/app/dashboard/page.tsx:327-347</code></div>
+      </div>
+    </details>
+
+    <details class="f crit">
+      <summary><span class="id">C2</span><span class="t">The auth middleware reads Convex on every request</span><span class="badge crit">critical</span></summary>
+      <div class="body">
+        <p>The JWT is verified locally and already carries <code>userId</code> and <code>email</code>. The middleware still runs <code>users.getByUserIdOrEmail</code> on every call, which can mean two index lookups. With C1 that is 60 Convex calls a minute just for auth.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>Trust the signed claims. Put <code>userID</code> in the token at issue time. To catch deleted users, keep an isolate-level LRU cache (userId → account, 60 s TTL).</div>
+          <div class="box"><b>Saves</b>About 60% of all Convex calls coming from the dashboard.</div>
+        </div>
+        <div class="where"><code>apps/Backend/src/middleware/auth.ts:48</code></div>
+      </div>
+    </details>
+
+    <details class="f crit">
+      <summary><span class="id">C3</span><span class="t">Closed history is fully re-read on every poll</span><span class="badge crit">critical</span></summary>
+      <div class="body">
+        <p><code>listClosedByUser</code> runs <code>.collect()</code> with no limit. Its cost grows linearly with the user's history and is paid 20 times a minute. It is the largest source of Convex database bandwidth.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>Use <code>.paginate()</code> or <code>.take(50)</code> with a cursor. Refetch only after a close event, since history is append-only.</div>
+          <div class="box"><b>Saves</b>Document reads go from O(history × polls) to O(page × closes).</div>
+        </div>
+        <div class="where"><code>packages/db/convex/orders.ts:28-36</code> · <code>apps/Backend/src/features/trading/services/trade.service.ts:444</code></div>
+      </div>
+    </details>
+
+    <details class="f high">
+      <summary><span class="id">C4</span><span class="t">Open positions go through Worker → DO → container on every poll</span><span class="badge high">high</span></summary>
+      <div class="body">
+        <p>Each poll costs a Durable Object request and wakes the 1/16-vCPU container, which serialises every open order to JSON. Positions only change on open, close or an SL/TP trigger.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>The Engine pushes <code>PositionOpened</code>, <code>PositionClosed</code> and <code>BalanceChanged</code> events. The client keeps a local copy and computes the current price from its own Binance stream.</div>
+          <div class="box"><b>Saves</b>1,200 DO and RPC calls per dashboard-hour drop to roughly zero.</div>
+        </div>
+        <div class="where"><code>apps/Backend/src/features/trading/services/trade.service.ts:368</code> · <code>apps/Engine/src/features/orders/get-open-orders.handler.ts</code></div>
+      </div>
+    </details>
+
+    <details class="f high">
+      <summary><span class="id">C5</span><span class="t">Mobile refresh loops after each trade (18–24 requests)</span><span class="badge high">high</span></summary>
+      <div class="body">
+        <p><code>refreshDashboardDataUntil</code> repeats the full profile fetch (3 requests) up to 6–8 times, at 350–400 ms intervals, until the new order appears. The create and close responses already know the result.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>Return the new position and balance from the Engine reply and apply them locally. With push (Phase 2) the event arrives on its own.</div>
+          <div class="box"><b>Saves</b>About 20 requests per trade drop to 1.</div>
+        </div>
+        <div class="where"><code>apps/mobile/src/components/HelloWorldScreen.tsx:2344-2395</code></div>
+      </div>
+    </details>
+
+    <details class="f high">
+      <summary><span class="id">C6</span><span class="t">The Engine tick loop allocates and scans per message on 1/16 vCPU</span><span class="badge high">high</span></summary>
+      <div class="body">
+        <p>Spot bookTicker sends a message on every best bid or ask change, which can mean hundreds a second for BTC during volatility. For each message the Engine:</p>
+        <ul>
+          <li>parses the JSON,</li>
+          <li>copies the whole <code>prices</code> array (<code>upsertPrice</code> spreads it, then <code>splice</code> copies it again),</li>
+          <li>filters <em>all</em> open orders,</li>
+          <li>runs <code>prices.find</code> inside that loop.</li>
+        </ul>
+        <p>The cost is O(orders) per tick, plus garbage-collection pressure, on the smallest instance type.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>Keep a <code>Map&lt;asset, Quote&gt;</code> updated in place. Coalesce ticks per symbol (flush every 25–50 ms). Index trigger prices per symbol and side with sorted heaps, so each tick is O(triggered). See <a href="#engine">section 8</a>.</div>
+          <div class="box"><b>Saves</b>CPU stays flat as the order count grows. Fewer GC pauses mean steadier RPC latency.</div>
+        </div>
+        <div class="where"><code>apps/Engine/src/features/market-data/binance-market-data.service.ts:67-97</code> · <code>packages/trading-core/src/domain/prices.ts:30</code></div>
+      </div>
+    </details>
+
+    <details class="f med">
+      <summary><span class="id">C7</span><span class="t">Candles are proxied uncached from Binance futures</span><span class="badge med">medium</span></summary>
+      <div class="body">
+        <p>Every chart load and interval switch makes a Worker call, which fetches up to 1500 klines. Identical requests from different users are not shared.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>Use <code>caches.default</code> keyed by symbol and interval, with a TTL per interval (1m → 15 s, 1h → 5 min, 1d → 1 h). Or let clients call the public klines API directly, as they already do for the WebSocket.</div>
+          <div class="box"><b>Also</b>Remove the duplicated <code>symbolMapping</code> and <code>allowedIntervals</code> in the two candle services.</div>
+        </div>
+        <div class="where"><code>apps/Backend/src/features/candles/services/binance-kline.service.ts:822</code></div>
+      </div>
+    </details>
+
+    <details class="f med">
+      <summary><span class="id">C8</span><span class="t">A synchronous Convex mutation sits in the order hot path</span><span class="badge med">medium</span></summary>
+      <div class="body">
+        <p>Open and close both wait on a round trip to Convex, which may be in another region. Order latency is therefore bounded by Convex, and a Convex outage stops all trading. SL/TP closes also queue up behind it.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>Make journal append the commit point. A single Redis EVAL in the same region takes a few ms. Convex becomes a batched projection (see the target design).</div>
+          <div class="box"><b>Saves</b>One Convex mutation per order becomes 1/N of a batched mutation.</div>
+        </div>
+        <div class="where"><code>apps/Engine/src/features/orders/create-order.handler.ts:120</code> · <code>close-order.handler.ts:62</code></div>
+      </div>
+    </details>
+
+    <details class="f low">
+      <summary><span class="id">C9</span><span class="t">Smaller items: Express in the Worker, the minute cron, the 10 MB body limit</span><span class="badge low">low</span></summary>
+      <div class="body">
+        <p>Running Express through <code>node:http</code> compat makes the bundle and cold starts heavier than a native router such as Hono. The minute cron is 43k invocations a month, which is cheap; a DO alarm or the Container's built-in monitor could replace it. <code>express.json({ limit: '10mb' })</code> is far larger than any order payload needs (16 KB is enough).</p>
+        <div class="where"><code>apps/Backend/src/app/backend-application.ts:168</code> · <code>apps/Backend/src/worker.ts:29</code></div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="risks">
+  <h2>4. Consistency and fault-tolerance risks</h2>
+  <p class="sub">These risks decide whether the Engine can be trusted as the single source of truth.</p>
+  <div class="findings">
+
+    <details class="f crit" open>
+      <summary><span class="id">R1</span><span class="t">Orders fill at the bid/ask sent by the client</span><span class="badge crit">critical</span></summary>
+      <div class="body">
+        <p><code>createOrderFunction</code> takes <code>command.bid</code> and <code>command.ask</code> from the request body, fills the order at that price and then <strong>overwrites the Engine's own price cache</strong> with it. A crafted request (a BTC buy with <code>ask=1</code>) opens at a fake price and can be closed straight away for profit. Until the next Binance tick, the overwritten cache also affects manual closes and <code>getOpenOrder</code> for every user of that asset.</p>
+        <div class="panel diagram" style="margin-top:12px">
+<pre class="mermaid">
+sequenceDiagram
+  participant A as Attacker
+  participant W as Worker
+  participant E as Engine
+  A->>W: POST /trade/create (symbol btc, type buy, ask 1, bid 1)
+  W->>E: createOrder (zod only checks the values are positive)
+  E->>E: executionPrice = ask = 1
+  E->>E: prices.upsert(btc, bid 1, ask 1)
+  E-->>A: order opened at 1
+  A->>W: POST /trade/close
+  E->>E: close at the real bid (about 95000) once the next tick lands
+  Note over A,E: profit = (95000 - 1) x quantity
+</pre>
+        </div>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>The Engine fills only at its own feed price. The client sends <code>expectedPrice</code> and <code>maxSlippageBps</code>, and the Engine rejects the order if the fill is outside that band. If the feed is stale (no tick for more than 2 s), it rejects the order instead of using an old price.</div>
+          <div class="box"><b>Effort</b>Small. Change <code>create-order.handler.ts</code>, <code>trading.schemas.ts</code> and both clients' payloads.</div>
+        </div>
+        <div class="where"><code>apps/Engine/src/features/orders/create-order.handler.ts:40-100</code> · <code>apps/Backend/src/validation/schemas/trading.schemas.ts:26-27</code></div>
+      </div>
+    </details>
+
+    <details class="f high">
+      <summary><span class="id">R2</span><span class="t">A crash after settlement can lose the trade from history</span><span class="badge high">high</span></summary>
+      <div class="body">
+        <p><code>closePosition</code> commits first: it credits the balance and deletes the open row. The history event is <code>XADD</code>ed afterwards. If the process dies between those two steps, the balance moves but the trade never appears in history. The Convex fallback only covers Upstash being unreachable, not a crash.</p>
+        <div class="grid2">
+          <div class="box"><b>Quick fix (keep Convex as authority)</b>Insert the <code>orders</code> history row inside the same <code>closePosition</code> mutation. Close events then no longer need the stream.</div>
+          <div class="box"><b>Target fix</b>The journal event <em>is</em> the settlement, so the balance change and the history record are one entry.</div>
+        </div>
+        <div class="where"><code>apps/Engine/src/features/orders/close-order.handler.ts:62-124</code></div>
+      </div>
+    </details>
+
+    <details class="f high">
+      <summary><span class="id">R3</span><span class="t">MAXLEN trimming can delete events that were never consumed</span><span class="badge high">high</span></summary>
+      <div class="body">
+        <p><code>XADD … MAXLEN ~ 10000</code> trims by length and ignores consumer acknowledgements. If DBstorage is stuck (a poison entry, a Convex outage, a crash loop) while more than 10k events arrive, the unprojected events are silently dropped.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>Stop trimming on append. After each acknowledged batch, the projector runs <code>XTRIM MINID &lt;oldest unacked or snapshot id&gt;</code>.</div>
+          <div class="box"><b>Alert</b>Alert on consumer-group lag (<code>XINFO GROUPS</code> → <code>lag</code>).</div>
+        </div>
+        <div class="where"><code>packages/config/src/constant/index.ts:86</code> · <code>packages/config/src/streams/index.ts:80</code></div>
+      </div>
+    </details>
+
+    <details class="f high">
+      <summary><span class="id">R4</span><span class="t">No idempotency, so a timeout can lead to a duplicate position</span><span class="badge high">high</span></summary>
+      <div class="body">
+        <p>The Backend aborts after 10 s and tells the user the order "may have been cancelled". The Engine may already have filled it. A retry creates a second position with a new <code>orderId</code>, because the server generates the ID.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>The client generates a <code>clientOrderId</code> (UUID v7). The Engine keeps the recent IDs (in the journal and in a memory LRU) and returns the original result on a retry. On timeout the client asks <code>GET /trade/by-client-id/:id</code>.</div>
+          <div class="box"><b>Also</b>Return HTTP 504 with a status of <code>unknown</code>, not 408 with "cancelled".</div>
+        </div>
+        <div class="where"><code>apps/Backend/src/features/trading/services/trade.service.ts:351</code> · <code>apps/Engine/src/features/orders/create-order.handler.ts:105</code></div>
+      </div>
+    </details>
+
+    <details class="f med">
+      <summary><span class="id">R5</span><span class="t">Two writers for accounts, and the Engine user set drifts</span><span class="badge med">medium</span></summary>
+      <div class="body">
+        <p>The Backend creates accounts with <code>users.ensure</code>. The Engine adds users to memory on <code>createUser</code> RPC and later re-keys them in Convex through <code>upsertFromEngine</code>, which rewrites positions and history. The Engine only learns about users at boot or through a login-time RPC whose failure is only logged. After such a failure, orders return "User not found" until the user logs in again. New in-memory users also always start with <code>INITIAL_USER_BALANCE</code>, whatever Convex holds.</p>
+        <div class="grid2">
+          <div class="box"><b>Fix</b>Make the Engine the only account writer. The Backend sends <code>EnsureAccount</code>; the Engine journals <code>AccountOpened</code>; the projector writes Convex. If a command arrives for an unknown user, the Engine loads the account instead of rejecting it.</div>
+          <div class="box"><b>Remove</b>The userId re-keying. Key accounts on the better-auth <code>authUser.id</code> only.</div>
+        </div>
+        <div class="where"><code>apps/Engine/src/features/users/create-user.handler.ts</code> · <code>packages/db/convex/users.ts:57-118</code> · <code>apps/Backend/src/features/auth/services/auth.service.ts:59</code></div>
+      </div>
+    </details>
+
+    <details class="f med">
+      <summary><span class="id">R6</span><span class="t">The Engine has no single-writer ordering</span><span class="badge med">medium</span></summary>
+      <div class="body">
+        <p>Handlers are <code>async</code> and interleave at every <code>await</code>: RPCs and tick-driven SL/TP closes run concurrently. Only the <code>closing</code> Set and the Convex transactions prevent double settlement. Once the Engine is the authority there is no database to absorb races, so every state change must go through one ordered queue.</p>
+        <div class="where"><code>apps/Engine/src/rpc/engine-server.ts:49</code> · <code>binance-market-data.service.ts:96</code> · <code>close-order.handler.ts:20</code></div>
+      </div>
+    </details>
+
+    <details class="f med">
+      <summary><span class="id">R7</span><span class="t">Unbounded in-memory <code>closeOrders</code> on a 256 MiB container</span><span class="badge med">medium</span></summary>
+      <div class="body">
+        <p>Every close is <code>unshift</code>ed into an array that nothing trims, which is also O(n) per insert. The Backend reads history from Convex, so this array only feeds the unused <code>getCloseOrders</code> RPC. Memory grows until the container is OOM-killed, and the restart briefly halts trading and SL/TP.</p>
+        <div class="where"><code>apps/Engine/src/features/orders/close-order.handler.ts:103</code> · <code>get-closed-orders.handler.ts</code></div>
+      </div>
+    </details>
+
+    <details class="f med">
+      <summary><span class="id">R8</span><span class="t">No fencing between Engine instances</span><span class="badge med">medium</span></summary>
+      <div class="body">
+        <p>During a deploy rollover or a crash restart, two containers can briefly overlap. Both run Binance feeds and fire SL/TP. Convex rejects a double close today, but with an Engine-authoritative journal, two writers would split the history.</p>
+        <div class="box" style="margin-top:12px"><b>Fix</b>On boot, <code>INCR engine:epoch</code>. Every journal append is a Lua script that checks the epoch before <code>XADD</code>, so a stale instance's writes fail and it shuts down. This adds no steady-state Redis commands. See <a href="#recovery">section 7</a>.</div>
+      </div>
+    </details>
+
+    <details class="f low">
+      <summary><span class="id">R9</span><span class="t">Smaller domain and security notes</span><span class="badge low">low</span></summary>
+      <div class="body">
+        <ul>
+          <li><strong>Price source mismatch.</strong> Fills and live prices use Binance <em>spot</em> bookTicker, while charts use <em>futures</em> klines (<code>fapi</code>). The chart will not match the fill price.</li>
+          <li><strong>Leverage has no effect.</strong> Margin is the full notional (<code>trading-core/src/domain/orders.ts:7</code>). There is no liquidation and no equity check, so a short position can lose more than its margin and the balance can go negative.</li>
+          <li><strong>CORS.</strong> <code>origin: true</code> with <code>credentials: true</code> reflects any origin for cookie-based <code>/api/auth</code> routes (<code>backend-application.ts:47</code>). Pin it to <code>FRONTEND_URL</code>.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="target">
+  <h2>5. Target architecture: the Engine as source of truth</h2>
+  <p class="sub">Same Cloudflare footprint (one Worker, one DO, one container, Upstash, Convex) with different responsibilities.</p>
+
+  <div class="principles">
+    <div class="pr"><div class="n">P1</div><div class="h">Single writer</div><div class="d">Only the Engine changes balances, positions and accounts. Everyone else sends it commands.</div></div>
+    <div class="pr"><div class="n">P2</div><div class="h">Journal is the commit point</div><div class="d">Each state change is a numbered event, appended durably before the reply. Memory is a projection of the journal.</div></div>
+    <div class="pr"><div class="n">P3</div><div class="h">Convex is a read model</div><div class="d">It holds the projection, history, snapshots and auth, and is updated in batches. It is never in the order hot path.</div></div>
+    <div class="pr"><div class="n">P4</div><div class="h">Push, don't poll</div><div class="d">Clients hold one hibernatable WebSocket to the DO, which forwards Engine events per user.</div></div>
+    <div class="pr"><div class="n">P5</div><div class="h">Engine owns prices</div><div class="d">Fills use the Engine feed only. If the feed is stale, the Engine rejects the order (fails closed).</div></div>
+    <div class="pr"><div class="n">P6</div><div class="h">Idempotent everywhere</div><div class="d">Commands carry a <code>clientOrderId</code>. Events carry <code>seq</code> and <code>epoch</code>, and the projector skips any seq it has already applied.</div></div>
+  </div>
+
+  <div class="panel diagram" style="margin-top:18px">
+<pre class="mermaid">
+flowchart TB
+  subgraph CL["Clients"]
+    W["Web"]
+    M["Mobile"]
+  end
+  BN[("Binance spot<br/>bookTicker")]
+  subgraph CF["Cloudflare"]
+    WK["Worker API<br/>Hono, local JWT verify,<br/>isolate cache, edge-cached candles"]
+    subgraph DOX["EngineContainer DO"]
+      GW["WS gateway<br/>hibernatable sockets, per-user topics"]
+      PX["RPC proxy"]
+    end
+    subgraph CT["Engine container"]
+      SEQ["Command sequencer<br/>one ordered queue"]
+      ST["State<br/>accounts, positions, quotes"]
+      RISK["Risk loop<br/>coalesced ticks + trigger index"]
+      JW["Journal writer<br/>Lua: epoch check + XADD"]
+      SNAP["Snapshotter<br/>every 1000 events or 5 min"]
+      PRJ["Projector<br/>batch to Convex"]
+    end
+  end
+  UP[("Upstash<br/>engine:journal")]
+  CVX[("Convex<br/>read models, history,<br/>snapshots, auth")]
+
+  W -- "HTTPS commands + clientOrderId" --> WK
+  M -- "HTTPS commands + clientOrderId" --> WK
+  W <== "WebSocket events" ==> GW
+  M <== "WebSocket events" ==> GW
+  WK --> PX
+  PX -- "/rpc" --> SEQ
+  BN --> RISK
+  RISK -- "CloseOrder commands" --> SEQ
+  SEQ --> JW
+  JW -- "append, then ack" --> UP
+  JW --> ST
+  ST -- "/events stream" --> GW
+  UP -- "XREADGROUP" --> PRJ
+  PRJ -- "applyEvents batch, idempotent on seq" --> CVX
+  SNAP --> CVX
+  WK -- "history page, auth" --> CVX
+
+  classDef new fill:#dff3e4,stroke:#2e8b57,color:#123d22
+  classDef store fill:#e4e9fb,stroke:#4f63d2,color:#1b2150
+  class SEQ,JW,SNAP,GW,RISK new
+  class UP,CVX,BN store
+</pre>
+  </div>
+  <div class="legend"><span><i style="background:#dff3e4"></i>new component</span><span><i style="background:#e4e9fb"></i>store or feed</span></div>
+
+  <h3>Responsibilities after the change</h3>
+  <div class="table-wrap panel" style="padding:0">
+  <table>
+    <thead><tr><th>Concern</th><th>Now</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td>Balance and positions authority</td><td>Convex transaction</td><td>Engine memory, committed by a journal append</td></tr>
+      <tr><td>Order hot-path dependency</td><td>Convex round trip</td><td>One Upstash <code>EVAL</code> (epoch check + XADD)</td></tr>
+      <tr><td>Trade history</td><td>Written after settlement, can be lost</td><td>Same journal event as the settlement</td></tr>
+      <tr><td>Recovery</td><td>Load all users and positions from Convex</td><td>Snapshot plus replay of the journal tail</td></tr>
+      <tr><td>Client freshness</td><td>3 s polling</td><td>Push within about 50 ms of commit, plus a resync on reconnect</td></tr>
+      <tr><td>Account creation</td><td>Backend and Engine both write</td><td>Only the Engine (<code>EnsureAccount</code> command)</td></tr>
+      <tr><td>Fill price</td><td>Client-supplied</td><td>Engine feed, with a slippage guard</td></tr>
+      <tr><td>Event shape</td><td><code>{function, message}</code> JSON string</td><td><code>{seq, epoch, type, ts, payload}</code>, versioned</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Journal event types</h3>
+  <div class="table-wrap panel" style="padding:0">
+  <table>
+    <thead><tr><th>Event</th><th>Payload</th><th>Projection</th></tr></thead>
+    <tbody>
+      <tr><td><code>AccountOpened</code></td><td>userId, email, balance</td><td>Insert <code>users</code></td></tr>
+      <tr><td><code>PositionOpened</code></td><td>position, margin, balanceAfter, clientOrderId</td><td>Insert <code>openOrders</code>, patch balance</td></tr>
+      <tr><td><code>PositionClosed</code></td><td>orderId, closePrice, pnl, reason, balanceAfter</td><td>Delete <code>openOrders</code>, insert <code>orders</code>, patch balance</td></tr>
+      <tr><td><code>CommandRejected</code> (optional)</td><td>clientOrderId, reason</td><td>Idempotent replay of rejections</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="caption">Carrying <code>balanceAfter</code> (not a delta) keeps the projection idempotent and lets drift be detected: the projected balance must equal the Engine balance at the same seq.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="lifecycle">
+  <h2>6. Order lifecycle in the target design</h2>
+  <p class="sub">Synchronous path (blue background) versus asynchronous fan-out. The client gets a reply only after the event is durable.</p>
+  <div class="panel diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant C as Client
+  participant W as Worker
+  participant D as Engine DO
+  participant E as Engine sequencer
+  participant J as Upstash journal
+  participant P as Projector
+  participant X as Convex
+  rect rgba(80,120,220,0.08)
+  C->>W: POST /trade/create (clientOrderId, symbol, qty, expectedPrice, maxSlippageBps)
+  W->>W: verify JWT locally, no DB call
+  W->>D: rpc createOrder
+  D->>E: enqueue command
+  E->>E: dedupe clientOrderId
+  E->>E: check feed freshness, fill at engine price, check slippage and margin
+  E->>J: EVAL append (epoch check, XADD seq N PositionOpened)
+  J-->>E: stream id
+  E->>E: apply event N to memory
+  E-->>D: reply (orderId, seq N, balanceAfter)
+  D-->>W: reply
+  W-->>C: 200 OK
+  end
+  E-)D: event N on /events stream
+  D-)C: WebSocket push to user topic
+  J-)P: XREADGROUP batch of up to 50
+  P->>X: engine.applyEvents(batch), skip seq at or below lastAppliedSeq
+  P->>J: XACK, then XTRIM MINID
+</pre>
+  </div>
+  <div class="callout"><b>Failure semantics.</b> If the append fails (Upstash down, epoch lost), the Engine does not apply the event and replies with a retryable error, so memory never runs ahead of the journal. If the client times out after the append, a retry with the same <code>clientOrderId</code> returns the original result.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="recovery">
+  <h2>7. Recovery and fencing</h2>
+  <p class="sub">Restart order: take the epoch, rebuild state, then accept traffic. A stale instance cannot append.</p>
+  <div class="panel diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant N as New Engine
+  participant O as Old Engine (still draining)
+  participant R as Upstash
+  participant X as Convex
+  N->>R: INCR engine:epoch (returns e+1)
+  N->>X: load latest snapshot (seq S, accounts, positions)
+  N->>R: XRANGE engine:journal from the id after S
+  N->>N: replay events S+1..T in order
+  N->>N: start Binance feed, wait for a fresh quote per symbol
+  N->>N: open :8080 so the DO starts routing traffic
+  O->>R: EVAL append with epoch e
+  R-->>O: EPOCH_MISMATCH
+  O->>O: stop accepting commands, exit
+  loop every 1000 events or 5 min
+    N->>X: write snapshot (seq, state)
+    N->>R: allow XTRIM up to min(snapshot seq, projector ack)
+  end
+</pre>
+  </div>
+  <h3>Append script (sketch)</h3>
+<pre class="panel mono" style="overflow-x:auto;margin:0;white-space:pre">-- KEYS[1]=engine:epoch  KEYS[2]=engine:journal
+-- ARGV[1]=myEpoch  ARGV[2]=seq  ARGV[3]=eventJson
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then
+  return redis.error_reply('EPOCH_MISMATCH')
+end
+return redis.call('XADD', KEYS[2], ARGV[2] .. '-0', 'e', ARGV[3])   -- stream id = seq keeps ordering explicit</pre>
+  <p class="caption">Using <code>seq-0</code> as the stream ID makes Redis reject any out-of-order or duplicate seq, which gives a second ordering guard at no extra cost. Upstash supports <code>EVAL</code>; cache the script with <code>EVALSHA</code>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="engine">
+  <h2>8. Engine hot loop</h2>
+  <p class="sub">Keeps the container on <code>lite</code> as the number of orders grows.</p>
+  <div class="panel diagram">
+<pre class="mermaid">
+flowchart LR
+  WS["Binance bookTicker<br/>messages"] --> PARSE["Parse s, b, a only"]
+  PARSE --> Q["quotes: Map asset to Quote<br/>overwrite in place, stamp ts"]
+  Q --> DIRTY{"Symbol marked dirty"}
+  DIRTY -- "flush every 25-50 ms" --> IDX["Trigger index per symbol"]
+  subgraph IDX2["Per symbol"]
+    B1["buy SL: max-heap by stopLoss<br/>fires when bid at or below SL"]
+    B2["buy TP: min-heap by takeProfit<br/>fires when bid at or above TP"]
+    S1["sell SL: min-heap by stopLoss<br/>fires when ask at or above SL"]
+    S2["sell TP: max-heap by takeProfit<br/>fires when ask at or below TP"]
+  end
+  IDX --> IDX2
+  IDX2 -- "pop only crossed entries" --> CMD["Enqueue CloseOrder<br/>into sequencer"]
+  Q -- "age over 2s" --> STALE["Feed stale:<br/>reject new orders, raise health flag"]
+
+  classDef new fill:#dff3e4,stroke:#2e8b57,color:#123d22
+  class Q,IDX,CMD,STALE new
+</pre>
+  </div>
+  <div class="table-wrap panel" style="padding:0;margin-top:14px">
+  <table>
+    <thead><tr><th>Operation</th><th>Now</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td>Price update</td><td>Copy the array twice</td><td>O(1) Map set, no allocation</td></tr>
+      <tr><td>SL/TP check per tick</td><td>O(all open orders)</td><td>O(k log n), where k is the number of crossed orders (usually 0)</td></tr>
+      <tr><td>Lookups by order or user</td><td><code>Array.find</code> / <code>findIndex</code></td><td><code>Map&lt;orderId&gt;</code>, <code>Map&lt;userId, Set&lt;orderId&gt;&gt;</code></td></tr>
+      <tr><td>Closed orders in memory</td><td>Unbounded array</td><td>None (history is in Convex)</td></tr>
+      <tr><td>Concurrency</td><td>Interleaved async handlers</td><td>One queue, applied in order</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="options">
+  <h2>9. Option A vs B</h2>
+  <p class="sub">Both are valid. B matches the goal of making the Engine the source of truth. The Phase 0–2 work helps either way.</p>
+  <div class="table-wrap panel" style="padding:0">
+  <table>
+    <thead><tr><th></th><th>A: Convex stays authority (harden what exists)</th><th>B: Engine authority with a journal (recommended)</th></tr></thead>
+    <tbody>
+      <tr><td>Source of truth</td><td>Convex</td><td><span class="yes">Engine + journal</span></td></tr>
+      <tr><td>Order latency</td><td>Convex round trip (tens to hundreds of ms)</td><td><span class="yes">Single-digit ms append</span></td></tr>
+      <tr><td>Trading during a Convex outage</td><td><span class="no">Stops</span></td><td><span class="yes">Continues</span> (projection catches up)</td></tr>
+      <tr><td>Trading during an Upstash outage</td><td>Continues (fallback)</td><td><span class="no">Stops</span> (fails closed), or optional Convex journal fallback</td></tr>
+      <tr><td>Convex calls per order</td><td>1–2 mutations</td><td><span class="yes">1/50 of a batch</span></td></tr>
+      <tr><td>Moving parts</td><td><span class="yes">Fewer</span>: DBstorage and Upstash can be deleted once history is written in <code>closePosition</code></td><td>Sequencer, snapshotter, projector, epoch</td></tr>
+      <tr><td>Effort</td><td>~2 days</td><td>~1.5–2 weeks</td></tr>
+      <tr><td>Fits the goal</td><td>Partly: the Engine stays a cache</td><td><span class="yes">Fully</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="roadmap">
+  <h2>10. Roadmap</h2>
+  <p class="sub">Each phase ships on its own. Cost drops after Phase 1 and again after Phase 2. Phase 3 makes the Engine the authority.</p>
+  <div class="timeline">
+    <div class="phase">
+      <h3>Phase 0: Hotfixes</h3>
+      <div class="eta">About 1 day · correctness</div>
+      <ul>
+        <li>Fill at the Engine price only and add the slippage guard, which closes R1. <span class="ref">create-order.handler.ts, trading.schemas.ts, web + mobile payload</span></li>
+        <li>Write the history row inside the <code>closePosition</code> mutation (R2). <span class="ref">packages/db/convex/engine.ts</span></li>
+        <li>Replace <code>MAXLEN</code> with <code>XTRIM MINID</code> after acknowledgement (R3). <span class="ref">streams/index.ts, db-storage-worker.ts</span></li>
+        <li>Delete the in-memory <code>closeOrders</code> and the <code>getCloseOrders</code> RPC (R7).</li>
+        <li>Pin CORS to <code>FRONTEND_URL</code>.</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Phase 1: Cheap cost cuts</h3>
+      <div class="eta">2–3 days · roughly 85–95% fewer requests</div>
+      <ul>
+        <li>Auth: trust the JWT claims and add an isolate LRU cache (C2). <span class="ref">middleware/auth.ts</span></li>
+        <li>History: paginate with <code>take(50)</code> and a cursor, and refetch only on close (C3). <span class="ref">convex/orders.ts, trade.service.ts</span></li>
+        <li>Web: poll every 15 s, pause when the tab is hidden, apply mutation responses locally (C1).</li>
+        <li>Mobile: replace the refresh loops with the reply payload (C5).</li>
+        <li>Candles: cache in <code>caches.default</code> with a TTL per interval (C7).</li>
+        <li>Engine: tick coalescing, a quote Map and a trigger index (C6).</li>
+        <li>Add a <code>clientOrderId</code> idempotency key (R4).</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Phase 2: Push channel</h3>
+      <div class="eta">About 1 week · idle cost near zero</div>
+      <ul>
+        <li>Accept client WebSockets in <code>EngineContainer</code> (override <code>fetch</code> for <code>/ws</code>) using the hibernation API, and handle pings with <code>setWebSocketAutoResponse</code>.</li>
+        <li>Add an Engine <code>/events</code> stream (SSE or WebSocket) that the DO subscribes to once and fans out by userId.</li>
+        <li>On connect, send a snapshot (positions, balance, last seq); after that, send deltas only. Clients resync when they detect a seq gap.</li>
+        <li>Remove the polling. Keep a 60 s resync only as a fallback when the socket is down.</li>
+        <li>Check first: whether the DO can hold a long-lived stream to its own container through <code>containerFetch</code>. If not, the Engine can push to the DO over a callback endpoint.</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Phase 3: Engine as source of truth</h3>
+      <div class="eta">1.5–2 weeks · consistency</div>
+      <ul>
+        <li>Command sequencer: one queue for RPC and risk commands (R6).</li>
+        <li>Journal writer: Lua append with an epoch check, using <code>seq-0</code> stream IDs (R8).</li>
+        <li>Make account creation an Engine command and remove <code>users.ensure</code>, <code>upsertFromEngine</code> and the re-keying (R5).</li>
+        <li>Projector: rename DBstorage, make it apply events in batches through one <code>engine.applyEvents</code> mutation, and track <code>lastAppliedSeq</code>.</li>
+        <li>Snapshotter and restore: snapshot plus replay. Remove <code>loadState</code> full scans.</li>
+        <li>Read <code>/balance</code> from the Engine or push channel, keeping the Convex projection as a fallback.</li>
+        <li>Reconciliation job: check that the projected balances equal the Engine balances at the same seq, and alert on drift.</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Phase 4: Polish</h3>
+      <div class="eta">Optional</div>
+      <ul>
+        <li>Replace Express with Hono in the Worker for a smaller bundle and faster cold starts (C9).</li>
+        <li>Use one price source for fills and charts (spot klines or a futures feed).</li>
+        <li>Decide the leverage, margin and liquidation rules, then enforce equity checks in the Engine.</li>
+        <li>Move the cron health check to the Container's own monitoring or a DO alarm.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="metrics">
+  <h2>11. What to measure</h2>
+  <p class="sub">Check these before and after each phase, so the savings are measured rather than assumed.</p>
+  <div class="table-wrap panel" style="padding:0">
+  <table>
+    <thead><tr><th>Metric</th><th>Source</th><th class="num">Target</th></tr></thead>
+    <tbody>
+      <tr><td>Worker requests per active user-hour</td><td>Workers analytics</td><td class="num">&lt; 50</td></tr>
+      <tr><td>Convex function calls per day</td><td>Convex dashboard</td><td class="num">within plan</td></tr>
+      <tr><td>Convex DB bandwidth per day</td><td>Convex dashboard</td><td class="num">−90%</td></tr>
+      <tr><td>Order ack latency p50 / p99</td><td>Engine histogram, exposed on <code>/health</code></td><td class="num">&lt; 30 / 150 ms</td></tr>
+      <tr><td>Journal → projection lag</td><td><code>XINFO GROUPS</code> lag, <code>lastAppliedSeq</code></td><td class="num">&lt; 5 s</td></tr>
+      <tr><td>Feed staleness per symbol</td><td>Engine quote timestamp</td><td class="num">&lt; 2 s</td></tr>
+      <tr><td>Container RSS</td><td>Container metrics</td><td class="num">&lt; 150 MiB flat</td></tr>
+      <tr><td>Upstash commands per day</td><td>Upstash console</td><td class="num">≈ orders + 3k</td></tr>
+      <tr><td>Balance drift (Engine vs projection)</td><td>Reconciliation job</td><td class="num">0</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<footer>
+  Generated from a read of the source at <code>391af5e</code>. The request volumes are derived from the code (poll interval, calls per endpoint) under the stated assumptions. They are not measured traffic, so compare them with Workers and Convex analytics before setting priorities. Diagrams are rendered with Mermaid and need a network connection the first time the page loads.
+</footer>
+</main>
+</div>
+
+<script>
+  // Cost bars: values per open web dashboard per hour.
+  const metrics = [
+    { title: 'Worker requests', now: 3600, p1: 720, p2: 5 },
+    { title: 'Convex function calls', now: 6000, p1: 500, p2: 3 },
+    { title: 'Convex documents read', now: 240000, p1: 12000, p2: 50 },
+    { title: 'DO requests + container RPCs', now: 1200, p1: 240, p2: 0 },
+  ];
+  const fmt = (n) => n >= 1000 ? (n / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) + 'k' : String(n);
+  const root = document.getElementById('bars');
+  for (const m of metrics) {
+    const g = document.createElement('div');
+    g.className = 'bar-group';
+    const rows = [['Now', m.now, 'f-now'], ['Phase 1', m.p1, 'f-p1'], ['Phase 2', m.p2, 'f-p2']]
+      .map(([lab, v, cls]) => {
+        const pct = m.now ? Math.max((v / m.now) * 100, v > 0 ? 0.6 : 0) : 0;
+        return `<div class="bar-row"><span class="lab">${lab}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><span class="val">${fmt(v)}/h</span></div>`;
+      }).join('');
+    g.innerHTML = `<div class="bar-title">${m.title}</div>${rows}`;
+    root.appendChild(g);
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  (function () {
+    const attr = document.documentElement.getAttribute('data-theme');
+    const dark = attr ? attr === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (window.mermaid) {
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: dark ? 'dark' : 'neutral',
+        securityLevel: 'loose',
+        flowchart: { curve: 'basis', htmlLabels: true },
+        sequence: { mirrorActors: false, wrap: true },
+      });
+    }
+  })();
+</script>
+</body>
+</html>
