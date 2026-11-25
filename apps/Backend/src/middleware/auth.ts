@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
 import { config, HTTP_HEADERS, TOKEN_TYPES, MESSAGES } from '@repo/config';
-import { prisma } from '@repo/db';
+import { api, getDb } from '@repo/db';
 import ResponseWriter from '../utils/response-writer.js';
 import type { AuthenticatedRequest } from '../features/auth/types/auth-request.js';
 
@@ -35,10 +35,9 @@ const authMiddlewareFunc = async (
       return ResponseWriter.unauthorized(res, MESSAGES.INVALID_TOKEN_NO_USER_ID);
     }
 
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [{ userID: userId }, { email: decoded.email }],
-      },
+    const user = await getDb().query(api.users.getByUserIdOrEmail, {
+      userId,
+      email: decoded.email,
     });
 
     if (!user) {

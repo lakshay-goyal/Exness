@@ -1,22 +1,18 @@
-import { prisma } from '@repo/db';
+import { api, getDb } from '@repo/db';
 
 class BalanceService {
   async getBalance(userId: string) {
-    const user = await prisma.user.findUnique({
-      where: { userID: userId },
-    });
+    const user = await getDb().query(api.users.getByUserId, { userId });
 
     if (!user) {
       return { ok: false as const, error: 'User not found' };
     }
 
-    const balance = (user as { balance?: number }).balance ?? 0;
-
     return {
       ok: true as const,
       data: {
         status: 'success',
-        message: balance,
+        message: user.balance,
       },
     };
   }

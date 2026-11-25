@@ -41,8 +41,6 @@ coverage/
 .terraform/
 *.tfstate
 *.tfstate.*
-infra/web/terraform.tfvars
-infra/web/.env
 
 # ========== ENVIRONMENT FILES ==========
 .env
@@ -97,3 +95,10 @@ packages/snap-shotting/*.tgz
 
 # ========== UI PACKAGES ==========
 packages/ui/dist/
+
+# ========== CLOUDFLARE ==========
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+infra/cloudflare/backend.hcl

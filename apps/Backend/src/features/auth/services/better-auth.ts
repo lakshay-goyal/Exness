@@ -1,9 +1,8 @@
 import { expo } from '@better-auth/expo';
-import { prismaAdapter } from '@better-auth/prisma-adapter';
-import { prisma } from '@repo/db';
 import { config } from '@repo/config';
 import { betterAuth } from 'better-auth';
 
+import { convexAdapter } from './convex-adapter.js';
 import { ensureTradingUser } from './trading-user.js';
 
 export const auth = betterAuth({
@@ -11,9 +10,7 @@ export const auth = betterAuth({
   baseURL: config.BACKEND_URL,
   basePath: '/api/auth',
   secret: config.BETTER_AUTH_SECRET || config.JWT_SECRET,
-  database: prismaAdapter(prisma, {
-    provider: 'postgresql',
-  }),
+  database: convexAdapter(),
   plugins: [expo()],
   trustedOrigins: [
     config.FRONTEND_URL,

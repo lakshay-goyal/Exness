@@ -1,15 +1,65 @@
-import { config, constant, redisStreams } from '@repo/config';
-import { dbStorageFunction, type StreamData } from './features/storage/db-storage.handler.js';
+import { config, DB_STORAGE_CONFIG, REDIS_STREAMS } from '@repo/config';
+import { redisStreams, type StreamEntry } from '@repo/config/streams';
+import { dbStorageFunction } from './features/storage/db-storage.handler.js';
 
+const sleep = async (ms: number): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+};
+
+// Consumes engine persistence events from the Upstash stream with a consumer
+// group: entries are acknowledged only after Convex accepted them, so a crash
+// or Convex outage redelivers instead of losing writes (at-least-once; the
+// Convex writes are idempotent).
 export class DBStorageWorker {
-  private readonly redisStreamsClient = redisStreams(config.REDIS_URL);
+  private readonly streams = redisStreams(config.REDIS_URL);
+  private readonly consumer = DB_STORAGE_CONFIG.CONSUMER_NAME;
+  private running = false;
 
   async start(): Promise<void> {
-    await this.redisStreamsClient.connect();
-    await this.redisStreamsClient.readRedisStream(constant.dbStorageStream, (data: unknown) => {
-      dbStorageFunction(data as StreamData).catch((error: unknown) => {
-        console.error('Error in dbStorageFunction:', error);
-      });
-    });
+    await this.streams.connect();
+    this.running = true;
+    console.info(`DBstorage consuming ${REDIS_STREAMS.DB_STORAGE} as ${this.consumer}`);
+
+    // Drain anything this consumer received but never acknowledged.
+    let pending = true;
+    while (this.running) {
+      try {
+        const entries = await this.streams.readGroup({
+          stream: REDIS_STREAMS.DB_STORAGE,
+          group: DB_STORAGE_CONFIG.CONSUMER_GROUP,
+          consumer: this.consumer,
+          blockMs: DB_STORAGE_CONFIG.BLOCK_MS,
+          count: DB_STORAGE_CONFIG.BATCH_SIZE,
+          pending,
+        });
+        if (pending && entries.length === 0) {
+          pending = false;
+          continue;
+        }
+        await this.process(entries);
+      } catch (error) {
+        if (!this.running) break;
+        console.error('DBstorage read/process failed, retrying:', error);
+        pending = true; // retry unacknowledged entries first
+        await sleep(DB_STORAGE_CONFIG.ERROR_RETRY_DELAY_MS);
+      }
+    }
+  }
+
+  async stop(): Promise<void> {
+    this.running = false;
+    await this.streams.disconnect();
+  }
+
+  private async process(entries: StreamEntry[]): Promise<void> {
+    const acknowledged: string[] = [];
+    try {
+      for (const entry of entries) {
+        await dbStorageFunction(entry.data);
+        acknowledged.push(entry.id);
+      }
+    } finally {
+      await this.streams.ack(REDIS_STREAMS.DB_STORAGE, DB_STORAGE_CONFIG.CONSUMER_GROUP, acknowledged);
+    }
   }
 }

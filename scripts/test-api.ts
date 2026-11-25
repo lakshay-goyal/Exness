@@ -8,15 +8,11 @@ const ROOT = path.resolve(import.meta.dir, '..');
 const ROOT_ENV = path.join(ROOT, '.env');
 const BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:8000';
 
-if (!existsSync(ROOT_ENV)) {
-  console.error('Root .env not found');
-  process.exit(1);
-}
-
-const env = dotenv.parse(await Bun.file(ROOT_ENV).text());
-const JWT_SECRET = env.JWT_SECRET?.trim();
+// JWT_SECRET from the environment, else from the root .env.
+const env = existsSync(ROOT_ENV) ? dotenv.parse(await Bun.file(ROOT_ENV).text()) : {};
+const JWT_SECRET = (process.env.JWT_SECRET ?? env.JWT_SECRET)?.trim();
 if (!JWT_SECRET) {
-  console.error('JWT_SECRET missing in root .env');
+  console.error('JWT_SECRET missing (set it in the environment or the root .env)');
   process.exit(1);
 }
 
@@ -85,8 +81,8 @@ let createdOrderId = '';
 
 console.log(`\nAPI smoke tests → ${BASE_URL}\n`);
 
-await test('GET / health', async () => {
-  const res = await request('GET', '/');
+await test('GET /api/health', async () => {
+  const res = await request('GET', '/api/health');
   const body = await res.json();
   return jsonOk(res.status, body);
 });

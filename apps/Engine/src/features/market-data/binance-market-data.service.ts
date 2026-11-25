@@ -10,19 +10,54 @@ import { openOrders } from '../state/orders.js';
 import { prices, type Prices } from '../state/prices.js';
 import { closeOpenOrder } from '../orders/close-order.handler.js';
 
-export class BinanceMarketDataService {
-  private readonly ws = new WebSocket(getBinanceCombinedBookTickerUrl());
+const MAX_RECONNECT_DELAY_MS = 30_000;
 
-  async start(): Promise<void> {
-    this.ws.on('open', () => {
-      console.log('Engine connected to Binance bookTicker streams');
+export class BinanceMarketDataService {
+  private ws: WebSocket | undefined;
+  private reconnectAttempts = 0;
+  private stopped = false;
+
+  start(): void {
+    this.stopped = false;
+    this.connect();
+  }
+
+  stop(): void {
+    this.stopped = true;
+    this.ws?.close();
+  }
+
+  get connected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
+  // The engine container runs indefinitely and Binance drops every stream
+  // connection after 24h, so the feed reconnects with exponential backoff —
+  // otherwise SL/TP monitoring would silently stop.
+  private connect(): void {
+    const ws = new WebSocket(getBinanceCombinedBookTickerUrl());
+    this.ws = ws;
+
+    ws.on('open', () => {
+      this.reconnectAttempts = 0;
+      console.info('Engine connected to Binance bookTicker streams');
     });
 
-    this.ws.on('error', (err: Error) => {
+    ws.on('error', (err: Error) => {
       console.error('Engine Binance WebSocket error:', err);
     });
 
-    this.ws.on('message', (data: WebSocket.RawData) => {
+    ws.on('close', () => {
+      if (this.stopped) return;
+      const delay = Math.min(1000 * 2 ** this.reconnectAttempts, MAX_RECONNECT_DELAY_MS);
+      this.reconnectAttempts++;
+      console.error(`Binance WebSocket closed; reconnecting in ${delay}ms`);
+      setTimeout(() => {
+        if (!this.stopped) this.connect();
+      }, delay);
+    });
+
+    ws.on('message', (data: WebSocket.RawData) => {
       this.handleMessage(data).catch((error: unknown) => {
         console.error('Error handling Binance market data:', error);
       });
@@ -42,29 +77,23 @@ export class BinanceMarketDataService {
     };
 
     prices.splice(0, prices.length, ...priceNormalizer.upsertPrice(prices, update));
-    await this.closeTriggeredOrders(new Set([parsed.asset]));
+    await this.closeTriggeredOrders(parsed.asset);
   }
 
-  private async closeTriggeredOrders(updatedAssets: Set<string>): Promise<void> {
-    const ordersToCheck = [...openOrders].filter((order) =>
-      updatedAssets.has(marketSymbolMapper.getPriceAssetName(order.symbol)),
+  private async closeTriggeredOrders(updatedAsset: string): Promise<void> {
+    const ordersToCheck = openOrders.filter(
+      (order) => marketSymbolMapper.getPriceAssetName(order.symbol) === updatedAsset,
     );
 
     for (const order of ordersToCheck) {
-      const priceAssetName = marketSymbolMapper.getPriceAssetName(order.symbol);
-      const priceData = prices.find((price) => price.asset === priceAssetName);
+      const priceData = prices.find((price) => price.asset === updatedAsset);
       if (!priceData) continue;
 
       const triggerPrice = orderCalculator.getTriggerPrice(order, priceData);
       const closeReason = orderCalculator.getCloseReason(order, triggerPrice);
       if (!closeReason) continue;
 
-      await closeOpenOrder({
-        orderId: order.orderId,
-        userId: order.userId,
-        closeReason,
-        sendResponse: false,
-      });
+      await closeOpenOrder({ orderId: order.orderId, userId: order.userId, closeReason });
     }
   }
 }

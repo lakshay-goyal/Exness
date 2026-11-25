@@ -1,6 +1,6 @@
 # Exness Trading Platform
 
-A real-time cryptocurrency trading platform built as a Turborepo monorepo — web and mobile clients, an in-memory matching engine, Redis-stream-driven services, and a cost-first AWS deployment managed entirely by Terraform and GitHub Actions.
+A real-time cryptocurrency trading platform built as a Turborepo monorepo — web and mobile clients, an in-memory matching engine, Redis-stream-driven services, and a cost-first Cloudflare deployment (Workers + Containers, Convex, Upstash) managed by Terraform and GitHub Actions.
 
 ## 🏗️ System Architecture
 
@@ -9,10 +9,10 @@ A real-time cryptocurrency trading platform built as a Turborepo monorepo — we
 **How data flows through the system:**
 
 1. **Live market data** — web and mobile clients stream bid/ask prices directly from Binance bookTicker WebSockets
-2. **Order placement** — the Backend API receives trade requests and forwards them to the Engine via Redis streams
-3. **Execution** — the Engine processes orders entirely in-memory for sub-millisecond execution
+2. **Order placement** — the Backend API (a Cloudflare Worker) forwards trade requests to the Engine over HTTP through a Durable Object
+3. **Execution** — the Engine (an always-on Cloudflare Container) matches orders in memory; margin and open positions are committed to Convex in one transaction
 4. **Risk monitoring** — the Engine subscribes to Binance bookTicker streams to trigger stop-loss / take-profit
-5. **Persistence** — DBstorage consumes engine events and writes them to PostgreSQL; Snap-shotting periodically persists engine state to MongoDB for crash recovery
+5. **Persistence** — the Engine publishes trade events to an Upstash Redis stream; DBstorage consumes them (consumer group, at-least-once) and writes trade history to Convex. On restart the Engine reloads users and open positions from Convex
 6. **Historical data** — candle/chart data is fetched on-demand from the Binance Kline API
 
 ## 🖥️ Web UI
@@ -64,11 +64,10 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 | App | Path | Description | Port |
 | --- | --- | --- | --- |
 | **Web** | `apps/web` | Next.js trading frontend — TradingView-style charts, live order book, order management | 3001 |
-| **Mobile** | `apps/mobile` | Expo (React Native) trading app, shipped via EAS (outside the AWS pipeline) | — |
-| **Backend** | `apps/Backend` | Express REST API — auth (JWT + Google OAuth via better-auth), balances, trades, candles | 8000 |
-| **Engine** | `apps/Engine` | In-memory order execution, SL/TP monitoring via Binance bookTicker | — |
-| **DBstorage** | `apps/DBstorage` | Consumes Redis streams, persists users/orders to PostgreSQL via Prisma | — |
-| **Snap-shotting** | `apps/snap-shotting` | Periodic engine state snapshots to MongoDB for recovery | — |
+| **Mobile** | `apps/mobile` | Expo (React Native) trading app, shipped via EAS (outside the Cloudflare pipeline) | — |
+| **Backend** | `apps/Backend` | Express REST API — auth (JWT + Google OAuth via better-auth), balances, trades, candles. Runs as a Cloudflare Worker (`src/worker.ts`) or under Bun locally | 8000 |
+| **Engine** | `apps/Engine` | In-memory order execution, SL/TP monitoring via Binance bookTicker, HTTP RPC | 8080 |
+| **DBstorage** | `apps/DBstorage` | Consumes the Upstash/Redis stream, persists users and trade history to Convex | — |
 
 ### Web pages
 
@@ -87,11 +86,11 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 
 | Package | Purpose |
 | --- | --- |
-| `@repo/config` | Env config, Redis clients/streams, stream constants |
-| `@repo/types` | Shared DTOs, Redis command/response shapes, symbols & intervals |
+| `@repo/config` | Lazy env config, constants; Redis streams at `@repo/config/streams` |
+| `@repo/types` | Shared DTOs, engine command/response and persistence-event shapes, symbols & intervals |
 | `@repo/trading-core` | Trading domain logic — margin, P/L, TP/SL math, validation |
 | `@repo/api-client` | Platform-neutral backend client shared by web and mobile |
-| `@repo/db` | Prisma ORM client and migrations |
+| `@repo/db` | Convex schema + functions (`convex/`) and the server-side Convex client |
 | `@repo/ui` | Shared React components (Tailwind) |
 | `@repo/utils` | Email notifications (Nodemailer), helpers |
 | `@repo/eslint-config`, `@repo/typescript-config`, `@repo/tailwind-config` | Shared tooling configs |
@@ -118,17 +117,18 @@ cp .env.example .env
 
 ### Option 1 — Manual setup (local dev)
 
-Run only the databases in Docker; run all services on the host with hot reload:
+Run Convex and Redis locally; run all services on the host with hot reload:
 
 ```bash
-# 1. Start PostgreSQL (host port 5434), Redis (6379), MongoDB (27017)
-docker compose up -d postgres redis mongodb
-
-# 2. Apply database migrations and generate the Prisma client
+# 1. Convex: a local backend, no account needed (keep it running)
 cd packages/db
-bun run db:migrate
-bun run db:generate
+CONVEX_AGENT_MODE=anonymous bunx convex dev      # or: bun run convex:dev (cloud dev deployment)
+#    in another shell, once: share a server secret with the deployment
+bunx convex env set CONVEX_SERVER_SECRET <same value as CONVEX_SERVER_SECRET in .env>
 cd ../..
+
+# 2. Redis (stands in for Upstash)
+docker compose up -d redis
 
 # 3. Start everything (Turborepo)
 bun run dev
@@ -142,28 +142,24 @@ bun run dev --filter=engine
 Useful extras:
 
 ```bash
-bun run db:studio      # Prisma Studio
-bun run check-types    # typecheck all packages
-bun run build          # build all packages
+bun run check-types    # typecheck all packages (Bun + Worker builds)
+bun run build          # build all packages (web = static export in apps/web/out)
+bun scripts/test-api.ts                       # API smoke test (API_BASE_URL, JWT_SECRET)
+cd apps/Backend && bunx wrangler dev          # whole Cloudflare stack locally (Worker + container in Docker)
 ```
 
 ### Option 2 — Docker (full stack)
 
-Everything — all five services plus PostgreSQL, Redis, and MongoDB — runs in Compose. Migrations run automatically via the `db-migrate` one-shot container.
+Engine, DBstorage, backend, web (static + `/api` proxy on one origin) and Redis run in Compose; Convex runs on the host (step 1 above). All services read the root `.env`.
 
 ```bash
-# Generate per-service env files (apps/docker/env/*) from the root .env
-bun run sync:docker-env
-
-# Build and start the full stack
 docker compose up -d --build
 ```
 
 | Service | URL |
 | --- | --- |
-| Web app | http://localhost:3001 |
+| Web app (+ `/api`) | http://localhost:3001 |
 | Backend API | http://localhost:8000 |
-| Prisma Studio | http://localhost:5555 |
 
 For Docker-based development with hot reload (bind-mounted source + `bun --watch`, no image rebuilds):
 
@@ -171,73 +167,36 @@ For Docker-based development with hot reload (bind-mounted source + `bun --watch
 bun run docker:sync   # applies the docker-compose.dev.yml overlay
 ```
 
-### Option 3 — Production (AWS)
+### Option 3 — Production (Cloudflare)
 
-Production is fully automated: **every push to `main` deploys** via GitHub Actions (`.github/workflows/deploy.yml`). No manual server work.
+Every push to `main` deploys via GitHub Actions (`.github/workflows/deploy.yml`):
 
 ```
 push to main (apps/mobile/** ignored)
-  → checks: turbo check-types + build  --filter='!mobile'
-  → terraform apply (infra/aws)        → ECR, VPC, EC2 + Elastic IP, SSM params, S3
-  → docker build & push ×5             → ECR, tagged <git-sha> + latest
-  → SSM Run Command on the instance    → deploy.sh: fetch secrets, pull images, compose up
-  → job summary                        → prints live service URLs
+  → checks: turbo check-types, then build  --filter='!mobile'
+  → terraform apply (infra/cloudflare) → Upstash Redis + Convex server secret (state in R2)
+  → convex deploy (packages/db)        → schema + functions
+  → wrangler deploy (apps/Backend)     → Worker (API + static web) + engine container
 ```
 
-The whole stack runs as Docker Compose on a **single EC2 instance** (cost-first: ~$35/mo vs $300+/mo for the managed-services equivalent). Key choices:
+| Piece | Runs on | Billing |
+| --- | --- | --- |
+| Web (Next.js static export) | Workers Static Assets | free |
+| Backend API (Express) | Cloudflare Worker (serverless) | included in Workers Paid ($5/mo) |
+| Engine + DBstorage | 1 always-on Cloudflare Container (`lite`) | ≈ $2–3/mo beyond the plan's included usage |
+| Database | Convex | free tier |
+| Event stream | Upstash Redis | free tier |
+| Terraform state | Cloudflare R2 | free tier |
 
-- **No SSH / key pairs** — shell access via SSM Session Manager, deploys via SSM Run Command
-- **GitHub OIDC** — no long-lived AWS keys stored in GitHub
-- **Secrets in SSM Parameter Store** (SecureString) — never in Terraform outputs or CI logs
-- **Pull requests** run checks + `terraform plan` only; nothing is applied
-
-See [`infra/README.md`](infra/README.md) for day-2 operations (shell access, rollbacks, teardown) and trade-offs.
-
-## 🍴 Forked the repo? One-time AWS setup
-
-If you fork this repo and want your own deployment, you need to bootstrap AWS **once, locally**, then the pipeline takes over.
-
-**You need locally:** [Terraform](https://developer.hashicorp.com/terraform/install) ≥ 1.5, AWS CLI configured with **admin credentials** (`aws configure`).
-
-**1. Bootstrap the Terraform state bucket + GitHub OIDC role (run locally):**
-
-```bash
-cd infra/bootstrap
-terraform init
-terraform apply -var "github_repository=<your-github-username>/<your-fork-name>"
-```
-
-Note the two outputs: `tf_state_bucket` and `github_deploy_role_arn`. This is the **only** Terraform you ever run by hand — the main stack (`infra/aws`) is applied by CI.
-
-**2. Add GitHub repository secrets** (your fork → Settings → Secrets and variables → Actions):
-
-| Secret | Value |
-| --- | --- |
-| `AWS_ROLE_ARN` | `github_deploy_role_arn` output from step 1 |
-| `TF_STATE_BUCKET` | `tf_state_bucket` output from step 1 |
-| `JWT_SECRET` | any strong random string |
-| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
-| `GOOGLE_CLIENT_ID` | your Google OAuth client ID |
-| `GOOGLE_CLIENT_SECRET` | your Google OAuth client secret |
-| `USER_EMAIL` | nodemailer sender address |
-| `USER_PASSWORD` | nodemailer app password |
-
-Optional repository **variable**: `AWS_REGION` (defaults to `ap-south-1`). The EC2 instance type and other knobs live in [`infra/aws/variables.tf`](infra/aws/variables.tf).
-
-**3. Push to `main`.** The pipeline provisions everything and prints your service URLs in the workflow run summary:
-
-- Web app → `http://<elastic-ip>:3001`
-- Backend API → `http://<elastic-ip>:8000`
-
-Database passwords are generated by Terraform and stored only in SSM Parameter Store — you never set or see them.
+About **$7–8/month** in total, compared with about $35/month for the old single EC2 instance. Setup, secrets and operations: [`infra/README.md`](infra/README.md). Design notes: [`infra/ARCHITECTURE.md`](infra/ARCHITECTURE.md).
 
 ## 🛠️ Technology Stack
 
 - **Frontend**: Next.js, React, Tailwind CSS, lightweight-charts
 - **Mobile**: Expo (React Native), NativeWind
 - **Backend**: Express 5, TypeScript, better-auth (JWT + Google OAuth)
-- **Databases**: PostgreSQL (Prisma ORM), MongoDB (snapshots), Redis Streams (messaging)
+- **Data**: Convex (users, positions, trade history, auth), Upstash Redis Streams (persistence events)
 - **Market data**: Binance WebSocket bookTicker + Kline REST API
 - **Monorepo**: Turborepo + Bun workspaces
-- **Infrastructure**: Terraform, AWS (EC2, ECR, SSM, S3), Docker Compose
-- **CI/CD**: GitHub Actions with OIDC — push-to-deploy
+- **Infrastructure**: Cloudflare Workers, Containers, Durable Objects, R2; Terraform (Cloudflare + Upstash providers); Docker Compose for local
+- **CI/CD**: GitHub Actions — push-to-deploy (Terraform → Convex → Wrangler)

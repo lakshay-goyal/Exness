@@ -1,100 +1,121 @@
-# Exness Infrastructure
+# Exness Infrastructure (Cloudflare)
 
-Two Terraform stacks plus a GitHub Actions pipeline deploy the whole platform
-to AWS on every push to `main`.
+Every push to `main` deploys the platform to Cloudflare through GitHub Actions.
+Nothing runs on AWS.
 
 ```
 infra/
-├── bootstrap/   # one-time, run locally: state bucket + GitHub OIDC role
-├── aws/         # main stack, applied by CI: ECR, VPC, EC2, SSM, S3
-└── web/         # (pre-existing) optional OpenNext/CloudFront deploy of apps/web
+├── bootstrap/    # one-time, run locally: R2 bucket for Terraform state
+└── cloudflare/   # applied by CI: Upstash Redis + Convex server secret
+apps/Backend/wrangler.jsonc   # Worker + static web + engine container (wrangler deploy)
+packages/db/convex/           # Convex schema + functions (convex deploy)
 ```
 
-## Architecture
+## What runs where
 
-Cost-first, production-sane. All five services (backend, engine, snap-shotting,
-dbstorage, web) plus Postgres, Redis, and MongoDB run as Docker Compose
-on a single EC2 instance. Images live in ECR.
+| Component | Cloudflare / SaaS service | Always on? | Cost |
+| --- | --- | --- | --- |
+| Web (`apps/web`, Next.js static export) | Workers Static Assets | serverless | free |
+| Backend API (`apps/Backend`, Express) | Worker (`src/worker.ts`, `nodejs_compat`) | serverless | included in Workers Paid |
+| Engine + DBstorage | **1 Cloudflare Container** (`lite`: 1/16 vCPU, 256 MiB) behind the `EngineContainer` Durable Object | **yes** | ≈ $2–3/mo over included usage |
+| Keep-alive | Worker cron `* * * * *` → engine `/health` | – | included |
+| Database | Convex (users, open positions, trade history, better-auth) | managed | free tier |
+| Persistence stream | Upstash Redis (`stream:dbStorage`) | managed | free tier |
+| Terraform state | R2 bucket | – | free tier |
 
-| Choice | Why |
-| --- | --- |
-| 1× EC2 `t3.medium` + EIP + ECR (~$35/mo) | ECS Fargate + RDS + ElastiCache + DocumentDB for the same stack is $300+/mo (DocumentDB alone starts ~$200/mo) |
-| No NAT gateway | ~$32/mo saved; instance sits in a public subnet behind a strict security group |
-| No SSH, no key pairs | Shell access via SSM Session Manager; deploys via SSM Run Command |
-| GitHub OIDC | No long-lived AWS access keys stored in GitHub |
-| Secrets in SSM Parameter Store (SecureString) | Never appear in Terraform outputs or CI logs; instance reads them at deploy time |
-| ECR lifecycle policy (keep 10) | Image storage cost stays flat |
+**Total ≈ $7–8/month**: the $5 Workers Paid plan (required for Containers) plus
+the always-on `lite` container. The old setup was one EC2 instance at about $35/month.
+
+Why only the engine is always on: it holds the order book in memory and keeps a
+Binance WebSocket open for SL/TP. Everything request/response-shaped (API, web)
+is serverless. DBstorage shares the engine's container, so it adds no compute
+cost.
+
+The container measured ~65–90 MiB RSS locally, so `lite` has headroom. If it is
+OOM-killed, set `"instance_type": "basic"` in `apps/Backend/wrangler.jsonc`.
+`basic` is 1 GiB and costs about $7/mo more.
+
+## Request flow
 
 ```
-GitHub push (main, apps/mobile/** ignored)
-  → checks: turbo check-types + build  --filter='!mobile'
-  → terraform apply (infra/aws)        → creates/updates ECR, EC2, EIP, SSM params
-  → docker build & push ×5             → ECR, tagged <git-sha> + latest
-  → SSM Run Command on the instance    → deploy.sh: fetch secrets + compose file, pull, up -d
-  → job summary                        → service URLs
+Browser / mobile ──HTTPS──▶ Worker "exness"
+   /*        → static assets (apps/web/out)
+   /api/*    → Express (better-auth, JWT, Convex reads/writes)
+                 └─ trade RPC → Durable Object EngineContainer ("singleton")
+                                   └─ container :8080 POST /rpc  (engine)
+engine ──Convex mutation──▶ openPosition / closePosition (margin + position, atomic)
+engine ──XADD──▶ Upstash stream:dbStorage ──XREADGROUP──▶ dbstorage ──▶ Convex orders
 ```
 
 ## One-time setup
 
-1. **Bootstrap (local, admin credentials):**
+1. **Cloudflare**: enable the Workers Paid plan. Create an API token with *Workers
+   Scripts: Edit*, *Workers R2 Storage: Edit*, *Containers: Edit*, *Durable
+   Objects* and *Zone: Workers Routes / DNS: Edit* on your domain's zone.
+   Also create an **R2 API token** (R2 → Manage API tokens) for Terraform state.
+   The domain's DNS zone must be on Cloudflare for the custom domain.
+2. **Bootstrap the state bucket** (locally):
 
    ```sh
    cd infra/bootstrap
+   export CLOUDFLARE_API_TOKEN=...
    terraform init
-   terraform apply -var "github_repository=<owner>/<repo>"
+   terraform apply -var "cloudflare_account_id=<account-id>"
    ```
 
-   Note the two outputs: `tf_state_bucket` and `github_deploy_role_arn`.
-
-2. **GitHub repository secrets** (Settings → Secrets and variables → Actions):
+3. **Convex**: create a project at dashboard.convex.dev. Under *Settings → Deploy
+   key*, create a **production** deploy key.
+4. **Upstash**: create a management API key (console → Account → Management API).
+5. **GitHub secrets** (Settings → Secrets and variables → Actions):
 
    | Secret | Value |
    | --- | --- |
-   | `AWS_ROLE_ARN` | `github_deploy_role_arn` bootstrap output |
+   | `CLOUDFLARE_API_TOKEN` | token from step 1 |
+   | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
+   | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 API token pair (Terraform state) |
    | `TF_STATE_BUCKET` | `tf_state_bucket` bootstrap output |
-   | `JWT_SECRET` | backend JWT signing secret |
-   | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
-   | `GOOGLE_CLIENT_ID` | Google OAuth client ID |
-   | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
-   | `USER_EMAIL` | nodemailer sender address |
-   | `USER_PASSWORD` | nodemailer app password |
+   | `UPSTASH_EMAIL` / `UPSTASH_API_KEY` | Upstash account email + management key |
+   | `CONVEX_DEPLOY_KEY` | Convex production deploy key |
+   | `JWT_SECRET`, `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth client |
+   | `USER_EMAIL`, `USER_PASSWORD` | Gmail sender + app password |
 
-   Optional repository **variable**: `AWS_REGION` (defaults to `ap-south-1`).
+   Optional repository **variable** `WEB_DOMAIN` (default `exness.lakshaygoyal.in`).
+   Set it to empty to serve from `*.workers.dev` only; in that case also set the
+   `PUBLIC_URL` variable to the workers.dev URL.
+   Add `https://<WEB_DOMAIN>/api/auth/callback/google` as an authorised Google
+   OAuth redirect URI.
 
-3. **Push to `main`.** The pipeline provisions everything and prints the
-   service URLs in the workflow run summary:
+6. **Push to `main`.**
 
-   - Web app → `http://<elastic-ip>:3001`
-   - Backend API → `http://<elastic-ip>:8000`
-
-   Pull requests run checks + `terraform plan` only; nothing is applied.
+`REDIS_URL` and `CONVEX_SERVER_SECRET` are produced by Terraform, so you never
+set them. CI passes them straight to `convex env set` and `wrangler deploy
+--secrets-file`, and they are masked in the logs.
 
 ## Day-2 operations
 
-- **Shell on the instance:** `aws ssm start-session --target <instance_id>`
-  (instance ID is a Terraform output and shown in the workflow logs).
-- **Database passwords** are generated by Terraform (`random_password`) and
-  stored only in SSM under `/exness/prod/*`. Read one:
-  `aws ssm get-parameter --name /exness/prod/POSTGRES_PASSWORD --with-decryption`.
-- **Data durability:** Postgres/Redis/Mongo volumes live on the instance's
-  encrypted root EBS volume. Snapshot it before replacing the instance
-  (`user_data` changes recreate the instance!).
-- **Rollback:** re-run the deploy job with an older image tag, or on the
-  instance: `/opt/exness/deploy.sh <old-git-sha>`.
-- **Teardown:** `terraform destroy` in `infra/aws` (state bucket and OIDC
-  role from `bootstrap` survive).
-
-## Mobile app
-
-`apps/mobile` (Expo) is intentionally outside this pipeline: the workflow
-ignores `apps/mobile/**` path changes, the CI build uses
-`--filter='!mobile'`, and no Dockerfile copies the mobile app. Ship it with
-EAS instead.
+- **Logs**: `cd apps/Backend && bunx wrangler tail`. Worker logs and container
+  stdout (engine/dbstorage) also appear in the dashboard under *Workers → exness → Logs*.
+- **Engine health**: `curl https://<domain>/api/health` checks the API. The engine
+  is pinged every minute by the cron and logs `Engine health check failed` if it
+  is down.
+- **Rollback**: `bunx wrangler rollback` (Worker + container image), and
+  `bunx convex deploy` from an older commit for functions.
+- **Data**: Convex dashboard (tables `users`, `openOrders`, `orders`, `auth*`).
+  Upstash console for the stream (`XINFO GROUPS stream:dbStorage`).
+- **Teardown**: `bunx wrangler delete` in `apps/Backend`, `terraform destroy` in
+  `infra/cloudflare`, then delete the Convex project.
 
 ## Known trade-offs
 
-- Plain HTTP on the Elastic IP. For HTTPS, point a domain at the EIP and put
-  Caddy/nginx (or CloudFront) in front — also required before Google OAuth
-  will work on a non-localhost origin.
-- Single instance = single point of failure. Acceptable at this budget; the
-  whole stack is reproducible from Terraform + ECR in minutes.
+- **Single engine instance**: matching state is in memory, so there is exactly
+  one container (`max_instances: 1`). Cloudflare can restart it during host
+  maintenance or a deploy. The engine reloads users and open positions from
+  Convex on boot, and the cron restarts it within about a minute.
+- **Engine ↔ Convex latency**: each open or close is one Convex mutation, an
+  HTTPS round trip of tens of milliseconds. That is fine for a personal
+  project, but it is not sub-millisecond.
+- **Upstash free tier** (500K commands/month): DBstorage blocks for 30 s per
+  read, which is about 90K commands/month when idle, plus one XADD per trade event.
+- **Mobile** (`apps/mobile`) ships with EAS. Point its backend URL at the
+  Worker domain.

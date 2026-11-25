@@ -123,26 +123,11 @@ export const globalErrorHandler = (
     return;
   }
 
-  // Handle Prisma errors by checking for Prisma-specific properties
-  const errorWithCode = err as Error & { code?: string };
-  if (errorWithCode.code && errorWithCode.code.startsWith('P')) {
-    console.error('Prisma error:', err);
-
-    // Handle specific Prisma error codes
-    switch (errorWithCode.code) {
-      case 'P2002': // Unique constraint violation
-        ResponseWriter.error(res, 409, 'Resource already exists');
-        return;
-      case 'P2025': // Record not found
-        ResponseWriter.notFound(res, 'Resource not found');
-        return;
-      case 'P2003': // Foreign key constraint failed
-        ResponseWriter.badRequest(res, 'Invalid reference to related resource');
-        return;
-      default:
-        ResponseWriter.internalServerError(res, 'Database error occurred');
-        return;
-    }
+  // Convex call failures (deployment unreachable, function threw)
+  if (err.name === 'ConvexError' || err.message.includes('[CONVEX')) {
+    console.error('Convex error:', err);
+    ResponseWriter.internalServerError(res, 'Database error occurred');
+    return;
   }
 
   // Handle JWT errors

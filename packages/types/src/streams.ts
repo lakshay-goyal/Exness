@@ -1,4 +1,4 @@
-import type { ClosedOrder, CloseReason } from './trading';
+import type { CloseReason } from './trading';
 
 export const streamFunctions = [
   'createUser',
@@ -53,20 +53,33 @@ export type EngineCommand =
   | CloseOrderCommand
   | GetUserOrdersCommand;
 
-export type DbStorageCommand =
-  | (CorrelatedStreamMessage & {
-      function: 'createCloseOrder';
-      message: ClosedOrder;
-    })
-  | GetUserOrdersCommand
-  | CreateUserCommand
-  | (CorrelatedStreamMessage & {
-      function: string;
-      message?: unknown;
-      userId?: string;
-    });
-
-export interface StreamResponse extends CorrelatedStreamMessage {
+// Reply to a POST /rpc call on the engine container. `message` keeps the
+// historical encoding (usually a JSON string) so backend parsing is unchanged.
+export interface EngineResponse extends CorrelatedStreamMessage {
   function: string;
   message?: unknown;
 }
+
+// Persistence events: engine -> Upstash stream `stream:dbStorage` -> DBstorage
+// -> Convex. Times are epoch milliseconds.
+export interface ClosedOrderEvent {
+  orderId: string;
+  userId: string;
+  symbol: string;
+  type: string;
+  quantity: number;
+  leverage: number;
+  openPrice: number;
+  closePrice: number;
+  openTime: number;
+  closeTime: number;
+  profitLoss: number;
+  takeProfit: number | null;
+  stopLoss: number | null;
+  stippage: number | null;
+  closeReason: CloseReason;
+}
+
+export type DbStorageEvent =
+  | { function: 'createCloseOrder'; message: ClosedOrderEvent }
+  | { function: 'createUser'; message: { userId: string; userEmail: string } };

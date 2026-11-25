@@ -1,23 +1,21 @@
-services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: exness-postgres
-    environment:
-      POSTGRES_USER: postgresql
-      POSTGRES_PASSWORD: postgresql
-      POSTGRES_DB: exness
-    ports:
-      - '5434:5432'
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgresql -d exness']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - exness-network
+# Local stack mirroring the Cloudflare deployment:
+#   redis      -> stands in for Upstash (persistence stream)
+#   engine     -> engine container (HTTP RPC :8080)
+#   dbstorage  -> stream -> Convex writer (same container as engine in prod)
+#   backend    -> Express API (a Worker in prod)
+#   web        -> static export + /api proxy on one origin (Workers assets in prod)
+# Convex is not containerised: run `bun run convex:dev` on the host (writes
+# CONVEX_URL to packages/db/.env.local) and put the values in the root .env.
+# All services read the root .env; Docker-specific hosts are overridden below.
 
+x-app-env: &app-env
+  REDIS_URL: redis://redis:6379
+  ENGINE_URL: http://engine:8080
+  ENGINE_PORT: '8080'
+  # Host Convex (local `convex dev` on :3210) seen from inside Docker.
+  CONVEX_URL: ${CONVEX_DOCKER_URL:-http://host.docker.internal:3210}
+
+services:
   redis:
     image: redis:7-alpine
     container_name: exness-redis
@@ -33,147 +31,21 @@ services:
     networks:
       - exness-network
 
-  mongodb:
-    image: mongo:7.0
-    container_name: exness-mongodb
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: admin123
-      MONGO_INITDB_DATABASE: exness_snapshots
-    ports:
-      - '27017:27017'
-    volumes:
-      - mongodb_data:/data/db
-    healthcheck:
-      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - exness-network
-
-  prisma-studio:
-    build:
-      context: .
-      dockerfile: apps/docker/Backend.Dockerfile
-    container_name: exness-prisma-studio
-    env_file:
-      - apps/docker/env/.env.Backend
-    environment:
-      REDIS_URL: redis://redis:6379
-      DATABASE_URL: postgresql://postgresql:postgresql@postgres:5432/exness
-      FRONTEND_URL: http://localhost:3001
-    ports:
-      - '5555:5555'
-    command: >
-      sh -c "
-        cd /app/packages/db &&
-        bunx prisma studio --hostname 0.0.0.0 --port 5555
-      "
-    depends_on:
-      postgres:
-        condition: service_healthy
-      db-migrate:
-        condition: service_completed_successfully
-    networks:
-      - exness-network
-    restart: unless-stopped
-
-  db-migrate:
-    # Service images are bundled with no Prisma CLI; migrations run from the
-    # dedicated full-toolchain migrate image.
-    build:
-      context: .
-      dockerfile: apps/docker/Migrate.Dockerfile
-    container_name: exness-db-migrate
-    env_file:
-      - apps/docker/env/.env.Backend
-    environment:
-      REDIS_URL: redis://redis:6379
-      DATABASE_URL: postgresql://postgresql:postgresql@postgres:5432/exness
-      FRONTEND_URL: http://localhost:3001
-    command: >
-      sh -c "
-        echo 'Waiting for PostgreSQL...' &&
-        until bun run --silent -e 'import pkg from \"pg\"; const {Client} = pkg; const client = new Client({connectionString: process.env.DATABASE_URL}); await client.connect(); await client.end();' 2>/dev/null; do
-          sleep 2;
-        done &&
-        echo 'PostgreSQL is ready!' &&
-        cd /app/packages/db &&
-        echo 'Running Prisma migrations...' &&
-        bun run db:deploy &&
-        echo 'Migrations completed!'
-      "
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - exness-network
-    restart: 'no'
-
-  backend:
-    build:
-      context: .
-      dockerfile: apps/docker/Backend.Dockerfile
-    container_name: exness-backend
-    env_file:
-      - apps/docker/env/.env.Backend
-    environment:
-      REDIS_URL: redis://redis:6379
-      DATABASE_URL: postgresql://postgresql:postgresql@postgres:5432/exness
-      FRONTEND_URL: http://localhost:3001
-    ports:
-      - '8000:8000'
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      db-migrate:
-        condition: service_completed_successfully
-    networks:
-      - exness-network
-    restart: unless-stopped
-
   engine:
     build:
       context: .
       dockerfile: apps/docker/Engine.Dockerfile
     container_name: exness-engine
     env_file:
-      - apps/docker/env/.env.Engine
+      - path: .env
+        required: false
     environment:
-      REDIS_URL: redis://redis:6379
-      DATABASE_URL: postgresql://postgresql:postgresql@postgres:5432/exness
-      FRONTEND_URL: http://localhost:3001
+      <<: *app-env
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on:
-      postgres:
-        condition: service_healthy
       redis:
         condition: service_healthy
-      db-migrate:
-        condition: service_completed_successfully
-    networks:
-      - exness-network
-    restart: unless-stopped
-
-  snap-shotting:
-    build:
-      context: .
-      dockerfile: apps/docker/Snap_Shotting.Dockerfile
-    container_name: exness-snap-shotting
-    env_file:
-      - apps/docker/env/.env.Snap_Shotting
-    environment:
-      REDIS_URL: redis://redis:6379
-      DATABASE_URL: postgresql://postgresql:postgresql@postgres:5432/exness
-      MONGODB_URL: mongodb://admin:admin123@mongodb:27017/exness_snapshots?authSource=admin
-      FRONTEND_URL: http://localhost:3001
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      engine:
-        condition: service_started
     networks:
       - exness-network
     restart: unless-stopped
@@ -184,18 +56,38 @@ services:
       dockerfile: apps/docker/DBstorage.Dockerfile
     container_name: exness-dbstorage
     env_file:
-      - apps/docker/env/.env.DBstorage
+      - path: .env
+        required: false
     environment:
-      REDIS_URL: redis://redis:6379
-      DATABASE_URL: postgresql://postgresql:postgresql@postgres:5432/exness
-      FRONTEND_URL: http://localhost:3001
+      <<: *app-env
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on:
-      postgres:
-        condition: service_healthy
       redis:
         condition: service_healthy
-      db-migrate:
-        condition: service_completed_successfully
+    networks:
+      - exness-network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: apps/docker/Backend.Dockerfile
+    container_name: exness-backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-env
+      PORT: '8000'
+      FRONTEND_URL: http://localhost:3001
+      BACKEND_URL: http://localhost:3001
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      - '8000:8000'
+    depends_on:
+      - engine
     networks:
       - exness-network
     restart: unless-stopped
@@ -204,31 +96,17 @@ services:
     build:
       context: .
       dockerfile: apps/docker/web.Dockerfile
-      args:
-        NEXT_PUBLIC_BACKEND_URL: http://localhost:8000
     container_name: exness-web
-    env_file:
-      - apps/docker/env/.env.Web
-    environment:
-      REDIS_URL: redis://redis:6379
-      DATABASE_URL: postgresql://postgresql:postgresql@postgres:5432/exness
-      FRONTEND_URL: http://localhost:3001
-      PORT: 3001
     ports:
       - '3001:3001'
     depends_on:
-      backend:
-        condition: service_started
-      db-migrate:
-        condition: service_completed_successfully
+      - backend
     networks:
       - exness-network
     restart: unless-stopped
 
 volumes:
-  postgres_data:
   redis_data:
-  mongodb_data:
 
 networks:
   exness-network:
