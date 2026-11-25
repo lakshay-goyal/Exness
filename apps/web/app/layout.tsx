@@ -2,14 +2,15 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import type { ReactElement, ReactNode } from 'react';
-import { Bricolage_Grotesque, Geist } from 'next/font/google';
+import { Geist, Geist_Mono, Inter_Tight } from 'next/font/google';
 import { AuthProvider } from '@/context/AuthContext';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
-const bricolage = Bricolage_Grotesque({
+const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono-face' });
+const display = Inter_Tight({
   subsets: ['latin'],
   variable: '--font-display',
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['300', '400', '500', '600', '700'],
 });
 
 export const metadata: Metadata = {
@@ -20,8 +21,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }): ReactElement {
   return (
-    <html lang="en">
-      <body className={`${geist.variable} ${bricolage.variable} ${geist.className}`}>
+    <html lang="en" className="dark">
+      <body className={`${geist.variable} ${geistMono.variable} ${display.variable} ${geist.className} bg-background text-foreground min-h-screen`}>
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
