@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, BookOpen } from 'lucide-react';
-import { DOC_SECTIONS } from '@/components/docs/DocSection';
+import { DOC_SECTIONS, ENDPOINT_GROUPS, groupSlug } from '@/components/docs/DocSection';
 import type { DocSectionId } from '@/components/docs/DocSection';
 import { cn } from '@/lib/utils';
 
@@ -124,6 +124,21 @@ export function DocsSidebar(): ReactElement {
                     </span>
                     {s.label}
                   </a>
+                  {s.id === 'api-endpoints' ? (
+                    <ul className="mt-0.5 mb-1 space-y-px pl-4">
+                      {ENDPOINT_GROUPS.map((g) => (
+                        <li key={g}>
+                          <a
+                            href={`#${groupSlug(g)}`}
+                            className="text-muted-foreground flex items-center gap-2 rounded-md py-1.5 pl-6 text-[13px] transition-colors hover:text-white"
+                          >
+                            <span className="size-1 rounded-full bg-white/20" />
+                            {g}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               );
             })}

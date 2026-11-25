@@ -5,9 +5,23 @@ export const DOC_SECTIONS = [
   { id: 'overview', label: 'Overview' },
   { id: 'architecture', label: 'Architecture' },
   { id: 'infrastructure', label: 'Infrastructure' },
-  { id: 'api-endpoints', label: 'API endpoints' },
-  { id: 'api-reference', label: 'API reference' },
+  { id: 'api-endpoints', label: 'API reference' },
 ] as const;
+
+/** Endpoint groups, in display order. Shared by the reference and the sidebar. */
+export const ENDPOINT_GROUPS = [
+  'Authentication',
+  'Market Data',
+  'User Profile',
+  'Trading Operations',
+  'General',
+] as const;
+
+export const groupSlug = (tag: string): string =>
+  `endpoints-${tag
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')}`;
 
 export type DocSectionId = (typeof DOC_SECTIONS)[number]['id'];
 
