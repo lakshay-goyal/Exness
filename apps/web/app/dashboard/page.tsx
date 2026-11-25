@@ -1,98 +1,48 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { createChart, ColorType } from 'lightweight-charts';
-import type { CandlestickData, IPriceLine, ISeriesApi, UTCTimestamp } from 'lightweight-charts';
-import type { BackendClosedTrade, BackendOpenTrade, Candle } from '@repo/types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { BackendClosedTrade, BackendOpenTrade } from '@repo/types';
 import {
   getBinanceCombinedBookTickerUrl,
   marketSymbolMapper,
   parseBinanceBookTickerMessage,
-  priceNormalizer,
 } from '@repo/trading-core';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
-import { Navbar } from '@/components/Navbar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { useAuth } from '@/context/AuthContext';
 import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
+import { AccountHealth } from '@/components/dashboard/AccountHealth';
+import { EquityChart } from '@/components/dashboard/EquityChart';
 import {
-  Activity,
-  Menu,
-  Minus,
-  MoreHorizontal,
-  Plus,
-  Settings,
-  TrendingDown,
-  TrendingUp,
-  X,
-} from 'lucide-react';
-
-interface OpenOrder {
-  id: string;
-  symbol: string;
-  type: string;
-  volume: number;
-  leverage: number;
-  openPrice: number;
-  currentPrice: number;
-  openTime: string;
-  takeProfit?: number | null;
-  stopLoss?: number | null;
-  slippage?: number | null;
-  pnl: number;
-  status: 'open';
-}
+  displayNameFromEmail,
+  findLiveAssetForOrder,
+  getLiveAssetCandidates,
+  getOrderMargin,
+  getOrderPnl,
+  isCanceledRequest,
+  normalizeMarketPrice,
+} from '@/components/dashboard/format';
+import { KpiCards } from '@/components/dashboard/KpiCards';
+import { MarketCards } from '@/components/dashboard/MarketCards';
+import { OrdersTable } from '@/components/dashboard/OrdersTable';
+import { OrderTicket } from '@/components/dashboard/OrderTicket';
+import { PriceChart } from '@/components/dashboard/PriceChart';
+import { Sidebar, type NavKey } from '@/components/dashboard/Sidebar';
+import { sessionChangePct, TickerStrip } from '@/components/dashboard/TickerStrip';
+import { PageHeader, Topbar } from '@/components/dashboard/Topbar';
+import { TradeDetails } from '@/components/dashboard/TradeDetails';
+import type {
+  CloseOrder,
+  CryptoAsset,
+  OpenOrder,
+  Timeframe,
+  TradeSelection,
+} from '@/components/dashboard/types';
+import { usePriceHistory } from '@/components/dashboard/usePriceHistory';
 
 type BackendOpenOrder = BackendOpenTrade;
 type BackendClosedOrder = BackendClosedTrade;
-
-interface CloseOrder {
-  id: string;
-  symbol: string;
-  type: string;
-  volume: number;
-  leverage: number;
-  openPrice: number;
-  closePrice: number;
-  openTime: string;
-  closeTime: string;
-  takeProfit?: number | null;
-  stopLoss?: number | null;
-  slippage?: number | null;
-  pnl: number;
-  closeReason?: string | null;
-  status: 'closed';
-}
-
-type TradeSelection = {
-  id: string;
-  status: 'open' | 'closed';
-};
-
-type CryptoAsset = {
-  symbol: string;
-  name: string;
-  price: number;
-  change: number;
-  changePercent: number;
-  signal: 'buy' | 'sell';
-  bid: number;
-  ask: number;
-  lastUpdated?: number;
-};
-
-type CandleResponse = {
-  data?: Candle[] | {
-    data?: Candle[];
-  };
-};
 
 type OpenOrdersResponse = {
   success?: boolean;
@@ -110,6 +60,7 @@ type ClosedOrdersResponse = {
   message?: string | BackendClosedOrder[];
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- caller picks the payload shape
 const getTradePayloadMessage = <T,>(response: {
   data?: { data?: { message?: unknown }; message?: unknown };
 }): T | undefined => {
@@ -118,420 +69,6 @@ const getTradePayloadMessage = <T,>(response: {
   const topLevel = response.data?.message;
   if (topLevel !== undefined && topLevel !== 'Success') return topLevel as T;
   return undefined;
-};
-
-interface TradingViewChartProps {
-  selectedAsset?: string;
-  livePrice?: number;
-  liveBid?: number;
-  liveAsk?: number;
-  liveUpdatedAt?: number;
-}
-
-const intervalSeconds: Record<string, number> = {
-  '1m': 60,
-  '5m': 5 * 60,
-  '15m': 15 * 60,
-  '30m': 30 * 60,
-  '1h': 60 * 60,
-  '4h': 4 * 60 * 60,
-  '1d': 24 * 60 * 60,
-};
-
-const formatCurrency = (value?: number | null, digits = 2) => {
-  if (value === null || value === undefined || Number.isNaN(value)) return '--';
-
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value);
-};
-
-const formatNumber = (value?: number | null, digits = 2) => {
-  if (value === null || value === undefined || Number.isNaN(value)) return '--';
-  return value.toLocaleString('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-};
-
-const formatPercent = (value?: number | null, digits = 2) => {
-  if (value === null || value === undefined || Number.isNaN(value)) return '--';
-  return `${formatNumber(value, digits)}%`;
-};
-
-const formatDateTime = (value?: string | Date | null) => {
-  if (!value) return '--';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '--';
-  return date.toLocaleString();
-};
-
-const formatCloseReason = (value?: string | null) => {
-  if (!value) return 'Manual';
-  return value
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-};
-
-const normalizeMarketPrice = (value?: number | string | null) =>
-  priceNormalizer.normalizeStreamPriceValue(value);
-
-const marketPriceDigits = (value?: number | null) => {
-  if (value === null || value === undefined || Number.isNaN(value)) return 2;
-  if (Math.abs(value) < 1) return 5;
-  if (Math.abs(value) < 100) return 3;
-  return 2;
-};
-
-const formatMarketPrice = (value?: number | null) => {
-  const normalizedValue = normalizeMarketPrice(value);
-  return formatNumber(normalizedValue, marketPriceDigits(normalizedValue));
-};
-
-const getLiveAssetCandidates = (symbol: string) =>
-  marketSymbolMapper.getLiveAssetCandidates(symbol);
-
-const findLiveAssetForOrder = (order: OpenOrder, liveData: Record<string, CryptoAsset>) => {
-  const candidates = getLiveAssetCandidates(order.symbol);
-  return candidates.map((candidate) => liveData[candidate]).find(Boolean);
-};
-
-const getOrderPnl = (order: OpenOrder, currentPrice: number) => {
-  return order.type === 'Buy'
-    ? (currentPrice - order.openPrice) * order.volume
-    : (order.openPrice - currentPrice) * order.volume;
-};
-
-const getOrderMargin = (order: OpenOrder) => {
-  const leverage = order.leverage > 0 ? order.leverage : 100;
-  return (order.volume * order.openPrice) / leverage;
-};
-
-const isCanceledRequest = (error: unknown) => {
-  return (
-    axios.isCancel(error) ||
-    (error instanceof Error &&
-      (error.name === 'CanceledError' || error.message.includes('canceled')))
-  );
-};
-
-const EmptyState = ({ label }: { label: string }) => (
-  <div className="text-muted-foreground flex h-full min-h-24 items-center justify-center rounded-md border border-dashed text-sm">
-    {label}
-  </div>
-);
-
-const TradingViewChart: React.FC<TradingViewChartProps> = ({
-  selectedAsset = 'BTCUSDT',
-  livePrice,
-  liveBid,
-  liveAsk,
-  liveUpdatedAt,
-}) => {
-  const chartRef = useRef<HTMLDivElement | null>(null);
-  const candlestickSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
-  const lastCandleRef = useRef<CandlestickData | null>(null);
-  const currentPriceLineRef = useRef<IPriceLine | null>(null);
-  const bidPriceLineRef = useRef<IPriceLine | null>(null);
-  const askPriceLineRef = useRef<IPriceLine | null>(null);
-  const livePriceRef = useRef<number | undefined>(livePrice);
-  const liveBidRef = useRef<number | undefined>(liveBid);
-  const liveAskRef = useRef<number | undefined>(liveAsk);
-  const liveUpdatedAtRef = useRef<number | undefined>(liveUpdatedAt);
-  const asset = selectedAsset || 'BTCUSDT';
-  const [time, setTime] = useState('1m');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const timeIntervals = [
-    { value: '1m', label: '1m' },
-    { value: '5m', label: '5m' },
-    { value: '15m', label: '15m' },
-    { value: '30m', label: '30m' },
-    { value: '1h', label: '1h' },
-    { value: '4h', label: '4h' },
-    { value: '1d', label: '1D' },
-  ];
-
-  useEffect(() => {
-    livePriceRef.current = livePrice;
-    liveBidRef.current = liveBid;
-    liveAskRef.current = liveAsk;
-    liveUpdatedAtRef.current = liveUpdatedAt;
-  }, [liveAsk, liveBid, livePrice, liveUpdatedAt]);
-
-  const applyLiveTickToChart = useCallback(
-    (price?: number, updatedAt?: number, bid?: number, ask?: number) => {
-      const series = candlestickSeriesRef.current;
-      if (!series || price === undefined || Number.isNaN(price)) return;
-
-      const updatePriceLine = (
-        lineRef: React.MutableRefObject<IPriceLine | null>,
-        linePrice: number | undefined,
-        title: string,
-        color: string,
-        lineStyle: 0 | 1 | 2 | 3 | 4 = 2,
-      ) => {
-        if (linePrice === undefined || Number.isNaN(linePrice)) return;
-
-        const priceLineOptions = {
-          price: linePrice,
-          color,
-          lineWidth: 1 as const,
-          lineStyle,
-          axisLabelVisible: true,
-          title: `${title} ${formatMarketPrice(linePrice)}`,
-        };
-
-        if (lineRef.current) {
-          lineRef.current.applyOptions(priceLineOptions);
-          return;
-        }
-
-        lineRef.current = series.createPriceLine(priceLineOptions);
-      };
-
-      updatePriceLine(currentPriceLineRef, price, 'Price', '#38bdf8');
-      updatePriceLine(bidPriceLineRef, bid, 'Bid', '#22c55e', 1);
-      updatePriceLine(askPriceLineRef, ask, 'Ask', '#ef4444', 1);
-
-      const interval = intervalSeconds[time] ?? 60;
-      const liveTime = (Math.floor((updatedAt ?? Date.now()) / 1000 / interval) *
-        interval) as UTCTimestamp;
-      const lastCandle = lastCandleRef.current;
-
-      const nextCandle: CandlestickData = lastCandle
-        ? liveTime > (lastCandle.time as UTCTimestamp)
-          ? {
-              time: liveTime,
-              open: lastCandle.close,
-              high: Math.max(lastCandle.close, price),
-              low: Math.min(lastCandle.close, price),
-              close: price,
-            }
-          : {
-              ...lastCandle,
-              high: Math.max(lastCandle.high, price),
-              low: Math.min(lastCandle.low, price),
-              close: price,
-            }
-        : {
-            time: liveTime,
-            open: price,
-            high: price,
-            low: price,
-            close: price,
-          };
-
-      series.update(nextCandle);
-      lastCandleRef.current = nextCandle;
-    },
-    [time],
-  );
-
-  async function fetchCandles(assetName: string, interval: string) {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const response = await axios.get<CandleResponse>(
-        `${getBackendUrl()}/api/v1/candles?symbol=${assetName}&interval=${interval}`,
-        {
-          headers: backendRequestHeaders,
-          timeout: 10000,
-        },
-      );
-
-      if (!Array.isArray(response.data.data)) {
-        const nested = response.data.data as { data?: Candle[] } | undefined;
-        if (!Array.isArray(nested?.data)) {
-          throw new Error('Candle response did not include a data array');
-        }
-        return nested.data.map((candle) => ({
-          open: Number(candle.open),
-          high: Number(candle.high),
-          low: Number(candle.low),
-          close: Number(candle.close),
-          time: Math.floor(new Date(candle.time).getTime() / 1000) as UTCTimestamp,
-        }));
-      }
-
-      return response.data.data.map((candle) => ({
-        open: Number(candle.open),
-        high: Number(candle.high),
-        low: Number(candle.low),
-        close: Number(candle.close),
-        time: Math.floor(new Date(candle.time).getTime() / 1000) as UTCTimestamp,
-      }));
-    } catch (chartError) {
-      if (!isCanceledRequest(chartError)) {
-        console.warn('Chart data is unavailable:', chartError);
-      }
-      setError('Chart data is unavailable');
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!chartRef.current) return;
-
-    const host = chartRef.current;
-    const hostRect = host.getBoundingClientRect();
-    const chart = createChart(host, {
-      layout: {
-        textColor: '#cbd5e1',
-        background: { type: ColorType.Solid, color: '#0f172a' },
-      },
-      width: Math.max(Math.floor(hostRect.width), 320),
-      height: Math.max(Math.floor(hostRect.height), 260),
-      grid: {
-        vertLines: { color: 'rgba(148, 163, 184, 0.16)' },
-        horzLines: { color: 'rgba(148, 163, 184, 0.16)' },
-      },
-      timeScale: {
-        timeVisible: true,
-        secondsVisible: false,
-        borderColor: 'rgba(148, 163, 184, 0.24)',
-      },
-      rightPriceScale: {
-        borderColor: 'rgba(148, 163, 184, 0.24)',
-      },
-      crosshair: {
-        mode: 1,
-        vertLine: {
-          color: '#60a5fa',
-          width: 1,
-          style: 3,
-        },
-        horzLine: {
-          color: '#60a5fa',
-          width: 1,
-          style: 3,
-        },
-      },
-    });
-
-    const candlestick = chart.addCandlestickSeries({
-      upColor: '#10b981',
-      downColor: '#ef4444',
-      borderVisible: false,
-      wickUpColor: '#10b981',
-      wickDownColor: '#ef4444',
-    });
-    candlestickSeriesRef.current = candlestick;
-    lastCandleRef.current = null;
-    currentPriceLineRef.current = null;
-    bidPriceLineRef.current = null;
-    askPriceLineRef.current = null;
-    let isDisposed = false;
-
-    const loadData = async () => {
-      const candles = await fetchCandles(asset, time);
-      if (isDisposed) return;
-
-      if (candles) {
-        candlestick.setData(candles);
-        lastCandleRef.current = candles.at(-1) ?? null;
-        applyLiveTickToChart(
-          livePriceRef.current,
-          liveUpdatedAtRef.current,
-          liveBidRef.current,
-          liveAskRef.current,
-        );
-        chart.timeScale().fitContent();
-      }
-    };
-
-    const resizeChart = () => {
-      const rect = host.getBoundingClientRect();
-      chart.applyOptions({
-        width: Math.max(Math.floor(rect.width), 320),
-        height: Math.max(Math.floor(rect.height), 220),
-      });
-    };
-
-    loadData();
-    resizeChart();
-
-    const observer = new ResizeObserver(resizeChart);
-    observer.observe(host);
-
-    return () => {
-      isDisposed = true;
-      observer.disconnect();
-      candlestickSeriesRef.current = null;
-      lastCandleRef.current = null;
-      currentPriceLineRef.current = null;
-      bidPriceLineRef.current = null;
-      askPriceLineRef.current = null;
-      chart.remove();
-    };
-  }, [applyLiveTickToChart, asset, time]);
-
-  useEffect(() => {
-    applyLiveTickToChart(livePrice, liveUpdatedAt, liveBid, liveAsk);
-  }, [applyLiveTickToChart, liveAsk, liveBid, livePrice, liveUpdatedAt]);
-
-  return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border bg-slate-950 shadow-sm">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-3 py-2">
-        <div className="min-w-0">
-          <p className="truncate text-xs uppercase tracking-wide text-slate-400">
-            Live candlestick chart
-          </p>
-          <p className="truncate font-mono text-sm font-semibold text-white">{asset}</p>
-        </div>
-        <div className="flex max-w-full shrink-0 items-center gap-1 overflow-x-auto">
-          {timeIntervals.map((interval) => (
-            <button
-              key={interval.value}
-              className={`h-7 rounded-md px-2 text-xs transition-colors ${
-                time === interval.value
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-              }`}
-              onClick={() => setTime(interval.value)}
-            >
-              {interval.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="relative min-h-0 flex-1">
-        {isLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/60">
-            <div className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-2 text-sm text-white shadow-sm">
-              <div className="size-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-              Loading chart
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/80 p-4">
-            <div className="max-w-xs text-center">
-              <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-red-500/15 text-red-300">
-                <Activity className="size-5" />
-              </div>
-              <p className="text-sm font-medium text-red-200">{error}</p>
-              <p className="mt-1 text-xs text-slate-400">
-                Check the candle service or pick another interval.
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div ref={chartRef} className="absolute inset-0" />
-      </div>
-    </div>
-  );
 };
 
 const Dashboard = () => {
@@ -545,16 +82,19 @@ const Dashboard = () => {
   const [orders, setOrders] = useState<OpenOrder[]>([]);
   const [closeOrdersData, setCloseOrdersData] = useState<CloseOrder[]>([]);
   const [activeTab, setActiveTab] = useState('open');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [createOrderLoading, setCreateOrderLoading] = useState(false);
   const [closeOrderLoading, setCloseOrderLoading] = useState(false);
   const [openOrdersLoading, setOpenOrdersLoading] = useState(false);
   const [closedOrdersLoading, setClosedOrdersLoading] = useState(false);
   const [selectedTradeRef, setSelectedTradeRef] = useState<TradeSelection | null>(null);
+  // Shell / presentation state
+  const [timeframe, setTimeframe] = useState<Timeframe>('1m');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [activeNav, setActiveNav] = useState<NavKey>('dashboard');
 
   const router = useRouter();
-  const { token, isAuthenticated, balance, fetchBalance } = useAuth();
+  const { token, isAuthenticated, balance, balanceLoading, fetchBalance, user, logout } = useAuth();
 
   const openOrdersControllerRef = useRef<AbortController | null>(null);
   const closeOrdersControllerRef = useRef<AbortController | null>(null);
@@ -563,6 +103,8 @@ const Dashboard = () => {
     open: 0,
     close: 0,
   });
+
+  const priceHistory = usePriceHistory(realTimeCryptoData);
 
   const cryptoAssets = useMemo(
     () => Object.values(realTimeCryptoData).sort((a, b) => a.symbol.localeCompare(b.symbol)),
@@ -614,6 +156,10 @@ const Dashboard = () => {
     () => openActiveOrders.reduce((total, order) => total + order.pnl, 0),
     [openActiveOrders],
   );
+  const realizedPnl = useMemo(
+    () => closeOrdersData.reduce((total, order) => total + (order.pnl || 0), 0),
+    [closeOrdersData],
+  );
   // The backend balance is the user's available cash after open-order margin is
   // reserved. Add reserved margin only for equity, not for the Balance label.
   const accountBalance = balance;
@@ -626,20 +172,20 @@ const Dashboard = () => {
     accountFreeMargin !== null && marginRequired !== null
       ? accountFreeMargin - marginRequired
       : null;
-  const spread = selectedCrypto ? Math.max(selectedCrypto.ask - selectedCrypto.bid, 0) : null;
-  const priceIsPositive = (selectedCrypto?.change ?? 0) >= 0;
   const marketCount = cryptoAssets.length;
+  const lastMarketUpdate = useMemo(
+    () =>
+      cryptoAssets.reduce<number | undefined>(
+        (latest, asset) =>
+          asset.lastUpdated && (!latest || asset.lastUpdated > latest) ? asset.lastUpdated : latest,
+        undefined,
+      ),
+    [cryptoAssets],
+  );
 
   useEffect(() => {
     selectedSymbolRef.current = selectedCrypto?.symbol ?? null;
   }, [selectedCrypto?.symbol]);
-
-  useEffect(() => {
-    if (window.innerWidth < 1024) {
-      setSidebarOpen(false);
-      setRightPanelOpen(false);
-    }
-  }, []);
 
   const fetchOpenOrders = useCallback(async () => {
     if (!token || !isAuthenticated) return;
@@ -1029,886 +575,146 @@ const Dashboard = () => {
     }
   };
 
-  const selectedTradeMargin = selectedTrade
-    ? (selectedTrade.volume * selectedTrade.openPrice) /
-      (selectedTrade.leverage > 0 ? selectedTrade.leverage : 100)
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+  const dismissTradeDetails = useCallback(() => setSelectedTradeRef(null), []);
+  const selectedSessionChange = selectedCrypto
+    ? sessionChangePct(selectedCrypto, priceHistory)
     : null;
-  const selectedTradeDetails: Array<{
-    label: string;
-    value: React.ReactNode;
-  }> = selectedTrade
-    ? [
-        { label: 'Order ID', value: selectedTrade.id },
-        { label: 'Status', value: formatCloseReason(selectedTrade.status) },
-        { label: 'Symbol', value: selectedTrade.symbol },
-        { label: 'Side', value: selectedTrade.type },
-        { label: 'Volume', value: formatNumber(selectedTrade.volume) },
-        { label: 'Leverage', value: `${selectedTrade.leverage}x` },
-        {
-          label: 'Open price',
-          value: formatMarketPrice(selectedTrade.openPrice),
-        },
-        ...(selectedTrade.status === 'open'
-          ? [
-              {
-                label: 'Current price',
-                value: formatMarketPrice(selectedTrade.currentPrice),
-              },
-              {
-                label: 'Floating P/L',
-                value: (
-                  <span className={selectedTrade.pnl >= 0 ? 'text-emerald-600' : 'text-red-600'}>
-                    {selectedTrade.pnl >= 0 ? '+' : ''}
-                    {formatCurrency(selectedTrade.pnl)}
-                  </span>
-                ),
-              },
-            ]
-          : [
-              {
-                label: 'Close price',
-                value: formatMarketPrice(selectedTrade.closePrice),
-              },
-              {
-                label: 'Realized P/L',
-                value: (
-                  <span className={selectedTrade.pnl >= 0 ? 'text-emerald-600' : 'text-red-600'}>
-                    {selectedTrade.pnl >= 0 ? '+' : ''}
-                    {formatCurrency(selectedTrade.pnl)}
-                  </span>
-                ),
-              },
-            ]),
-        {
-          label: 'Take profit',
-          value: formatMarketPrice(selectedTrade.takeProfit),
-        },
-        {
-          label: 'Stop loss',
-          value: formatMarketPrice(selectedTrade.stopLoss),
-        },
-        {
-          label: 'Slippage',
-          value:
-            selectedTrade.slippage === null || selectedTrade.slippage === undefined
-              ? '--'
-              : `${formatNumber(selectedTrade.slippage)}%`,
-        },
-        {
-          label: 'Reserved margin',
-          value: formatCurrency(selectedTradeMargin),
-        },
-        { label: 'Open time', value: formatDateTime(selectedTrade.openTime) },
-        ...(selectedTrade.status === 'closed'
-          ? [
-              {
-                label: 'Close time',
-                value: formatDateTime(selectedTrade.closeTime),
-              },
-              {
-                label: 'Closed by',
-                value: formatCloseReason(selectedTrade.closeReason),
-              },
-            ]
-          : []),
-      ]
-    : [];
 
   return (
     <ProtectedRoute>
-      <div className="bg-background text-foreground flex h-screen flex-col overflow-hidden">
-        <Navbar showNavLinks={false} />
+      <div className="bg-background text-foreground relative flex min-h-screen">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
+          mobileOpen={mobileNavOpen}
+          onCloseMobile={closeMobileNav}
+          active={activeNav}
+          onNavigate={setActiveNav}
+          email={user?.email}
+          onLogout={logout}
+          marketCount={marketCount}
+        />
 
-        <div className="mt-16 flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <ResizablePanelGroup direction="vertical" className="h-full">
-              <ResizablePanel defaultSize={72} minSize={48}>
-                <ResizablePanelGroup direction="horizontal" className="h-full">
-                  {sidebarOpen && (
-                    <>
-                      <ResizablePanel
-                        defaultSize={21}
-                        minSize={14}
-                        maxSize={34}
-                        className="min-w-0"
-                      >
-                        <aside className="bg-card/35 flex h-full min-w-0 flex-col border-r">
-                          <div className="shrink-0 border-b p-3">
-                            <div className="mb-3 flex items-center justify-between gap-2">
-                              <div className="min-w-0">
-                                <h2 className="truncate text-sm font-semibold uppercase tracking-wide">
-                                  Instruments
-                                </h2>
-                                <p className="text-muted-foreground truncate text-xs">
-                                  {marketCount} streaming markets
-                                </p>
-                              </div>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8"
-                                onClick={() => setSidebarOpen(false)}
-                                aria-label="Hide instruments"
-                              >
-                                <X className="size-4" />
-                              </Button>
-                            </div>
-                          </div>
-
-                          <div className="min-h-0 flex-1 overflow-y-auto p-3">
-                            <div className="space-y-2">
-                              {cryptoAssets.length === 0 ? (
-                                <EmptyState label="Waiting for live prices" />
-                              ) : (
-                                cryptoAssets.map((crypto) => (
-                                  <button
-                                    key={crypto.symbol}
-                                    className={`hover:bg-accent/50 w-full rounded-lg border p-3 text-left transition ${
-                                      selectedCrypto?.symbol === crypto.symbol
-                                        ? 'border-primary/50 bg-primary/10'
-                                        : 'bg-background'
-                                    }`}
-                                    onClick={() => {
-                                      setSelectedCrypto(crypto);
-                                    }}
-                                  >
-                                    <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
-                                      <div className="flex min-w-0 items-center gap-2">
-                                        <span
-                                          className={`size-2 rounded-full ${
-                                            crypto.signal === 'buy'
-                                              ? 'bg-emerald-500'
-                                              : 'bg-red-500'
-                                          }`}
-                                        />
-                                        <span className="truncate text-sm font-semibold">
-                                          {crypto.symbol}
-                                        </span>
-                                      </div>
-                                      <Badge
-                                        variant={
-                                          crypto.signal === 'buy' ? 'default' : 'destructive'
-                                        }
-                                        className="shrink-0 px-2 py-0 text-xs"
-                                      >
-                                        {crypto.signal === 'buy' ? (
-                                          <TrendingUp className="size-3" />
-                                        ) : (
-                                          <TrendingDown className="size-3" />
-                                        )}
-                                      </Badge>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2 text-xs">
-                                      <div className="min-w-0">
-                                        <p className="text-muted-foreground">Bid / Ask</p>
-                                        <p className="truncate font-mono">
-                                          {formatMarketPrice(crypto.bid)} /{' '}
-                                          {formatMarketPrice(crypto.ask)}
-                                        </p>
-                                      </div>
-                                      <div className="min-w-0 text-right">
-                                        <p className="text-muted-foreground">Price</p>
-                                        <p className="truncate font-mono">
-                                          {formatCurrency(crypto.price)}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </button>
-                                ))
-                              )}
-                            </div>
-                          </div>
-                        </aside>
-                      </ResizablePanel>
-                      <ResizableHandle withHandle />
-                    </>
-                  )}
-
-                  <ResizablePanel defaultSize={58} minSize={34} className="min-w-0">
-                    <main className="bg-muted/20 flex h-full min-w-0 flex-col overflow-hidden">
-                      <div className="bg-card/60 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-3 py-3">
-                        <div className="min-w-0">
-                          <div className="flex min-w-0 items-center gap-2">
-                            {!sidebarOpen && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8"
-                                onClick={() => setSidebarOpen(true)}
-                                aria-label="Show instruments"
-                              >
-                                <Menu className="size-4" />
-                              </Button>
-                            )}
-                            <span className="truncate text-sm font-semibold">
-                              {selectedCrypto?.name || 'No market selected'}
-                            </span>
-                            <Badge variant="outline" className="shrink-0 font-mono">
-                              {selectedCrypto?.symbol || '--'}
-                            </Badge>
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-2xl font-semibold leading-none">
-                              {formatCurrency(selectedCrypto?.price)}
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm ${
-                                priceIsPositive
-                                  ? 'bg-emerald-500/10 text-emerald-600'
-                                  : 'bg-red-500/10 text-red-600'
-                              }`}
-                            >
-                              {priceIsPositive ? (
-                                <TrendingUp className="size-4" />
-                              ) : (
-                                <TrendingDown className="size-4" />
-                              )}
-                              {selectedCrypto
-                                ? `${selectedCrypto.change >= 0 ? '+' : ''}${formatNumber(
-                                    selectedCrypto.change,
-                                  )} (${formatNumber(selectedCrypto.changePercent)}%)`
-                                : '--'}
-                            </span>
-                            <span className="bg-background text-muted-foreground rounded-md px-2 py-1 font-mono text-xs">
-                              Bid {formatMarketPrice(selectedCrypto?.bid)}
-                            </span>
-                            <span className="bg-background text-muted-foreground rounded-md px-2 py-1 font-mono text-xs">
-                              Ask {formatMarketPrice(selectedCrypto?.ask)}
-                            </span>
-                            <span className="bg-background text-muted-foreground rounded-md px-2 py-1 font-mono text-xs">
-                              Spread {formatMarketPrice(spread)}
-                            </span>
-                          </div>
-                        </div>
-                        {!rightPanelOpen && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 shrink-0"
-                            onClick={() => setRightPanelOpen(true)}
-                            aria-label="Show trading panel"
-                          >
-                            <Settings className="size-4" />
-                          </Button>
-                        )}
-                      </div>
-
-                      <div className="min-h-0 flex-1 p-3">
-                        <Card className="h-full min-h-0 rounded-lg py-0 shadow-none">
-                          <CardContent className="h-full min-h-0 p-2">
-                            <TradingViewChart
-                              selectedAsset={selectedCrypto?.symbol}
-                              livePrice={selectedCrypto?.price}
-                              liveBid={selectedCrypto?.bid}
-                              liveAsk={selectedCrypto?.ask}
-                              liveUpdatedAt={selectedCrypto?.lastUpdated}
-                            />
-                          </CardContent>
-                        </Card>
-                      </div>
-                    </main>
-                  </ResizablePanel>
-
-                  {rightPanelOpen && (
-                    <>
-                      <ResizableHandle withHandle />
-                      <ResizablePanel
-                        defaultSize={21}
-                        minSize={16}
-                        maxSize={34}
-                        className="min-w-0"
-                      >
-                        <aside className="bg-card/35 flex h-full min-w-0 flex-col border-l">
-                          <div className="shrink-0 border-b p-3">
-                            <div className="mb-3 flex items-center justify-between gap-2">
-                              <div className="min-w-0">
-                                <h2 className="truncate text-sm font-semibold uppercase tracking-wide">
-                                  Trading Panel
-                                </h2>
-                                <p className="text-muted-foreground truncate text-xs">
-                                  {selectedCrypto?.symbol || 'Select a market'}
-                                </p>
-                              </div>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8"
-                                onClick={() => setRightPanelOpen(false)}
-                                aria-label="Hide trading panel"
-                              >
-                                <X className="size-4" />
-                              </Button>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-2">
-                              <Button
-                                onClick={() => handleOrder('sell')}
-                                variant="destructive"
-                                className="h-14 flex-col"
-                                disabled={createOrderLoading || !selectedCrypto}
-                              >
-                                <span className="text-base font-semibold">
-                                  Sell {createOrderLoading && '...'}
-                                </span>
-                                <span className="font-mono text-xs opacity-90">
-                                  {formatMarketPrice(selectedCrypto?.bid)}
-                                </span>
-                              </Button>
-                              <Button
-                                onClick={() => handleOrder('buy')}
-                                className="h-14 flex-col bg-emerald-600 hover:bg-emerald-700"
-                                disabled={createOrderLoading || !selectedCrypto}
-                              >
-                                <span className="text-base font-semibold">
-                                  Buy {createOrderLoading && '...'}
-                                </span>
-                                <span className="font-mono text-xs opacity-90">
-                                  {formatMarketPrice(selectedCrypto?.ask)}
-                                </span>
-                              </Button>
-                            </div>
-                          </div>
-
-                          <div className="min-h-0 flex-1 overflow-y-auto p-3">
-                            <div className="space-y-4">
-                              <div>
-                                <label className="text-muted-foreground mb-2 block text-xs">
-                                  Volume
-                                </label>
-                                <div className="flex items-center gap-2">
-                                  <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="size-8 shrink-0"
-                                    onClick={() =>
-                                      setOrderVolume(
-                                        Math.max(0.01, orderVolumeNumber - 0.01).toFixed(2),
-                                      )
-                                    }
-                                    disabled={createOrderLoading}
-                                  >
-                                    <Minus className="size-3" />
-                                  </Button>
-                                  <Input
-                                    value={orderVolume}
-                                    onChange={(event) => setOrderVolume(event.target.value)}
-                                    className="h-8 min-w-0 text-center text-sm"
-                                    disabled={createOrderLoading}
-                                  />
-                                  <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="size-8 shrink-0"
-                                    onClick={() =>
-                                      setOrderVolume((orderVolumeNumber + 0.01).toFixed(2))
-                                    }
-                                    disabled={createOrderLoading}
-                                  >
-                                    <Plus className="size-3" />
-                                  </Button>
-                                </div>
-                              </div>
-
-                              <div>
-                                <label className="text-muted-foreground mb-2 block text-xs">
-                                  Leverage
-                                </label>
-                                <div className="flex items-center gap-2">
-                                  <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="size-8 shrink-0"
-                                    onClick={() =>
-                                      setLeverage(String(Math.max(1, (leverageNumber || 1) - 1)))
-                                    }
-                                    disabled={createOrderLoading}
-                                  >
-                                    <Minus className="size-3" />
-                                  </Button>
-                                  <Input
-                                    value={leverage}
-                                    onChange={(event) => setLeverage(event.target.value)}
-                                    className="h-8 min-w-0 text-center text-sm"
-                                    disabled={createOrderLoading}
-                                    type="number"
-                                    step="1"
-                                    min="1"
-                                  />
-                                  <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="size-8 shrink-0"
-                                    onClick={() => setLeverage(String((leverageNumber || 1) + 1))}
-                                    disabled={createOrderLoading}
-                                  >
-                                    <Plus className="size-3" />
-                                  </Button>
-                                </div>
-                              </div>
-
-                              <div>
-                                <label className="text-muted-foreground mb-2 block text-xs">
-                                  Take Profit
-                                </label>
-                                <Input
-                                  placeholder="Not set"
-                                  value={takeProfit}
-                                  onChange={(event) => setTakeProfit(event.target.value)}
-                                  className="h-8 text-sm"
-                                  disabled={createOrderLoading}
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="text-muted-foreground mb-2 block text-xs">
-                                  Stop Loss
-                                </label>
-                                <Input
-                                  placeholder="Not set"
-                                  value={stopLoss}
-                                  onChange={(event) => setStopLoss(event.target.value)}
-                                  className="h-8 text-sm"
-                                  disabled={createOrderLoading}
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="text-muted-foreground mb-2 block text-xs">
-                                  Slippage (%)
-                                </label>
-                                <Input
-                                  placeholder="0.5"
-                                  value={slippage}
-                                  onChange={(event) => setSlippage(event.target.value)}
-                                  className="h-8 text-sm"
-                                  disabled={createOrderLoading}
-                                  type="number"
-                                  step="0.1"
-                                  min="0"
-                                />
-                              </div>
-
-                              <Card className="bg-accent/30 rounded-lg py-0 shadow-none">
-                                <CardContent className="space-y-2 p-3 text-xs">
-                                  <div className="flex justify-between gap-3">
-                                    <span className="text-muted-foreground">Margin Required</span>
-                                    <span className="font-mono">
-                                      {formatCurrency(marginRequired)}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between gap-3">
-                                    <span className="text-muted-foreground">Free Margin</span>
-                                    <span
-                                      className={`font-mono ${
-                                        (estimatedFreeMargin ?? 0) >= 0
-                                          ? 'text-emerald-600'
-                                          : 'text-red-600'
-                                      }`}
-                                    >
-                                      {formatCurrency(estimatedFreeMargin)}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between gap-3">
-                                    <span className="text-muted-foreground">Leverage</span>
-                                    <span className="font-mono">
-                                      {leverageIsValid ? `${leverageNumber}x` : '--'}
-                                    </span>
-                                  </div>
-                                </CardContent>
-                              </Card>
-                            </div>
-                          </div>
-                        </aside>
-                      </ResizablePanel>
-                    </>
-                  )}
-                </ResizablePanelGroup>
-              </ResizablePanel>
-
-              <ResizableHandle withHandle />
-
-              <ResizablePanel defaultSize={28} minSize={16} maxSize={46}>
-                <section className="bg-card/35 flex h-full min-h-0 flex-col border-t">
-                  <Tabs
-                    value={activeTab}
-                    onValueChange={setActiveTab}
-                    className="flex h-full min-h-0 flex-col"
-                  >
-                    <div className="flex shrink-0 items-center justify-between gap-3 border-b px-3 py-2">
-                      <TabsList className="h-8">
-                        <TabsTrigger value="open" className="text-xs">
-                          Open ({openOrdersLoading ? '...' : openActiveOrders.length})
-                        </TabsTrigger>
-                        <TabsTrigger value="closed" className="text-xs">
-                          Closed ({closedOrdersLoading ? '...' : closeOrdersData.length})
-                        </TabsTrigger>
-                      </TabsList>
-                    </div>
-
-                    <div className="min-h-0 flex-1 overflow-hidden">
-                      <TabsContent value="open" className="m-0 h-full p-3">
-                        <div className="bg-background h-full overflow-auto rounded-md border">
-                          <div className="min-w-[980px]">
-                            <div className="bg-muted/50 text-muted-foreground grid grid-cols-[1fr_0.65fr_0.65fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] gap-3 border-b px-3 py-2 text-xs font-medium">
-                              <div>Symbol</div>
-                              <div>Type</div>
-                              <div>Volume</div>
-                              <div>Open Price</div>
-                              <div>Current</div>
-                              <div>Take Profit</div>
-                              <div>Stop Loss</div>
-                              <div>P/L</div>
-                              <div>Action</div>
-                            </div>
-                            {openOrdersLoading ? (
-                              <div className="text-muted-foreground p-6 text-center text-sm">
-                                Loading open orders
-                              </div>
-                            ) : openActiveOrders.length > 0 ? (
-                              openActiveOrders.map((order) => (
-                                <div
-                                  key={order.id}
-                                  role="button"
-                                  tabIndex={0}
-                                  className="hover:bg-accent/30 focus:bg-accent/30 grid cursor-pointer grid-cols-[1fr_0.65fr_0.65fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] gap-3 px-3 py-2 text-sm focus:outline-none"
-                                  onClick={() =>
-                                    setSelectedTradeRef({
-                                      id: order.id,
-                                      status: 'open',
-                                    })
-                                  }
-                                  onKeyDown={(event) => {
-                                    if (event.key === 'Enter' || event.key === ' ') {
-                                      setSelectedTradeRef({
-                                        id: order.id,
-                                        status: 'open',
-                                      });
-                                    }
-                                  }}
-                                >
-                                  <div className="flex min-w-0 items-center gap-2">
-                                    <span className="size-2 rounded-full bg-amber-500" />
-                                    <span className="truncate font-medium">{order.symbol}</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <span
-                                      className={`size-2 rounded-full ${
-                                        order.type === 'Buy' ? 'bg-emerald-500' : 'bg-red-500'
-                                      }`}
-                                    />
-                                    {order.type}
-                                  </div>
-                                  <div className="font-mono">{formatNumber(order.volume)}</div>
-                                  <div className="font-mono">
-                                    {formatMarketPrice(order.openPrice)}
-                                  </div>
-                                  <div className="font-mono">
-                                    {formatMarketPrice(order.currentPrice)}
-                                  </div>
-                                  <div className="font-mono">
-                                    {formatMarketPrice(order.takeProfit)}
-                                  </div>
-                                  <div className="font-mono">
-                                    {formatMarketPrice(order.stopLoss)}
-                                  </div>
-                                  <div
-                                    className={`font-mono ${
-                                      order.pnl >= 0 ? 'text-emerald-600' : 'text-red-600'
-                                    }`}
-                                  >
-                                    {order.pnl >= 0 ? '+' : ''}
-                                    {formatCurrency(order.pnl)}
-                                  </div>
-                                  <div>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="text-muted-foreground hover:text-destructive size-7"
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        handleCloseOrder(order.id);
-                                      }}
-                                      disabled={closeOrderLoading}
-                                      aria-label={`Close ${order.symbol} order`}
-                                    >
-                                      {closeOrderLoading ? (
-                                        <span className="text-xs">...</span>
-                                      ) : (
-                                        <X className="size-3" />
-                                      )}
-                                    </Button>
-                                  </div>
-                                </div>
-                              ))
-                            ) : (
-                              <div className="text-muted-foreground p-6 text-center text-sm">
-                                No open orders
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </TabsContent>
-
-                      <TabsContent value="closed" className="m-0 h-full p-3">
-                        <div className="bg-background h-full overflow-auto rounded-md border">
-                          <div className="min-w-[1240px]">
-                            <div className="bg-muted/50 text-muted-foreground grid grid-cols-[1fr_0.65fr_0.65fr_1fr_1fr_1fr_1fr_1.25fr_1.25fr_0.8fr_0.9fr] gap-3 border-b px-3 py-2 text-xs font-medium">
-                              <div>Symbol</div>
-                              <div>Type</div>
-                              <div>Volume</div>
-                              <div>Open Price</div>
-                              <div>Close Price</div>
-                              <div>Take Profit</div>
-                              <div>Stop Loss</div>
-                              <div>Open Time</div>
-                              <div>Close Time</div>
-                              <div>P/L</div>
-                              <div>Closed By</div>
-                            </div>
-                            {closedOrdersLoading ? (
-                              <div className="text-muted-foreground p-6 text-center text-sm">
-                                Loading closed orders
-                              </div>
-                            ) : closeOrdersData.length > 0 ? (
-                              closeOrdersData.map((order) => (
-                                <div
-                                  key={order.id}
-                                  role="button"
-                                  tabIndex={0}
-                                  className="hover:bg-accent/30 focus:bg-accent/30 grid cursor-pointer grid-cols-[1fr_0.65fr_0.65fr_1fr_1fr_1fr_1fr_1.25fr_1.25fr_0.8fr_0.9fr] gap-3 px-3 py-2 text-sm focus:outline-none"
-                                  onClick={() =>
-                                    setSelectedTradeRef({
-                                      id: order.id,
-                                      status: 'closed',
-                                    })
-                                  }
-                                  onKeyDown={(event) => {
-                                    if (event.key === 'Enter' || event.key === ' ') {
-                                      setSelectedTradeRef({
-                                        id: order.id,
-                                        status: 'closed',
-                                      });
-                                    }
-                                  }}
-                                >
-                                  <div className="flex min-w-0 items-center gap-2">
-                                    <span className="size-2 rounded-full bg-amber-500" />
-                                    <span className="truncate font-medium">{order.symbol}</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <span
-                                      className={`size-2 rounded-full ${
-                                        order.type === 'Buy' ? 'bg-emerald-500' : 'bg-red-500'
-                                      }`}
-                                    />
-                                    {order.type}
-                                  </div>
-                                  <div className="font-mono">{formatNumber(order.volume)}</div>
-                                  <div className="font-mono">
-                                    {formatMarketPrice(order.openPrice)}
-                                  </div>
-                                  <div className="font-mono">
-                                    {formatMarketPrice(order.closePrice)}
-                                  </div>
-                                  <div className="font-mono">
-                                    {formatMarketPrice(order.takeProfit)}
-                                  </div>
-                                  <div className="font-mono">
-                                    {formatMarketPrice(order.stopLoss)}
-                                  </div>
-                                  <div className="truncate font-mono text-xs">
-                                    {formatDateTime(order.openTime)}
-                                  </div>
-                                  <div className="truncate font-mono text-xs">
-                                    {formatDateTime(order.closeTime)}
-                                  </div>
-                                  <div
-                                    className={`font-mono ${
-                                      order.pnl >= 0 ? 'text-emerald-600' : 'text-red-600'
-                                    }`}
-                                  >
-                                    {order.pnl >= 0 ? '+' : ''}
-                                    {formatCurrency(order.pnl)}
-                                  </div>
-                                  <div>
-                                    <Badge variant="secondary" className="text-xs">
-                                      {formatCloseReason(order.closeReason)}
-                                    </Badge>
-                                  </div>
-                                </div>
-                              ))
-                            ) : (
-                              <div className="text-muted-foreground p-6 text-center text-sm">
-                                No closed orders
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </TabsContent>
-                    </div>
-                  </Tabs>
-                </section>
-              </ResizablePanel>
-            </ResizablePanelGroup>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-t bg-slate-950 px-4 py-2 font-mono text-xs text-slate-100 shadow-[0_-1px_0_rgba(255,255,255,0.04)]">
-            <div className="flex items-baseline gap-2">
-              <span className="font-sans text-slate-400">Equity:</span>
-              <span className="font-semibold">{formatCurrency(accountEquity)}</span>
-              <span className="text-slate-400">USD</span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-sans text-slate-400">Free Margin:</span>
-              <span
-                className={`font-semibold ${
-                  (accountFreeMargin ?? 0) >= 0 ? 'text-slate-100' : 'text-red-300'
-                }`}
-              >
-                {formatCurrency(accountFreeMargin)}
-              </span>
-              <span className="text-slate-400">USD</span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-sans text-slate-400">Balance:</span>
-              <span className="font-semibold">{formatCurrency(accountBalance)}</span>
-              <span className="text-slate-400">USD</span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-sans text-slate-400">Margin:</span>
-              <span className="font-semibold">{formatCurrency(reservedMargin)}</span>
-              <span className="text-slate-400">USD</span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-sans text-slate-400">Margin level:</span>
-              <span
-                className={`font-semibold ${
-                  accountMarginLevel !== null && accountMarginLevel < 100
-                    ? 'text-red-300'
-                    : 'text-slate-100'
-                }`}
-              >
-                {formatPercent(accountMarginLevel)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {selectedTrade && (
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          {/* ambient backdrop */}
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
-            onClick={() => setSelectedTradeRef(null)}
-          >
-            <div
-              className="bg-background w-full max-w-2xl overflow-hidden rounded-lg border shadow-2xl"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-4 border-b p-4">
-                <div className="min-w-0">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <Badge variant={selectedTrade.status === 'open' ? 'default' : 'secondary'}>
-                      {formatCloseReason(selectedTrade.status)}
-                    </Badge>
-                    {selectedTrade.status === 'open' && (
-                      <span className="inline-flex items-center gap-2 rounded-md bg-emerald-500/10 px-2 py-1 text-xs text-emerald-600">
-                        <span className="size-2 rounded-full bg-emerald-500" />
-                        Live
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="truncate text-lg font-semibold">
-                    {selectedTrade.symbol} {selectedTrade.type}
-                  </h3>
-                  <p className="text-muted-foreground mt-1 truncate font-mono text-xs">
-                    {selectedTrade.id}
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 shrink-0"
-                  onClick={() => setSelectedTradeRef(null)}
-                  aria-label="Close trade details"
-                >
-                  <X className="size-4" />
-                </Button>
-              </div>
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[520px] bg-[radial-gradient(60%_60%_at_70%_0%,rgba(139,92,246,0.07),transparent_70%)]"
+          />
 
-              <div className="max-h-[70vh] overflow-y-auto p-4">
-                <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="bg-muted/30 rounded-md border p-3">
-                    <p className="text-muted-foreground text-xs">Open</p>
-                    <p className="truncate font-mono text-sm font-medium">
-                      {formatMarketPrice(selectedTrade.openPrice)}
-                    </p>
-                  </div>
-                  <div className="bg-muted/30 rounded-md border p-3">
-                    <p className="text-muted-foreground text-xs">
-                      {selectedTrade.status === 'open' ? 'Current' : 'Close'}
-                    </p>
-                    <p className="truncate font-mono text-sm font-medium">
-                      {selectedTrade.status === 'open'
-                        ? formatMarketPrice(selectedTrade.currentPrice)
-                        : formatMarketPrice(selectedTrade.closePrice)}
-                    </p>
-                  </div>
-                  <div className="bg-muted/30 rounded-md border p-3">
-                    <p className="text-muted-foreground text-xs">P/L</p>
-                    <p
-                      className={`truncate font-mono text-sm font-medium ${
-                        selectedTrade.pnl >= 0 ? 'text-emerald-600' : 'text-red-600'
-                      }`}
-                    >
-                      {selectedTrade.pnl >= 0 ? '+' : ''}
-                      {formatCurrency(selectedTrade.pnl)}
-                    </p>
-                  </div>
-                  <div className="bg-muted/30 rounded-md border p-3">
-                    <p className="text-muted-foreground text-xs">Margin</p>
-                    <p className="truncate font-mono text-sm font-medium">
-                      {formatCurrency(selectedTradeMargin)}
-                    </p>
-                  </div>
-                </div>
+          <Topbar
+            onOpenMobile={() => setMobileNavOpen(true)}
+            balance={accountBalance}
+            balanceLoading={balanceLoading}
+            connected={marketCount > 0}
+          />
+          <TickerStrip
+            assets={cryptoAssets}
+            history={priceHistory}
+            selectedSymbol={selectedCrypto?.symbol}
+            onSelect={setSelectedCrypto}
+          />
 
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {selectedTradeDetails.map((item) => (
-                    <div
-                      key={item.label}
-                      className="bg-card/40 flex min-w-0 justify-between gap-3 rounded-md border px-3 py-2"
-                    >
-                      <span className="text-muted-foreground shrink-0 text-sm">{item.label}</span>
-                      <span className="min-w-0 truncate text-right font-mono text-sm">
-                        {item.value}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          <main className="relative flex flex-1 flex-col gap-4 p-4 sm:p-6">
+            <PageHeader
+              name={displayNameFromEmail(user?.email)}
+              lastUpdate={lastMarketUpdate}
+              timeframe={timeframe}
+              onTimeframeChange={setTimeframe}
+            />
 
-              <div className="flex justify-end gap-2 border-t p-4">
-                <Button variant="outline" onClick={() => setSelectedTradeRef(null)}>
-                  Close
-                </Button>
-                {selectedTrade.status === 'open' && (
-                  <Button
-                    variant="destructive"
-                    onClick={() => handleCloseOrder(selectedTrade.id)}
-                    disabled={closeOrderLoading}
-                  >
-                    {closeOrderLoading ? 'Closing...' : 'Close trade'}
-                  </Button>
-                )}
-              </div>
+            <KpiCards
+              balance={accountBalance}
+              equity={accountEquity}
+              floatingPnl={floatingPnl}
+              reservedMargin={reservedMargin}
+              freeMargin={accountFreeMargin}
+              marginLevel={accountMarginLevel}
+              realizedPnl={realizedPnl}
+              openCount={openActiveOrders.length}
+            />
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+              <PriceChart
+                asset={selectedCrypto}
+                assets={cryptoAssets}
+                onSelectAsset={setSelectedCrypto}
+                timeframe={timeframe}
+                sessionChangePct={selectedSessionChange}
+              />
+              <OrderTicket
+                asset={selectedCrypto}
+                orderVolume={orderVolume}
+                onOrderVolumeChange={setOrderVolume}
+                orderVolumeNumber={orderVolumeNumber}
+                leverage={leverage}
+                onLeverageChange={setLeverage}
+                leverageNumber={leverageNumber}
+                leverageIsValid={leverageIsValid}
+                takeProfit={takeProfit}
+                onTakeProfitChange={setTakeProfit}
+                stopLoss={stopLoss}
+                onStopLossChange={setStopLoss}
+                slippage={slippage}
+                onSlippageChange={setSlippage}
+                marginRequired={marginRequired}
+                estimatedFreeMargin={estimatedFreeMargin}
+                loading={createOrderLoading}
+                onSubmit={handleOrder}
+              />
             </div>
-          </div>
-        )}
+
+            <MarketCards
+              assets={cryptoAssets}
+              history={priceHistory}
+              selectedSymbol={selectedCrypto?.symbol}
+              onSelect={setSelectedCrypto}
+            />
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+              <EquityChart
+                closedOrders={closeOrdersData}
+                balance={accountBalance}
+                reservedMargin={reservedMargin}
+                equity={accountEquity}
+              />
+              <AccountHealth
+                balance={accountBalance}
+                equity={accountEquity}
+                freeMargin={accountFreeMargin}
+                reservedMargin={reservedMargin}
+                marginLevel={accountMarginLevel}
+                openOrders={openActiveOrders}
+              />
+            </div>
+
+            <OrdersTable
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              openOrders={openActiveOrders}
+              closedOrders={closeOrdersData}
+              openLoading={openOrdersLoading}
+              closedLoading={closedOrdersLoading}
+              closeLoading={closeOrderLoading}
+              onCloseOrder={handleCloseOrder}
+              onSelect={setSelectedTradeRef}
+            />
+
+            <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-1 pt-2 pb-2 text-[11px]">
+              <span>CryptoCFD · Prices streamed from Binance book ticker</span>
+              <span>CFDs are leveraged products and carry a high level of risk.</span>
+            </footer>
+          </main>
+        </div>
       </div>
+
+      <TradeDetails
+        trade={selectedTrade}
+        closeLoading={closeOrderLoading}
+        onDismiss={dismissTradeDetails}
+        onCloseTrade={handleCloseOrder}
+      />
     </ProtectedRoute>
   );
 };
