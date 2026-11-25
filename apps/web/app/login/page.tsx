@@ -6,7 +6,7 @@ import Link from 'next/link';
 import axios from 'axios';
 import { ArrowLeft, ArrowRight, Check, Loader2, Mail, ShieldCheck, Zap } from 'lucide-react';
 import { GuestRoute } from '@/components/GuestRoute';
-import { AsciiBackground } from '@/components/shared/AsciiBackground';
+import { LineTerrain } from '@/components/shared/LineTerrain';
 import { Eyebrow, Logo } from '@/components/shared/primitives';
 import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
 import { cn } from '@/lib/utils';
@@ -75,7 +75,7 @@ function TickerCard({
 function LoginVisual(): ReactElement {
   return (
     <div className="surface relative h-full overflow-hidden rounded-3xl" aria-hidden="true">
-      <AsciiBackground variant="terrain" cell={12} intensity={0.7} speed={0.7} />
+      <LineTerrain peakX={0.6} horizon={0.72} lines={200} peakHeight={1.1} seed={11} />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_70%_at_50%_45%,transparent_40%,var(--surface-1)_100%)]" />
       <div className="from-surface-1 via-surface-1/85 absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t to-transparent" />
       <div className="absolute top-[-8rem] left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-white/[0.06] blur-[100px]" />
