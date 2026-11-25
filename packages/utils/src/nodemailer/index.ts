@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import nodemailer from 'nodemailer';
 import { config } from '@repo/config';
 
@@ -6,6 +5,10 @@ export const nodemailerSender = async (
   email: string,
   token: string,
 ): Promise<void> => {
+  if (config.USER_EMAIL === undefined || config.USER_PASSWORD === undefined) {
+    throw new Error('USER_EMAIL / USER_PASSWORD are not configured');
+  }
+
   const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {

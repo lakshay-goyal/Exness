@@ -1,48 +1,44 @@
-import type { CreateUserCommand } from '@repo/types';
+import type { CreateUserCommand, EngineResponse } from '@repo/types';
+import { DEFAULTS } from '@repo/config';
 import { users } from '../state/users.js';
 import { closeOrders, openOrders } from '../state/orders.js';
-import { redisStreams, config, REDIS_STREAMS, DEFAULTS } from '@repo/config';
+import { publishPersistenceEvent } from '../../infrastructure/persistence-events.js';
 
-// connect redis streams
-const RedisStreams = redisStreams(config.REDIS_URL);
-await RedisStreams.connect();
-
-export async function createUserFunction(result: CreateUserCommand) {
-  let user = users.find((u) => u.userId === result.userId || u.userEmail === result.userEmail);
+export const createUserFunction = async (command: CreateUserCommand): Promise<EngineResponse> => {
+  const user = users.find((u) => u.userId === command.userId || u.userEmail === command.userEmail);
 
   if (!user) {
-    const newUser = {
-      userId: result.userId,
-      userEmail: result.userEmail,
+    users.push({
+      userId: command.userId,
+      userEmail: command.userEmail,
       balance: DEFAULTS.INITIAL_USER_BALANCE,
-    };
-
-    users.push(newUser);
+    });
   } else {
-    if (user.userId !== result.userId) {
+    if (user.userId !== command.userId) {
       const previousUserId = user.userId;
-      user.userId = result.userId;
+      user.userId = command.userId;
       openOrders.forEach((order) => {
-        if (order.userId === previousUserId) order.userId = result.userId;
+        if (order.userId === previousUserId) order.userId = command.userId;
       });
       closeOrders.forEach((order) => {
-        if (order.userId === previousUserId) order.userId = result.userId;
+        if (order.userId === previousUserId) order.userId = command.userId;
       });
     }
-    if (user.userEmail !== result.userEmail) {
-      user.userEmail = result.userEmail;
+    if (user.userEmail !== command.userEmail) {
+      user.userEmail = command.userEmail;
     }
   }
 
-  await RedisStreams.addToRedisStream(REDIS_STREAMS.DB_STORAGE, {
+  await publishPersistenceEvent({
     function: 'createUser',
-    message: result,
+    message: { userId: command.userId, userEmail: command.userEmail },
   });
 
-  await RedisStreams.addToRedisStream(REDIS_STREAMS.EXNESS_RECEIVE, {
+  const requestId = command.requestId || command.correlationId;
+  return {
     function: 'createUser',
-    message: result.userId,
-    requestId: result.requestId || result.correlationId, // Pass through correlation ID
-    correlationId: result.requestId || result.correlationId,
-  });
-}
+    message: command.userId,
+    requestId,
+    correlationId: requestId,
+  };
+};

@@ -1,14 +1,8 @@
 import type { Request } from 'express';
-import { prisma } from '@repo/db';
-import { getEngineStreamClient } from '../../../infrastructure/redis/engine-stream.service.js';
+import { api, getDb } from '@repo/db';
+import { EngineTimeoutError, getEngineClient } from '../../../infrastructure/engine/engine-client.js';
 import { parseStreamMessage } from '../../../shared/streams/stream-message.js';
 import { tradeInputService } from './trade-input.service.js';
-
-function timeoutAfter(ms: number, message: string) {
-  return new Promise<never>((_, reject) => {
-    setTimeout(() => reject(new Error(message)), ms);
-  });
-}
 
 class TradeService {
   async createOrder(req: Request, userId: string, body: Record<string, unknown>) {
@@ -25,21 +19,7 @@ class TradeService {
     };
 
     try {
-      const engineStreamClient = getEngineStreamClient(req);
-      const requestId = await engineStreamClient.sendToEngine(orderPayload);
-      const result = (await Promise.race([
-        engineStreamClient.readEngineResponse(requestId, 5000),
-        timeoutAfter(5000, 'Order creation request timed out after 5 seconds'),
-      ])) as { function?: string; message?: unknown } | null;
-
-      if (!result) {
-        return {
-          ok: false as const,
-          error: 'Request timeout: No response received within 3 seconds',
-          message: 'Order creation request timed out. The order may have been cancelled.',
-          timeout: true,
-        };
-      }
+      const { response: result } = await getEngineClient(req).request(orderPayload);
 
       if (result.function !== 'createOrder') {
         return {
@@ -69,10 +49,10 @@ class TradeService {
     } catch (error) {
       console.error('Error in create order:', error);
 
-      if (error instanceof Error && error.message.includes('timed out')) {
+      if (error instanceof EngineTimeoutError) {
         return {
           ok: false as const,
-          error: 'Request timeout: Order creation took longer than 3 seconds',
+          error: 'Request timeout: Order creation took too long',
           message: 'Order creation request timed out. The order may have been cancelled.',
           timeout: true,
         };
@@ -88,19 +68,19 @@ class TradeService {
 
   async getOpenOrders(req: Request, userId: string) {
     try {
-      const { response } = await getEngineStreamClient(req).request({
+      const { response } = await getEngineClient(req).request({
         function: 'getOpenOrder',
         userId,
       });
 
-      if (response?.function === 'getOpenOrder') {
+      if (response.function === 'getOpenOrder') {
         return { ok: true as const, data: { message: response.message } };
       }
 
       console.warn('Unexpected response structure for open orders:', response);
       return { ok: true as const, data: { message: JSON.stringify([]) } };
     } catch (error) {
-      console.error('Error reading from secondary Redis stream for open orders:', error);
+      console.error('Error fetching open orders from Engine:', error);
       return {
         ok: false as const,
         error: 'Failed to fetch open orders',
@@ -118,13 +98,13 @@ class TradeService {
     }
 
     try {
-      const { response } = await getEngineStreamClient(req).request({
+      const { response } = await getEngineClient(req).request({
         function: 'createCloseOrder',
         orderId,
         userId,
       });
 
-      if (response?.function !== 'createCloseOrder') {
+      if (response.function !== 'createCloseOrder') {
         return { ok: false as const, error: 'Failed to close order' };
       }
 
@@ -162,10 +142,7 @@ class TradeService {
 
   async getCloseOrders(_req: Request, userId: string) {
     try {
-      const closeOrders = await prisma.orders.findMany({
-        where: { userId },
-        orderBy: { closeTime: 'desc' },
-      });
+      const closeOrders = await getDb().query(api.orders.listClosedByUser, { userId });
 
       const formattedCloseOrders = closeOrders.map((order) => ({
         orderId: order.orderId,
@@ -175,13 +152,13 @@ class TradeService {
         leverage: order.leverage,
         openPrice: order.openPrice,
         closePrice: order.closePrice,
-        openTime: order.openTime.toISOString(),
-        closeTime: order.closeTime.toISOString(),
+        openTime: new Date(order.openTime).toISOString(),
+        closeTime: new Date(order.closeTime).toISOString(),
         profitLoss: order.profitLoss,
         takeProfit: order.takeProfit,
         stopLoss: order.stopLoss,
         stippage: order.stippage,
-        closeReason: order.closeReason ?? 'manual',
+        closeReason: order.closeReason,
         status: 'closed' as const,
       }));
 

@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import { nodemailerSender } from '@repo/utils';
 import { config } from '@repo/config';
-import { prisma } from '@repo/db';
+import { api, getDb } from '@repo/db';
 import type { Request } from 'express';
 
 import {
@@ -20,17 +20,13 @@ const jwtSecret = config.JWT_SECRET;
 
 class AuthService {
   async getTradingUserForEmail(email: string) {
-    const existingTradingUser = await prisma.user.findUnique({
-      where: { email },
-    });
+    const existingTradingUser = await getDb().query(api.users.getByEmail, { email });
 
     if (existingTradingUser) {
       return existingTradingUser;
     }
 
-    const authUser = await prisma.authUser.findUnique({
-      where: { email },
-    });
+    const authUser = await getDb().query(api.authUsers.getByEmail, { email });
 
     if (authUser) {
       return ensureTradingUser(authUser.id, authUser.email);
@@ -96,19 +92,16 @@ class AuthService {
         return { ok: false as const, error: 'Invalid refresh token' };
       }
 
-      const tradingUser = await prisma.user.findFirst({
-        where: {
-          OR: [{ userID: refreshUser.id }, { email: refreshUser.email }],
-        },
+      const tradingUser = await getDb().query(api.users.getByUserIdOrEmail, {
+        userId: refreshUser.id,
+        email: refreshUser.email,
       });
 
       if (!tradingUser || tradingUser.email !== refreshUser.email) {
         return { ok: false as const, error: 'Invalid refresh token' };
       }
 
-      const authUser = await prisma.authUser.findUnique({
-        where: { email: tradingUser.email },
-      });
+      const authUser = await getDb().query(api.authUsers.getByEmail, { email: tradingUser.email });
 
       const accessToken = createLegacyJwt({
         id: tradingUser.userID,
@@ -154,12 +147,9 @@ class AuthService {
       return { ok: false as const, error: 'PIN must be 4 to 6 digits' };
     }
 
-    await prisma.authUser.update({
-      where: { id: mobileUser.authUser.id },
-      data: {
-        mobilePinHash: hashMobilePin(pin as string),
-        mobilePinSetAt: new Date(),
-      },
+    await getDb().mutation(api.authUsers.setMobilePin, {
+      id: mobileUser.authUser.id,
+      mobilePinHash: hashMobilePin(pin as string),
     });
 
     return {
@@ -281,11 +271,7 @@ class AuthService {
 
     const { userId, userEmail } = tokenResult.data;
 
-    let user = await prisma.user.findFirst({
-      where: {
-        OR: [{ userID: userId }, { email: userEmail }],
-      },
-    });
+    let user = await getDb().query(api.users.getByUserIdOrEmail, { userId, email: userEmail });
 
     if (!user) {
       user = await this.getTradingUserForEmail(userEmail);
@@ -296,11 +282,7 @@ class AuthService {
         const result = await this.ensureEngineUser(req, userId, userEmail);
 
         if (result && result.function === 'createUser') {
-          const userAfterCreation = await prisma.user.findFirst({
-            where: {
-              OR: [{ userID: userId }, { email: userEmail }],
-            },
-          });
+          const userAfterCreation = await getDb().query(api.users.getByUserIdOrEmail, { userId, email: userEmail });
 
           if (userAfterCreation) {
             return {
@@ -344,11 +326,7 @@ class AuthService {
 
     const { userId, userEmail } = tokenResult.data;
 
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        OR: [{ userID: userId }, { email: userEmail }],
-      },
-    });
+    const existingUser = await getDb().query(api.users.getByUserIdOrEmail, { userId, email: userEmail });
     const canonicalUserId = existingUser?.userID || userId;
 
     try {

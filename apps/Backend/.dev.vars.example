@@ -1,0 +1,13 @@
+# Copy to .dev.vars for `wrangler dev`. In production CI uploads these as
+# Worker secrets (wrangler deploy --secrets-file).
+CONVEX_URL=
+CONVEX_SERVER_SECRET=
+REDIS_URL=
+JWT_SECRET=
+BETTER_AUTH_SECRET=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+USER_EMAIL=
+USER_PASSWORD=
+FRONTEND_URL=
+BACKEND_URL=

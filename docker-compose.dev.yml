@@ -43,20 +43,9 @@ services:
       - /app/apps/DBstorage/node_modules
     command: bun run dev
 
-  snap-shotting:
-    build:
-      target: development
-    volumes:
-      - ./package.json:/app/package.json
-      - ./bun.lock:/app/bun.lock
-      - ./turbo.json:/app/turbo.json
-      - ./packages:/app/packages
-      - /app/node_modules
-    command: bun run dev
-
   web:
     # The `build` stage carries the full install + source for hot reload; the
-    # `runner` stage is the slim standalone output and has neither.
+    # `runner` stage is nginx + the static export and has neither.
     build:
       target: build
     volumes:

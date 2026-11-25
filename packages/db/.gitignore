@@ -1,5 +1,4 @@
 node_modules
-# Keep environment variables out of version control
+# Local Convex deployment pointer written by `npx convex dev`
 .env
-
-/generated/prisma
+.env.local
