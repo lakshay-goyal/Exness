@@ -4,13 +4,15 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=web --filter=backend --filter=engine --filter=dbstorage",
     "lint": "turbo run lint",
     "check-types": "turbo run check-types",
     "format": "prettier --write \"**/*.{ts,tsx,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,md,css}\"",
     "docker:sync": "bun scripts/docker-sync.ts",
     "test:api": "bun scripts/test-api.ts",
-    "convex:dev": "bun --filter @repo/db convex:dev"
+    "convex:dev": "bun --filter @repo/db convex:dev",
+    "setup:local": "bun scripts/setup-local.ts"
   },
   "devDependencies": {
     "eslint": "^9.33.0",
