@@ -13,17 +13,6 @@ export const formatCurrency = (value?: number | null, digits = 2): string => {
   }).format(value);
 };
 
-export const formatCompactCurrency = (value?: number | null): string => {
-  if (value === null || value === undefined || Number.isNaN(value)) return '--';
-  if (Math.abs(value) < 10_000) return formatCurrency(value, Math.abs(value) < 100 ? 2 : 0);
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(value);
-};
-
 export const formatNumber = (value?: number | null, digits = 2): string => {
   if (value === null || value === undefined || Number.isNaN(value)) return '--';
   return value.toLocaleString('en-US', {
