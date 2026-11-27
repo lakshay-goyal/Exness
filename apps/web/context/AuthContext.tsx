@@ -7,6 +7,7 @@ import React, {
   useContext,
   ReactNode,
   useCallback,
+  useMemo,
 } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import axios, { AxiosError } from 'axios';
@@ -290,21 +291,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, token]); // fetchBalance is stable and depends on token/isAuthenticated
 
+  // Stable value: consumers only re-render when one of these actually changes.
+  const value = useMemo<AuthContextType>(
+    () => ({
+      isAuthenticated,
+      token,
+      user,
+      login,
+      logout,
+      verifyToken,
+      loading,
+      balance,
+      balanceLoading,
+      fetchBalance,
+    }),
+    [
+      isAuthenticated,
+      token,
+      user,
+      login,
+      logout,
+      verifyToken,
+      loading,
+      balance,
+      balanceLoading,
+      fetchBalance,
+    ],
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        isAuthenticated,
-        token,
-        user,
-        login,
-        logout,
-        verifyToken,
-        loading,
-        balance,
-        balanceLoading,
-        fetchBalance,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
