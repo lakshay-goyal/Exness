@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import type { ReactElement, ReactNode } from 'react';
 import { Geist, Geist_Mono, Inter_Tight } from 'next/font/google';
 import { AuthProvider } from '@/context/AuthContext';
+import { StoreProvider } from '@/lib/store/StoreProvider';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono-face' });
@@ -23,7 +24,9 @@ export default function RootLayout({ children }: { children: ReactNode }): React
   return (
     <html lang="en" className="dark">
       <body className={`${geist.variable} ${geistMono.variable} ${display.variable} ${geist.className} bg-background text-foreground min-h-screen`}>
-        <AuthProvider>{children}</AuthProvider>
+        <StoreProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </StoreProvider>
       </body>
     </html>
   );

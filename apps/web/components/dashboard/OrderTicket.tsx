@@ -2,7 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
-import { ArrowLeftRight, Minus, Plus } from 'lucide-react';
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Minus, Plus } from 'lucide-react';
 import { cx, formatCurrency, formatMarketPrice, getMarketCode } from './format';
 import type { CryptoAsset } from './types';
 import { Panel, PanelHeader } from './ui';
@@ -306,16 +306,32 @@ export function OrderTicket({
           onClick={() => onSubmit(side)}
           disabled={disabled}
           className={cx(
-            'group relative flex h-14 w-full items-center justify-between overflow-hidden rounded-2xl px-5 text-left font-semibold transition-all duration-200 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50',
-            isBuy
-              ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-emerald-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_12px_32px_-12px_rgba(52,211,153,0.8)] hover:from-emerald-200 hover:to-emerald-400'
-              : 'bg-gradient-to-b from-rose-400 to-rose-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_12px_32px_-12px_rgba(244,63,94,0.8)] hover:from-rose-300 hover:to-rose-500',
+            'group relative flex h-12 w-full items-center gap-3 rounded-full bg-white pr-5 pl-1.5 text-left text-black transition-all duration-200',
+            'shadow-[0_0_0_1px_rgba(255,255,255,0.6),0_10px_28px_-10px_rgba(255,255,255,0.35)] hover:bg-zinc-200 active:translate-y-px',
+            'focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
           )}
         >
-          <span className="text-base">
-            {loading ? 'Placing order…' : `${isBuy ? 'Buy' : 'Sell'} ${code}`}
+          <span
+            className={cx(
+              'flex size-9 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 group-hover:scale-105',
+              isBuy
+                ? 'bg-emerald-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+                : 'bg-rose-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]',
+            )}
+            aria-hidden="true"
+          >
+            {loading ? (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            ) : isBuy ? (
+              <ArrowUpRight className="size-4" />
+            ) : (
+              <ArrowDownRight className="size-4" />
+            )}
           </span>
-          <span className="tabular font-mono text-sm opacity-80">
+          <span className="flex-1 text-sm font-semibold">
+            {loading ? 'Placing order…' : `${isBuy ? 'Buy / Long' : 'Sell / Short'} ${code}`}
+          </span>
+          <span className="tabular font-mono text-xs text-zinc-600">
             {orderVolume || '0'} @ {formatMarketPrice(entry)}
           </span>
         </button>

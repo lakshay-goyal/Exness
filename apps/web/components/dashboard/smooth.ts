@@ -59,44 +59,12 @@ export function monotonePath(points: Point[]): string {
 }
 
 /** Closed area under a smooth line down to `baseline` (y in px). */
-export function monotoneAreaPath(points: Point[], baseline: number): string {
+function monotoneAreaPath(points: Point[], baseline: number): string {
   const first = points[0];
   const last = points[points.length - 1];
   if (points.length < 2 || !first || !last) return '';
   const line = monotonePath(points);
   return `${line}L${last.x},${baseline}L${first.x},${baseline}Z`;
-}
-
-/** Nice axis ticks covering [min, max]. */
-export function niceTicks(min: number, max: number, count = 5): number[] {
-  if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
-  if (min === max) {
-    const pad = Math.abs(min) * 0.05 || 1;
-    min -= pad;
-    max += pad;
-  }
-  const span = max - min;
-  const rawStep = span / Math.max(count - 1, 1);
-  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-  const residual = rawStep / magnitude;
-  const step = (residual > 5 ? 10 : residual > 2 ? 5 : residual > 1 ? 2 : 1) * magnitude;
-  const start = Math.floor(min / step) * step;
-  const end = Math.ceil(max / step) * step;
-  const ticks: number[] = [];
-  for (let v = start; v <= end + step / 2; v += step) ticks.push(Number(v.toFixed(10)));
-  return ticks;
-}
-
-/** Deterministic PRNG so seeded demo data is stable across renders. */
-export function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 /** Map a series of values into a smooth sparkline path within w×h. */
