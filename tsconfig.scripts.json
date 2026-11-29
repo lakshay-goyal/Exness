@@ -1,0 +1,7 @@
+{
+  "extends": "./packages/typescript-config/bun-app.json",
+  "compilerOptions": {
+    "types": ["bun"]
+  },
+  "include": ["scripts/**/*.ts"]
+}

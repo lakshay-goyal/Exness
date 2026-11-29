@@ -1,6 +1,7 @@
-import type { ReactElement, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Activity, Globe, Scale, ShieldCheck, Zap } from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
+
 import { Container, SectionHeading } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
 
@@ -59,7 +60,9 @@ function FeatureCard({
         <span className="neu-sm flex size-9 items-center justify-center rounded-xl text-zinc-300 transition-colors duration-300 group-hover:text-white">
           <Icon className="size-4" strokeWidth={1.7} aria-hidden="true" />
         </span>
-        <h3 className="font-display text-[15px] font-medium tracking-tight text-zinc-100">{title}</h3>
+        <h3 className="font-display text-[15px] font-medium tracking-tight text-zinc-100">
+          {title}
+        </h3>
       </div>
 
       <div className="relative mt-7 flex items-baseline gap-3">
@@ -163,8 +166,13 @@ function LeverageVisual(): ReactElement {
           { k: 'Position', v: '$25,000' },
           { k: 'Mode', v: 'Isolated' },
         ].map((s) => (
-          <div key={s.k} className="rounded-xl border border-white/[0.05] bg-white/[0.015] px-3 py-2.5">
-            <span className="block text-[10px] tracking-[0.12em] text-zinc-500 uppercase">{s.k}</span>
+          <div
+            key={s.k}
+            className="rounded-xl border border-white/[0.05] bg-white/[0.015] px-3 py-2.5"
+          >
+            <span className="block text-[10px] tracking-[0.12em] text-zinc-500 uppercase">
+              {s.k}
+            </span>
             <span className="tabular mt-0.5 block font-mono text-sm text-zinc-100">{s.v}</span>
           </div>
         ))}
@@ -191,7 +199,11 @@ function RealtimeVisual(): ReactElement {
         </span>
       </div>
       <div className="relative">
-        <svg viewBox="0 0 240 70" className="h-24 w-full overflow-visible" preserveAspectRatio="none">
+        <svg
+          viewBox="0 0 240 70"
+          className="h-24 w-full overflow-visible"
+          preserveAspectRatio="none"
+        >
           <defs>
             <linearGradient id="wc-rt-fill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" style={{ stopColor: 'var(--profit)' }} stopOpacity="0.22" />
@@ -199,7 +211,15 @@ function RealtimeVisual(): ReactElement {
             </linearGradient>
           </defs>
           {[18, 36, 54].map((y) => (
-            <line key={y} x1="0" x2="240" y1={y} y2={y} stroke="rgb(255 255 255 / 0.04)" strokeDasharray="2 4" />
+            <line
+              key={y}
+              x1="0"
+              x2="240"
+              y1={y}
+              y2={y}
+              stroke="rgb(255 255 255 / 0.04)"
+              strokeDasharray="2 4"
+            />
           ))}
           <path d={`${TICK_PATH} L240,70 L0,70 Z`} fill="url(#wc-rt-fill)" />
           <path
@@ -227,13 +247,29 @@ function RealtimeVisual(): ReactElement {
 
 function RiskVisual(): ReactElement {
   const rows = [
-    { label: 'TP', price: '99,800', y: 14, cls: 'text-profit bg-profit/10', stroke: 'var(--profit)' },
-    { label: 'Entry', price: '97,400', y: 44, cls: 'text-zinc-300 bg-white/[0.06]', stroke: 'rgb(255 255 255 / 0.25)' },
+    {
+      label: 'TP',
+      price: '99,800',
+      y: 14,
+      cls: 'text-profit bg-profit/10',
+      stroke: 'var(--profit)',
+    },
+    {
+      label: 'Entry',
+      price: '97,400',
+      y: 44,
+      cls: 'text-zinc-300 bg-white/[0.06]',
+      stroke: 'rgb(255 255 255 / 0.25)',
+    },
     { label: 'SL', price: '95,000', y: 74, cls: 'text-loss bg-loss/10', stroke: 'var(--loss)' },
   ];
   return (
     <div className="relative h-[8.5rem]">
-      <svg viewBox="0 0 240 88" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
+      <svg
+        viewBox="0 0 240 88"
+        className="absolute inset-0 h-full w-full"
+        preserveAspectRatio="none"
+      >
         {rows.map((r) => (
           <line
             key={r.label}

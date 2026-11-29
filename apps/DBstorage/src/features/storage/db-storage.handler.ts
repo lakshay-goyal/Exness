@@ -1,4 +1,4 @@
-import { type PersistenceResult, applyPersistenceEvent, getDb } from '@repo/db';
+import { applyPersistenceEvent, getDb, type PersistenceResult } from '@repo/db';
 import { DbStorageEventSchema } from '@repo/validation/db-storage-event';
 
 // Returns 'skipped' for malformed entries so the consumer acknowledges them

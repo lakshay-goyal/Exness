@@ -38,7 +38,7 @@ export class TradingStateStore {
 
 const tradingState = new TradingStateStore();
 
-export const {users} = tradingState;
-export const {openOrders} = tradingState;
-export const {closeOrders} = tradingState;
-export const {prices} = tradingState;
+export const { users } = tradingState;
+export const { openOrders } = tradingState;
+export const { closeOrders } = tradingState;
+export const { prices } = tradingState;

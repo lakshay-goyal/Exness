@@ -1,6 +1,7 @@
 import type { Dispatch } from '@reduxjs/toolkit';
 import { getBinanceCombinedBookTickerUrl, parseBinanceBookTickerMessage } from '@repo/trading-core';
 import type { MarketFeedOptions, SocketLike } from '@repo/types/state/market-feed';
+
 import type { MarketTick } from './model';
 import { historySampled, ticksReceived } from './slices/market';
 

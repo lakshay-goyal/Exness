@@ -6,15 +6,20 @@ import type {
   V3,
 } from '@repo/types/web/components/landing/isometric/IsoShield';
 import { type ReactElement, type ReactNode, useId } from 'react';
-import { type CSSVars, CastShadow, Chip, IsoSvg, LOSS, PROFIT } from './IsoKit';
-import { type Vec2, cleanId, COS30, iso, pts } from './isometric';
+
+import { CastShadow, Chip, type CSSVars, IsoSvg, LOSS, PROFIT } from './IsoKit';
+import { cleanId, COS30, iso, pts, type Vec2 } from './isometric';
 
 const vnorm = (v: V3): V3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 };
 const vdot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const vcross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const vcross = (a: V3, b: V3): V3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
 const vsub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** a + b·s + c·t + e·q (all vectors) */
 const comb = (a: V3, b: V3, s: number, c: V3 = [0, 0, 0], t = 0, e: V3 = [0, 0, 0], q = 0): V3 => [
@@ -42,11 +47,13 @@ export function shade(n: V3, m: Mat, k = 1): string {
   const diff = Math.max(0, (vdot(n, LIGHT) + 0.25) / 1.25);
   const spec = ks * Math.max(0, vdot(n, HALF)) ** shin;
   const fres = (1 - Math.abs(vdot(n, VIEW))) ** 4 * 0.1;
-  const ch = (c: number): number => Math.round(Math.min(255, c * (amb + kd * diff) * k + 255 * (spec + fres) * k));
+  const ch = (c: number): number =>
+    Math.round(Math.min(255, c * (amb + kd * diff) * k + 255 * (spec + fres) * k));
   return `rgb(${ch(m.c[0])},${ch(m.c[1])},${ch(m.c[2])})`;
 }
 
-const depthOf = (p: V3[]): number => p.reduce((s, q) => s + q[0] + q[1] + q[2], 0) / Math.max(1, p.length);
+const depthOf = (p: V3[]): number =>
+  p.reduce((s, q) => s + q[0] + q[1] + q[2], 0) / Math.max(1, p.length);
 
 /** Painter-sorted facets. Each facet is stroked in its own colour to hide AA seams. */
 export function MeshFaces({ faces, overlay }: { faces: Face[]; overlay?: string }): ReactElement {
@@ -182,7 +189,11 @@ export function lathe({
   twoSided?: boolean;
 }): Face[] {
   const faces: Face[] = [];
-  const p = (r: number, a: number, z: number): V3 => [at[0] + r * Math.cos(a), at[1] + r * Math.sin(a), at[2] + z];
+  const p = (r: number, a: number, z: number): V3 => [
+    at[0] + r * Math.cos(a),
+    at[1] + r * Math.sin(a),
+    at[2] + z,
+  ];
   for (let j = 0; j < profile.length - 1; j++) {
     const [ra, za] = profile[j] ?? [0, 0];
     const [rb, zb] = profile[j + 1] ?? [0, 0];
@@ -273,22 +284,41 @@ export function cloth({
 function hull(points: Vec2[]): Vec2[] {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (p.length < 3) return p;
-  const cross = (o: Vec2, a: Vec2, b: Vec2): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const cross = (o: Vec2, a: Vec2, b: Vec2): number =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const lower: Vec2[] = [];
   for (const q of p) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2] ?? q, lower[lower.length - 1] ?? q, q) <= 0) lower.pop();
+    while (
+      lower.length >= 2 &&
+      cross(lower[lower.length - 2] ?? q, lower[lower.length - 1] ?? q, q) <= 0
+    )
+      lower.pop();
     lower.push(q);
   }
   const upper: Vec2[] = [];
   for (const q of [...p].reverse()) {
-    while (upper.length >= 2 && cross(upper[upper.length - 2] ?? q, upper[upper.length - 1] ?? q, q) <= 0) upper.pop();
+    while (
+      upper.length >= 2 &&
+      cross(upper[upper.length - 2] ?? q, upper[upper.length - 1] ?? q, q) <= 0
+    )
+      upper.pop();
     upper.push(q);
   }
   return [...lower.slice(0, -1), ...upper.slice(0, -1)];
 }
 
 /** Soft cast shadow + contact AO for an arbitrary footprint (world points on one z plane). */
-export function FootShadow({ u, foot, h, opacity = 1 }: { u: string; foot: V3[]; h: number; opacity?: number }): ReactElement {
+export function FootShadow({
+  u,
+  foot,
+  h,
+  opacity = 1,
+}: {
+  u: string;
+  foot: V3[];
+  h: number;
+  opacity?: number;
+}): ReactElement {
   const len = Math.min(h, 90);
   const shifted = foot.map((q): V3 => [q[0] + len * 0.62, q[1] + len * 0.22, q[2]]);
   const cast = hull([...foot, ...shifted].map((q) => iso(...q)));
@@ -297,13 +327,33 @@ export function FootShadow({ u, foot, h, opacity = 1 }: { u: string; foot: V3[];
   return (
     <g opacity={opacity} pointerEvents="none">
       <polygon points={s(cast)} fill="#000" opacity={0.42} filter={`url(#${u}-soft)`} />
-      <polygon points={s(contact)} fill="#000" opacity={0.7} filter={`url(#${u}-tight)`} transform="translate(0.6 1)" />
+      <polygon
+        points={s(contact)}
+        fill="#000"
+        opacity={0.7}
+        filter={`url(#${u}-tight)`}
+        transform="translate(0.6 1)"
+      />
     </g>
   );
 }
 
 /** Ground grid that fades out radially (no hard-edged sheen polygon). */
-export function GridFloor({ u, rx, ry, step, cx = 0, cy = 0 }: { u: string; rx: number; ry: number; step: number; cx?: number; cy?: number }): ReactElement {
+export function GridFloor({
+  u,
+  rx,
+  ry,
+  step,
+  cx = 0,
+  cy = 0,
+}: {
+  u: string;
+  rx: number;
+  ry: number;
+  step: number;
+  cx?: number;
+  cy?: number;
+}): ReactElement {
   const span = Math.ceil((rx + ry * 2) / step) * step;
   const lines: string[] = [];
   for (let i = -span; i <= span + 0.01; i += step) {
@@ -313,7 +363,14 @@ export function GridFloor({ u, rx, ry, step, cx = 0, cy = 0 }: { u: string; rx: 
   const id = `${u}-gridmask`;
   return (
     <g pointerEvents="none">
-      <mask id={id} maskUnits="userSpaceOnUse" x={cx - rx} y={cy - ry} width={rx * 2} height={ry * 2}>
+      <mask
+        id={id}
+        maskUnits="userSpaceOnUse"
+        x={cx - rx}
+        y={cy - ry}
+        width={rx * 2}
+        height={ry * 2}
+      >
         <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${u}-floor-fade-mask)`} />
       </mask>
       <ellipse cx={cx} cy={cy} rx={rx * 0.8} ry={ry * 0.8} fill={`url(#${u}-floor-fade)`} />
@@ -386,10 +443,18 @@ export function Block({
   shadow?: boolean;
   children?: ReactNode;
 }): ReactElement {
-  const ex = extrude({ outline: roundRect(w, d, r), at: [x, y, z], e1: [1, 0, 0], e2: [0, 1, 0], dir: [0, 0, 1], len: h, mat });
+  const ex = extrude({
+    outline: roundRect(w, d, r),
+    at: [x, y, z],
+    e1: [1, 0, 0],
+    e2: [0, 1, 0],
+    dir: [0, 0, 1],
+    len: h,
+    mat,
+  });
   return (
     <g>
-      {shadow ?? z === 0 ? <CastShadow u={u} x={x} y={y} z={z} w={w} d={d} h={h} /> : null}
+      {(shadow ?? z === 0) ? <CastShadow u={u} x={x} y={y} z={z} w={w} d={d} h={h} /> : null}
       <MeshFaces faces={ex.sides} overlay={h > 4 ? `url(#${u}-mao)` : undefined} />
       <polygon points={pts(...ex.cap)} fill={top ?? `url(#${u}-top)`} />
       <path d={ex.far} stroke="rgba(255,255,255,0.08)" strokeWidth={0.6} />
@@ -419,12 +484,37 @@ export function FlagDiscs({ u, pole = 86 }: { u: string; pole?: number }): React
   const topZ = z;
   const t3 = placed[2] ?? { s: 24, h: 10, z: 21 };
   const seamZ = t3.z + 0.2;
-  const seam = pts([-t3.s - 1.5, t3.s + 1.5, seamZ], [t3.s + 1.5, t3.s + 1.5, seamZ], [t3.s + 1.5, -t3.s - 1.5, seamZ]);
+  const seam = pts(
+    [-t3.s - 1.5, t3.s + 1.5, seamZ],
+    [t3.s + 1.5, t3.s + 1.5, seamZ],
+    [t3.s + 1.5, -t3.s - 1.5, seamZ],
+  );
   const poleTop = topZ + pole;
   const poleFaces = [
-    ...lathe({ at: [0, 0, topZ], profile: [[0, 0], [6, 0], [6, 2.4], [4.6, 3.6], [0, 3.6]], seg: 28, mat: METAL }),
+    ...lathe({
+      at: [0, 0, topZ],
+      profile: [
+        [0, 0],
+        [6, 0],
+        [6, 2.4],
+        [4.6, 3.6],
+        [0, 3.6],
+      ],
+      seg: 28,
+      mat: METAL,
+    }),
   ];
-  const shaft = lathe({ at: [0, 0, topZ + 3.6], profile: [[0, 0], [1.9, 0], [1.9, pole - 3.6], [0, pole - 3.6]], seg: 18, mat: CHROME });
+  const shaft = lathe({
+    at: [0, 0, topZ + 3.6],
+    profile: [
+      [0, 0],
+      [1.9, 0],
+      [1.9, pole - 3.6],
+      [0, pole - 3.6],
+    ],
+    seg: 18,
+    mat: CHROME,
+  });
   const ballProfile: P2[] = Array.from({ length: 9 }, (_, i): P2 => {
     const a = -Math.PI / 2 + (i / 8) * Math.PI;
     return [r2(3.6 * Math.cos(a)), r2(3.6 + 3.6 * Math.sin(a))];
@@ -477,15 +567,44 @@ export function FlagDiscs({ u, pole = 86 }: { u: string; pole?: number }): React
         />
       ))}
       {/* emerald light seam under the top tier, spilling onto the step below */}
-      <ellipse cx={spill[0] - 18} cy={spill[1] - 6} rx={46} ry={16} fill={`url(#${u}-spill)`} opacity={0.28} />
-      <polyline points={seam} stroke={PROFIT} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" filter={`url(#${u}-bloom)`} opacity={0.9} />
+      <ellipse
+        cx={spill[0] - 18}
+        cy={spill[1] - 6}
+        rx={46}
+        ry={16}
+        fill={`url(#${u}-spill)`}
+        opacity={0.28}
+      />
+      <polyline
+        points={seam}
+        stroke={PROFIT}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        filter={`url(#${u}-bloom)`}
+        opacity={0.9}
+      />
       {/* engraved target rings on the top tier */}
       {[16, 10].map((rr) => {
         const e = { rx: rr * Math.SQRT2 * COS30, ry: rr * Math.SQRT2 * 0.5 };
         return (
           <g key={rr}>
-            <ellipse cx={ringTop[0]} cy={ringTop[1] + 0.7} rx={e.rx} ry={e.ry} stroke="rgba(255,255,255,0.12)" strokeWidth={0.7} />
-            <ellipse cx={ringTop[0]} cy={ringTop[1]} rx={e.rx} ry={e.ry} stroke="rgba(0,0,0,0.55)" strokeWidth={0.8} />
+            <ellipse
+              cx={ringTop[0]}
+              cy={ringTop[1] + 0.7}
+              rx={e.rx}
+              ry={e.ry}
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth={0.7}
+            />
+            <ellipse
+              cx={ringTop[0]}
+              cy={ringTop[1]}
+              rx={e.rx}
+              ry={e.ry}
+              stroke="rgba(0,0,0,0.55)"
+              strokeWidth={0.8}
+            />
           </g>
         );
       })}
@@ -528,7 +647,15 @@ function shieldOutline(): P2[] {
 /** Extruded metal shield in the front-left plane with an embossed inner plate and a glowing check. */
 function Shield({ u, at, scale = 1 }: { u: string; at: V3; scale?: number }): ReactElement {
   const outline = shieldOutline().map((q): P2 => [q[0] * scale, q[1] * scale]);
-  const ex = extrude({ outline, at, e1: [1, 0, 0], e2: [0, 0, -1], dir: [0, -1, 0], len: 9, mat: METAL });
+  const ex = extrude({
+    outline,
+    at,
+    e1: [1, 0, 0],
+    e2: [0, 0, -1],
+    dir: [0, -1, 0],
+    len: 9,
+    mat: METAL,
+  });
   const m = faceMatrix(at, [scale, 0, 0], [0, 0, -scale]);
   return (
     <g>
@@ -543,7 +670,14 @@ function Shield({ u, at, scale = 1 }: { u: string; at: V3; scale?: number }): Re
           <path d={SHIELD_PATH} fill="rgba(255,255,255,0.22)" transform="translate(-0.8 -0.8)" />
           <path d={SHIELD_PATH} fill={`url(#${u}-plate)`} />
         </g>
-        <path d="M18 34 L25.5 41.5 L39 26" stroke="#0a3d2b" strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" transform="translate(0.6 0.9)" />
+        <path
+          d="M18 34 L25.5 41.5 L39 26"
+          stroke="#0a3d2b"
+          strokeWidth={4.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          transform="translate(0.6 0.9)"
+        />
         <path
           d="M18 34 L25.5 41.5 L39 26"
           stroke={PROFIT}
@@ -554,7 +688,14 @@ function Shield({ u, at, scale = 1 }: { u: string; at: V3; scale?: number }): Re
           className="iso-pulse"
           style={{ '--lo': 0.7, '--dur': '3.6s' } as CSSVars}
         />
-        <path d="M18 34 L25.5 41.5 L39 26" stroke="#d1fae5" strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+        <path
+          d="M18 34 L25.5 41.5 L39 26"
+          stroke="#d1fae5"
+          strokeWidth={0.9}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.85}
+        />
         {/* glare sweep across the face */}
         <path d="M6 10 L30 2 L12 44 L4 30 Z" fill="#fff" opacity={0.06} />
       </g>
@@ -586,7 +727,15 @@ function ChartSlab({ u, base }: { u: string; base: V3 }): ReactElement {
   const foot = roundRect(L, D, 9, 3).map((q) => comb(base, e1, q[0], nf, q[1]));
   // panel: front face plane, top-left corner
   const front = comb(base, e1, (L - W) / 2, nf, D / 2 + T / 2, [0, 0, 1], plinthH + H - 2);
-  const panel = extrude({ outline: roundRect(W, H, 7, 5), at: front, e1, e2: down, dir: [-nf[0], -nf[1], -nf[2]], len: T, mat: GRAPHITE });
+  const panel = extrude({
+    outline: roundRect(W, H, 7, 5),
+    at: front,
+    e1,
+    e2: down,
+    dir: [-nf[0], -nf[1], -nf[2]],
+    len: T,
+    mat: GRAPHITE,
+  });
   const m = faceMatrix(front, e1, down);
   // slot where the panel enters the plinth
   const slot = [
@@ -630,8 +779,18 @@ function ChartSlab({ u, base }: { u: string; base: V3 }): ReactElement {
       <MeshFaces faces={plinth.sides} overlay={`url(#${u}-mao)`} />
       <polygon points={pts(...plinth.cap)} fill={`url(#${u}-top)`} />
       <path d={plinth.far} stroke="rgba(255,255,255,0.08)" strokeWidth={0.6} />
-      <path d={plinth.near} stroke="rgba(255,255,255,0.3)" strokeWidth={0.8} strokeLinecap="round" />
-      <polygon points={pts(...slot)} fill="#08080a" stroke="rgba(255,255,255,0.06)" strokeWidth={0.6} />
+      <path
+        d={plinth.near}
+        stroke="rgba(255,255,255,0.3)"
+        strokeWidth={0.8}
+        strokeLinecap="round"
+      />
+      <polygon
+        points={pts(...slot)}
+        fill="#08080a"
+        stroke="rgba(255,255,255,0.06)"
+        strokeWidth={0.6}
+      />
       <polygon points={pts(...spill)} fill="#a7f3d0" opacity={0.07} filter={`url(#${u}-blur)`} />
       {/* panel body */}
       <MeshFaces faces={panel.sides} />
@@ -640,19 +799,51 @@ function ChartSlab({ u, base }: { u: string; base: V3 }): ReactElement {
       <path d={panel.near} stroke="rgba(255,255,255,0.22)" strokeWidth={0.7} />
       <g transform={m}>
         {/* bezel lip */}
-        <rect x={3} y={3} width={W - 6} height={H - 6} rx={5} fill="#0b0b0e" stroke="rgba(255,255,255,0.05)" strokeWidth={0.6} />
+        <rect
+          x={3}
+          y={3}
+          width={W - 6}
+          height={H - 6}
+          rx={5}
+          fill="#0b0b0e"
+          stroke="rgba(255,255,255,0.05)"
+          strokeWidth={0.6}
+        />
         <rect x={7} y={7} width={W - 14} height={H - 14} rx={3} fill={`url(#${u}-screen)`} />
         <clipPath id={`${u}-scr`}>
           <rect x={7} y={7} width={W - 14} height={H - 14} rx={3} />
         </clipPath>
         <g clipPath={`url(#${u}-scr)`}>
           {[40, 70, 100, 130].map((gx) => (
-            <line key={gx} x1={gx} y1={20} x2={gx} y2={H - 7} stroke="rgba(255,255,255,0.045)" strokeWidth={0.5} />
+            <line
+              key={gx}
+              x1={gx}
+              y1={20}
+              x2={gx}
+              y2={H - 7}
+              stroke="rgba(255,255,255,0.045)"
+              strokeWidth={0.5}
+            />
           ))}
           {[37, 47, 57].map((gy) => (
-            <line key={gy} x1={7} y1={gy} x2={W - 7} y2={gy} stroke="rgba(255,255,255,0.035)" strokeWidth={0.5} />
+            <line
+              key={gy}
+              x1={7}
+              y1={gy}
+              x2={W - 7}
+              y2={gy}
+              stroke="rgba(255,255,255,0.035)"
+              strokeWidth={0.5}
+            />
           ))}
-          <text x={14} y={17.5} fontSize={6.2} fill="rgba(255,255,255,0.62)" fontFamily={mono} letterSpacing={0.4}>
+          <text
+            x={14}
+            y={17.5}
+            fontSize={6.2}
+            fill="rgba(255,255,255,0.62)"
+            fontFamily={mono}
+            letterSpacing={0.4}
+          >
             BTC-USD · 1m
           </text>
           <text x={W - 14} y={17.5} fontSize={6.2} fill={PROFIT} fontFamily={mono} textAnchor="end">
@@ -661,19 +852,78 @@ function ChartSlab({ u, base }: { u: string; base: V3 }): ReactElement {
           {/* TP / SL bands */}
           <rect x={7} y={22} width={W - 14} height={5} fill={PROFIT} opacity={0.08} />
           <rect x={7} y={64} width={W - 14} height={5} fill={LOSS} opacity={0.08} />
-          <line x1={7} y1={27} x2={W - 30} y2={27} stroke={PROFIT} strokeOpacity={0.9} strokeWidth={0.9} strokeDasharray="3 3" />
-          <line x1={7} y1={64} x2={W - 30} y2={64} stroke={LOSS} strokeOpacity={0.9} strokeWidth={0.9} strokeDasharray="3 3" />
-          <rect x={W - 29} y={22.5} width={19} height={9} rx={2} fill="rgba(52,211,153,0.16)" stroke={PROFIT} strokeOpacity={0.7} strokeWidth={0.6} />
-          <text x={W - 19.5} y={29.2} fontSize={5.8} fill={PROFIT} fontFamily={mono} textAnchor="middle" fontWeight={600}>
+          <line
+            x1={7}
+            y1={27}
+            x2={W - 30}
+            y2={27}
+            stroke={PROFIT}
+            strokeOpacity={0.9}
+            strokeWidth={0.9}
+            strokeDasharray="3 3"
+          />
+          <line
+            x1={7}
+            y1={64}
+            x2={W - 30}
+            y2={64}
+            stroke={LOSS}
+            strokeOpacity={0.9}
+            strokeWidth={0.9}
+            strokeDasharray="3 3"
+          />
+          <rect
+            x={W - 29}
+            y={22.5}
+            width={19}
+            height={9}
+            rx={2}
+            fill="rgba(52,211,153,0.16)"
+            stroke={PROFIT}
+            strokeOpacity={0.7}
+            strokeWidth={0.6}
+          />
+          <text
+            x={W - 19.5}
+            y={29.2}
+            fontSize={5.8}
+            fill={PROFIT}
+            fontFamily={mono}
+            textAnchor="middle"
+            fontWeight={600}
+          >
             TP
           </text>
-          <rect x={W - 29} y={59.5} width={19} height={9} rx={2} fill="rgba(244,63,94,0.16)" stroke={LOSS} strokeOpacity={0.7} strokeWidth={0.6} />
-          <text x={W - 19.5} y={66.2} fontSize={5.8} fill={LOSS} fontFamily={mono} textAnchor="middle" fontWeight={600}>
+          <rect
+            x={W - 29}
+            y={59.5}
+            width={19}
+            height={9}
+            rx={2}
+            fill="rgba(244,63,94,0.16)"
+            stroke={LOSS}
+            strokeOpacity={0.7}
+            strokeWidth={0.6}
+          />
+          <text
+            x={W - 19.5}
+            y={66.2}
+            fontSize={5.8}
+            fill={LOSS}
+            fontFamily={mono}
+            textAnchor="middle"
+            fontWeight={600}
+          >
             SL
           </text>
           {/* price */}
           <path d={`${priceD} L${hit[0]} ${H - 7} L14 ${H - 7} Z`} fill={`url(#${u}-area)`} />
-          <path d={priceD} stroke="rgba(255,255,255,0.16)" strokeWidth={1.2} strokeLinejoin="round" />
+          <path
+            d={priceD}
+            stroke="rgba(255,255,255,0.16)"
+            strokeWidth={1.2}
+            strokeLinejoin="round"
+          />
           <path
             d={priceD}
             stroke="#f4f4f5"
@@ -693,7 +943,15 @@ function ChartSlab({ u, base }: { u: string; base: V3 }): ReactElement {
         </g>
         {/* glass glare */}
         <path d={`M7 7 H${W * 0.55} L${W * 0.3} ${H - 7} H7 Z`} fill={`url(#${u}-glare)`} />
-        <rect x={7.4} y={7.4} width={W - 14.8} height={H - 14.8} rx={2.8} stroke="rgba(255,255,255,0.06)" strokeWidth={0.6} />
+        <rect
+          x={7.4}
+          y={7.4}
+          width={W - 14.8}
+          height={H - 14.8}
+          rx={2.8}
+          stroke="rgba(255,255,255,0.06)"
+          strokeWidth={0.6}
+        />
       </g>
     </g>
   );
@@ -714,7 +972,10 @@ function Puck({ u, x, y }: { u: string; x: number; y: number }): ReactElement {
     mat: GRAPHITE,
   });
   const top = iso(x, y, 8.2);
-  const e = (rr: number): { rx: number; ry: number } => ({ rx: rr * Math.SQRT2 * COS30, ry: rr * Math.SQRT2 * 0.5 });
+  const e = (rr: number): { rx: number; ry: number } => ({
+    rx: rr * Math.SQRT2 * COS30,
+    ry: rr * Math.SQRT2 * 0.5,
+  });
   const disc = e(28.6);
   const ring = e(21);
   const sh = iso(x + 8, y + 3, 8.2);
@@ -723,8 +984,22 @@ function Puck({ u, x, y }: { u: string; x: number; y: number }): ReactElement {
       <FootShadow u={u} foot={circle(30, 24, x, y).map((q): V3 => [q[0], q[1], 0])} h={10} />
       <MeshFaces faces={faces} />
       <ellipse cx={top[0]} cy={top[1]} rx={disc.rx} ry={disc.ry} fill={`url(#${u}-disc)`} />
-      <ellipse cx={top[0]} cy={top[1]} rx={ring.rx + 2} ry={ring.ry + 1} stroke="rgba(0,0,0,0.6)" strokeWidth={2.2} />
-      <ellipse cx={top[0]} cy={top[1]} rx={ring.rx} ry={ring.ry} fill={`url(#${u}-spill)`} opacity={0.35} />
+      <ellipse
+        cx={top[0]}
+        cy={top[1]}
+        rx={ring.rx + 2}
+        ry={ring.ry + 1}
+        stroke="rgba(0,0,0,0.6)"
+        strokeWidth={2.2}
+      />
+      <ellipse
+        cx={top[0]}
+        cy={top[1]}
+        rx={ring.rx}
+        ry={ring.ry}
+        fill={`url(#${u}-spill)`}
+        opacity={0.35}
+      />
       <ellipse
         cx={top[0]}
         cy={top[1]}
@@ -737,7 +1012,15 @@ function Puck({ u, x, y }: { u: string; x: number; y: number }): ReactElement {
         style={{ '--lo': 0.55, '--dur': '3.6s' } as CSSVars}
       />
       {/* contact shadow of the hovering shield */}
-      <ellipse cx={sh[0]} cy={sh[1]} rx={22} ry={7} fill="#000" opacity={0.45} filter={`url(#${u}-soft)`} />
+      <ellipse
+        cx={sh[0]}
+        cy={sh[1]}
+        rx={22}
+        ry={7}
+        fill="#000"
+        opacity={0.45}
+        filter={`url(#${u}-soft)`}
+      />
     </g>
   );
 }
@@ -753,7 +1036,8 @@ export function IsoShield({ className }: { className?: string }): ReactElement {
   const podium: V3 = [139, -132, 0];
   const shieldScale = 1.18;
   const shieldAt: V3 = [puck[0] - 28 * shieldScale, puck[1] + 4, 96];
-  const trace = (list: V3[]): string => list.map((q, i) => `${i ? 'L' : 'M'}${iso(...q).join(' ')}`).join(' ');
+  const trace = (list: V3[]): string =>
+    list.map((q, i) => `${i ? 'L' : 'M'}${iso(...q).join(' ')}`).join(' ');
   const rail = trace([
     [-4, 28, 0],
     [puck[0] - 32, 26, 0],
@@ -827,13 +1111,30 @@ export function IsoShield({ className }: { className?: string }): ReactElement {
           <Shield u={u} at={shieldAt} scale={shieldScale} />
         </g>
 
-        <Chip u={u} at={[tpChip[0], tpChip[1]]} accent={PROFIT} className="iso-float" style={{ '--lift': '-4px' }}>
+        <Chip
+          u={u}
+          at={[tpChip[0], tpChip[1]]}
+          accent={PROFIT}
+          className="iso-float"
+          style={{ '--lift': '-4px' }}
+        >
           TP hit · +4.2%
         </Chip>
-        <Chip u={u} at={[autoChip[0], autoChip[1]]} className="iso-float" style={{ '--delay': '2.4s', '--lift': '-4px' }}>
+        <Chip
+          u={u}
+          at={[autoChip[0], autoChip[1]]}
+          className="iso-float"
+          style={{ '--delay': '2.4s', '--lift': '-4px' }}
+        >
           auto-close
         </Chip>
-        <Chip u={u} at={[slChip[0], slChip[1]]} accent={LOSS} className="iso-float" style={{ '--delay': '1.5s', '--lift': '-4px' }}>
+        <Chip
+          u={u}
+          at={[slChip[0], slChip[1]]}
+          accent={LOSS}
+          className="iso-float"
+          style={{ '--delay': '1.5s', '--lift': '-4px' }}
+        >
           SL armed
         </Chip>
       </g>

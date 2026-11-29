@@ -1,7 +1,8 @@
-import type { ReactElement } from 'react';
 import { ArrowRight, Boxes, RadioTower, RotateCcw } from 'lucide-react';
-import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
+import type { ReactElement } from 'react';
+
 import { ArchitectureDiagram } from '@/components/shared/ArchitectureDiagram';
+import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
 
 const DEEP_DIVES = [
   {

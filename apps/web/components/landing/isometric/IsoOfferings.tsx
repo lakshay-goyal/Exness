@@ -1,6 +1,7 @@
-import { useId, type ReactElement } from 'react';
+import { type ReactElement, useId } from 'react';
+
+import { type CSSVars, IsoSvg, PROFIT } from './IsoKit';
 import { cleanId, iso, isoEllipse, pathOf, planeMatrix, pts, type Vec2 } from './isometric';
-import { IsoSvg, PROFIT, type CSSVars } from './IsoKit';
 import {
   Block,
   circle,
@@ -9,12 +10,12 @@ import {
   FootShadow,
   GRAPHITE,
   lathe,
+  type Mat,
   MeshFaces,
   METAL,
+  type P2,
   roundRect,
   ShadeDefs,
-  type Mat,
-  type P2,
   type V3,
 } from './IsoShield';
 
@@ -85,15 +86,37 @@ function FlatCoin({
   const ring = isoEllipse(x, y, z + h, r * 0.74);
   return (
     <g>
-      {shadow ? <FootShadow u={u} foot={circle(r, 20, x, y).map((q): V3 => [q[0], q[1], z])} h={h * 2} /> : null}
+      {shadow ? (
+        <FootShadow u={u} foot={circle(r, 20, x, y).map((q): V3 => [q[0], q[1], z])} h={h * 2} />
+      ) : null}
       <MeshFaces faces={faces} />
       <ellipse cx={top.cx} cy={top.cy} rx={top.rx} ry={top.ry} fill={`url(#${u}-cointop)`} />
       {/* raised rim ring: highlight on the far side, shadow on the near side */}
-      <ellipse cx={ring.cx} cy={ring.cy + 0.5} rx={ring.rx} ry={ring.ry} stroke="rgba(255,255,255,0.45)" strokeWidth={0.7} />
-      <ellipse cx={ring.cx} cy={ring.cy} rx={ring.rx} ry={ring.ry} stroke="rgba(20,20,26,0.55)" strokeWidth={0.7} />
+      <ellipse
+        cx={ring.cx}
+        cy={ring.cy + 0.5}
+        rx={ring.rx}
+        ry={ring.ry}
+        stroke="rgba(255,255,255,0.45)"
+        strokeWidth={0.7}
+      />
+      <ellipse
+        cx={ring.cx}
+        cy={ring.cy}
+        rx={ring.rx}
+        ry={ring.ry}
+        stroke="rgba(20,20,26,0.55)"
+        strokeWidth={0.7}
+      />
       {glyph ? (
         <g transform={planeMatrix('top', [x, y, z + h])}>
-          <g transform="rotate(-45)" fontFamily={SANS} fontWeight={700} fontSize={r * 1.05} textAnchor="middle">
+          <g
+            transform="rotate(-45)"
+            fontFamily={SANS}
+            fontWeight={700}
+            fontSize={r * 1.05}
+            textAnchor="middle"
+          >
             <text x={0.5} y={r * 0.38 + 0.8} fill="rgba(20,20,26,0.6)">
               {glyph}
             </text>
@@ -112,7 +135,16 @@ function FlatCoin({
 
 /** Coin standing on edge in the front-left plane; `c` is the centre of its front face. */
 function StandingCoin({ u, c, r, t }: { u: string; c: V3; r: number; t: number }): ReactElement {
-  const ex = extrude({ outline: circle(r, 64), at: c, e1: [1, 0, 0], e2: [0, 0, -1], dir: [0, -1, 0], len: t, mat: COIN, reed: 0.32 });
+  const ex = extrude({
+    outline: circle(r, 64),
+    at: c,
+    e1: [1, 0, 0],
+    e2: [0, 0, -1],
+    dir: [0, -1, 0],
+    len: t,
+    mat: COIN,
+    reed: 0.32,
+  });
   return (
     <g>
       <MeshFaces faces={ex.sides} />
@@ -122,9 +154,24 @@ function StandingCoin({ u, c, r, t }: { u: string; c: V3; r: number; t: number }
       <g transform={planeMatrix('left', c)}>
         {/* raised rim + recessed field */}
         <circle r={r - 4.5} fill="rgba(0,0,0,0.1)" />
-        <circle r={r - 4.5} stroke="rgba(20,20,26,0.5)" strokeWidth={1} transform="translate(-0.6 -0.6)" />
-        <circle r={r - 4.5} stroke="rgba(255,255,255,0.55)" strokeWidth={0.8} transform="translate(0.5 0.6)" />
-        <circle r={r - 7} stroke="rgba(255,255,255,0.14)" strokeWidth={0.6} strokeDasharray="1.2 2.2" />
+        <circle
+          r={r - 4.5}
+          stroke="rgba(20,20,26,0.5)"
+          strokeWidth={1}
+          transform="translate(-0.6 -0.6)"
+        />
+        <circle
+          r={r - 4.5}
+          stroke="rgba(255,255,255,0.55)"
+          strokeWidth={0.8}
+          transform="translate(0.5 0.6)"
+        />
+        <circle
+          r={r - 7}
+          stroke="rgba(255,255,255,0.14)"
+          strokeWidth={0.6}
+          strokeDasharray="1.2 2.2"
+        />
         <g fontFamily={SANS} fontWeight={700} fontSize={r * 1.05} textAnchor="middle">
           <text x={0.9} y={r * 0.36 + 1.2} fill="rgba(15,15,20,0.55)">
             $
@@ -137,7 +184,13 @@ function StandingCoin({ u, c, r, t }: { u: string; c: V3; r: number; t: number }
           </text>
         </g>
         {/* specular glint */}
-        <path d={`M${-r * 0.72} ${-r * 0.25} A${r * 0.78} ${r * 0.78} 0 0 1 ${-r * 0.2} ${-r * 0.75}`} stroke="#fff" strokeWidth={1.4} strokeLinecap="round" opacity={0.35} />
+        <path
+          d={`M${-r * 0.72} ${-r * 0.25} A${r * 0.78} ${r * 0.78} 0 0 1 ${-r * 0.2} ${-r * 0.75}`}
+          stroke="#fff"
+          strokeWidth={1.4}
+          strokeLinecap="round"
+          opacity={0.35}
+        />
       </g>
     </g>
   );
@@ -205,9 +258,24 @@ export function IsoGrowth({ className }: { className?: string }): ReactElement {
     [108, -104],
   ];
   const outline = arrowOutline(path, 8, 20, 11);
-  const arrow = extrude({ outline, at, e1: [0, -1, 0], e2: [0, 0, -1], dir: [-1, 0, 0], len: 7, mat: EMERALD_SOLID });
+  const arrow = extrude({
+    outline,
+    at,
+    e1: [0, -1, 0],
+    e2: [0, 0, -1],
+    dir: [-1, 0, 0],
+    len: 7,
+    mat: EMERALD_SOLID,
+  });
   // glow the arrow throws onto the bars' front-right faces
-  const barRight = bars.map((b) => pts([10, b.y, baseH], [10, b.y + 18, baseH], [10, b.y + 18, baseH + b.h], [10, b.y, baseH + b.h]));
+  const barRight = bars.map((b) =>
+    pts(
+      [10, b.y, baseH],
+      [10, b.y + 18, baseH],
+      [10, b.y + 18, baseH + b.h],
+      [10, b.y, baseH + b.h],
+    ),
+  );
   const reflect = outline.map((q): V3 => [10, AY - q[0], baseH - q[1]]);
   const floorStreak = pathOf(path.map((q): V3 => [AX + 3, AY - q[0], baseH]));
   return (
@@ -237,12 +305,31 @@ export function IsoGrowth({ className }: { className?: string }): ReactElement {
         <g strokeWidth={0.7}>
           {[-26, 0, 26].map((g) => (
             <g key={g}>
-              <path d={pathOf([[-48, g + 0.6, baseH], [48, g + 0.6, baseH]])} stroke="rgba(255,255,255,0.06)" />
-              <path d={pathOf([[-48, g, baseH], [48, g, baseH]])} stroke="rgba(0,0,0,0.45)" />
+              <path
+                d={pathOf([
+                  [-48, g + 0.6, baseH],
+                  [48, g + 0.6, baseH],
+                ])}
+                stroke="rgba(255,255,255,0.06)"
+              />
+              <path
+                d={pathOf([
+                  [-48, g, baseH],
+                  [48, g, baseH],
+                ])}
+                stroke="rgba(0,0,0,0.45)"
+              />
             </g>
           ))}
         </g>
-        <path d={floorStreak} stroke={PROFIT} strokeWidth={5} opacity={0.22} filter={`url(#${u}-soft)`} strokeLinejoin="round" />
+        <path
+          d={floorStreak}
+          stroke={PROFIT}
+          strokeWidth={5}
+          opacity={0.22}
+          filter={`url(#${u}-soft)`}
+          strokeLinejoin="round"
+        />
 
         {/* crypto coins resting on the base */}
         <FlatCoin u={u} x={-36} y={34} z={baseH} r={13} shadow />
@@ -264,13 +351,28 @@ export function IsoGrowth({ className }: { className?: string }): ReactElement {
           />
         ))}
         <g clipPath={`url(#${u}-barclip)`}>
-          <polygon points={pts(...reflect)} fill={PROFIT} opacity={0.28} filter={`url(#${u}-blur)`} />
+          <polygon
+            points={pts(...reflect)}
+            fill={PROFIT}
+            opacity={0.28}
+            filter={`url(#${u}-blur)`}
+          />
         </g>
 
         {/* extruded arrow */}
         <MeshFaces faces={arrow.sides} />
-        <polygon points={pts(...arrow.cap)} fill={`url(#${u}-arrowcap)`} filter={`url(#${u}-bloom)`} />
-        <path d={arrow.near} stroke="#d1fae5" strokeWidth={0.7} opacity={0.8} strokeLinecap="round" />
+        <polygon
+          points={pts(...arrow.cap)}
+          fill={`url(#${u}-arrowcap)`}
+          filter={`url(#${u}-bloom)`}
+        />
+        <path
+          d={arrow.near}
+          stroke="#d1fae5"
+          strokeWidth={0.7}
+          opacity={0.8}
+          strokeLinecap="round"
+        />
       </g>
     </IsoSvg>
   );
@@ -285,7 +387,9 @@ export function IsoWallet({ className }: { className?: string }): ReactElement {
   const t = 8;
   const slot = { x: -36, y: -6, w: 72, d: 10 };
   const coinC: V3 = [0, slot.y + slot.d / 2 + t / 2, topZ + r + 10];
-  const slotTop = roundRect(slot.w, slot.d, 4, 4).map((q): V3 => [slot.x + q[0], slot.y + q[1], topZ]);
+  const slotTop = roundRect(slot.w, slot.d, 4, 4).map(
+    (q): V3 => [slot.x + q[0], slot.y + q[1], topZ],
+  );
   const backWall = pts(
     [slot.x, slot.y, topZ],
     [slot.x + slot.w, slot.y, topZ],
@@ -293,18 +397,39 @@ export function IsoWallet({ className }: { className?: string }): ReactElement {
     [slot.x, slot.y, topZ - 7],
   );
   const coinShadow = isoEllipse(coinC[0] + 9, coinC[1] - 2, topZ, 20);
-  const lip = (z: number): string => pts([bx.x + 6, bx.y + bx.d, z], [bx.x + bx.w, bx.y + bx.d, z], [bx.x + bx.w, bx.y + 6, z]);
+  const lip = (z: number): string =>
+    pts([bx.x + 6, bx.y + bx.d, z], [bx.x + bx.w, bx.y + bx.d, z], [bx.x + bx.w, bx.y + 6, z]);
   return (
     <IsoSvg u={u} viewBox={VB} className={className} extraDefs={<CoinDefs u={u} />}>
       <g transform="translate(125 150) scale(1.12)">
         <Block u={u} {...bx} r={11} top={`url(#${u}-top)`} />
         {/* lid seam */}
         <polyline points={lip(topZ - 7)} stroke="rgba(0,0,0,0.55)" strokeWidth={1} fill="none" />
-        <polyline points={lip(topZ - 8)} stroke="rgba(255,255,255,0.07)" strokeWidth={0.6} fill="none" />
+        <polyline
+          points={lip(topZ - 8)}
+          stroke="rgba(255,255,255,0.07)"
+          strokeWidth={0.6}
+          fill="none"
+        />
         {/* balance display on the front-left face */}
         <g transform={planeMatrix('left', [bx.x + 14, bx.y + bx.d, topZ - 11])}>
-          <rect width={62} height={12} rx={2.5} fill="#060608" stroke="rgba(255,255,255,0.08)" strokeWidth={0.6} />
-          <circle cx={6} cy={6} r={1.6} fill={PROFIT} filter={`url(#${u}-bloom)`} className="iso-pulse" style={{ '--lo': 0.5 } as CSSVars} />
+          <rect
+            width={62}
+            height={12}
+            rx={2.5}
+            fill="#060608"
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth={0.6}
+          />
+          <circle
+            cx={6}
+            cy={6}
+            r={1.6}
+            fill={PROFIT}
+            filter={`url(#${u}-bloom)`}
+            className="iso-pulse"
+            style={{ '--lo': 0.5 } as CSSVars}
+          />
           <text x={11} y={8.6} fontSize={7} fontFamily={MONO} fill={PROFIT} letterSpacing={0.2}>
             $10,000.00
           </text>
@@ -320,16 +445,36 @@ export function IsoWallet({ className }: { className?: string }): ReactElement {
           <polygon points={backWall} fill={`url(#${u}-mao)`} />
         </g>
         <polyline
-          points={pts([slot.x + 3, slot.y + slot.d, topZ], [slot.x + slot.w - 3, slot.y + slot.d, topZ])}
+          points={pts(
+            [slot.x + 3, slot.y + slot.d, topZ],
+            [slot.x + slot.w - 3, slot.y + slot.d, topZ],
+          )}
           stroke="rgba(255,255,255,0.28)"
           strokeWidth={0.8}
           strokeLinecap="round"
         />
-        <ellipse cx={coinShadow.cx} cy={coinShadow.cy} rx={coinShadow.rx} ry={coinShadow.ry * 0.7} fill="#000" opacity={0.45} filter={`url(#${u}-soft)`} />
+        <ellipse
+          cx={coinShadow.cx}
+          cy={coinShadow.cy}
+          rx={coinShadow.rx}
+          ry={coinShadow.ry * 0.7}
+          fill="#000"
+          opacity={0.45}
+          filter={`url(#${u}-soft)`}
+        />
 
         {/* coin stack */}
         {[0, 1, 2, 3].map((i) => (
-          <FlatCoin key={i} u={u} x={40} y={22} z={topZ + i * 4.5} r={13} shadow={i === 0} glyph={i === 3 ? '$' : undefined} />
+          <FlatCoin
+            key={i}
+            u={u}
+            x={40}
+            y={22}
+            z={topZ + i * 4.5}
+            r={13}
+            shadow={i === 0}
+            glyph={i === 3 ? '$' : undefined}
+          />
         ))}
 
         <g className="iso-float" style={{ '--lift': '-6px', '--dur': '5.5s' } as CSSVars}>
@@ -348,7 +493,15 @@ const TILT = 3;
 const BOB = Math.round(iso(ARM, 0, 0)[0] * Math.sin((TILT * Math.PI) / 180) * 10) / 10;
 const DUR = '7s';
 
-function Pan({ u, side, children }: { u: string; side: 1 | -1; children?: ReactElement }): ReactElement {
+function Pan({
+  u: _u,
+  side,
+  children,
+}: {
+  u: string;
+  side: 1 | -1;
+  children?: ReactElement;
+}): ReactElement {
   const cx = side * ARM;
   const hook: Vec2 = iso(cx, 0, 0);
   const rr = 22;
@@ -373,7 +526,14 @@ function Pan({ u, side, children }: { u: string; side: 1 | -1; children?: ReactE
     mat: METAL,
   });
   const chain = (to: Vec2, o: number): ReactElement => (
-    <line x1={hook[0]} y1={hook[1]} x2={to[0]} y2={to[1]} stroke={`rgba(220,220,230,${o})`} strokeWidth={0.8} />
+    <line
+      x1={hook[0]}
+      y1={hook[1]}
+      x2={to[0]}
+      y2={to[1]}
+      stroke={`rgba(220,220,230,${o})`}
+      strokeWidth={0.8}
+    />
   );
   return (
     <g className="iso-bob" style={{ '--bob': `${side * BOB}px`, '--dur': DUR } as CSSVars}>
@@ -408,9 +568,41 @@ export function IsoBalance({ className }: { className?: string }): ReactElement 
     seg: 56,
     mat: GRAPHITE,
   });
-  const collar = lathe({ at: [0, 0, 13], profile: [[0, 0], [8, 0], [8, 3], [6.4, 4.6], [0, 4.6]], seg: 32, mat: METAL });
-  const column = lathe({ at: [0, 0, 17.6], profile: [[0, 0], [3.6, 0], [3.6, pivotZ - 22], [0, pivotZ - 22]], seg: 22, mat: METAL });
-  const hub = lathe({ at: [0, 0, pivotZ - 6], profile: [[0, 0], [7, 0], [7, 9], [5.6, 10.4], [0, 10.4]], seg: 28, mat: METAL });
+  const collar = lathe({
+    at: [0, 0, 13],
+    profile: [
+      [0, 0],
+      [8, 0],
+      [8, 3],
+      [6.4, 4.6],
+      [0, 4.6],
+    ],
+    seg: 32,
+    mat: METAL,
+  });
+  const column = lathe({
+    at: [0, 0, 17.6],
+    profile: [
+      [0, 0],
+      [3.6, 0],
+      [3.6, pivotZ - 22],
+      [0, pivotZ - 22],
+    ],
+    seg: 22,
+    mat: METAL,
+  });
+  const hub = lathe({
+    at: [0, 0, pivotZ - 6],
+    profile: [
+      [0, 0],
+      [7, 0],
+      [7, 9],
+      [5.6, 10.4],
+      [0, 10.4],
+    ],
+    seg: 28,
+    mat: METAL,
+  });
   const finial = lathe({
     at: [0, 0, pivotZ + 4.4],
     profile: Array.from({ length: 9 }, (_, i): P2 => {
@@ -447,14 +639,40 @@ export function IsoBalance({ className }: { className?: string }): ReactElement 
       <g transform="translate(122 181) scale(1.1)">
         <FootShadow u={u} foot={circle(46, 24).map((q): V3 => [q[0], q[1], 0])} h={18} />
         <MeshFaces faces={base} />
-        <ellipse cx={baseTop.cx} cy={baseTop.cy} rx={baseTop.rx} ry={baseTop.ry} fill={`url(#${u}-disc)`} />
-        <ellipse cx={ring.cx} cy={ring.cy} rx={ring.rx} ry={ring.ry} stroke={PROFIT} strokeWidth={0.9} opacity={0.75} filter={`url(#${u}-bloom)`} />
+        <ellipse
+          cx={baseTop.cx}
+          cy={baseTop.cy}
+          rx={baseTop.rx}
+          ry={baseTop.ry}
+          fill={`url(#${u}-disc)`}
+        />
+        <ellipse
+          cx={ring.cx}
+          cy={ring.cy}
+          rx={ring.rx}
+          ry={ring.ry}
+          stroke={PROFIT}
+          strokeWidth={0.9}
+          opacity={0.75}
+          filter={`url(#${u}-bloom)`}
+        />
 
         {/* back half: left pan with the margin weight, rear beam */}
         <g transform={`translate(${P[0]} ${P[1]})`}>
           <Pan u={u} side={-1}>
             <g>
-              <Block u={u} x={-ARM - 7} y={-7} z={-DROP - 7 + 2} w={14} d={14} h={11} r={2} mat={METAL} top={`url(#${u}-top-lit)`} />
+              <Block
+                u={u}
+                x={-ARM - 7}
+                y={-7}
+                z={-DROP - 7 + 2}
+                w={14}
+                d={14}
+                h={11}
+                r={2}
+                mat={METAL}
+                top={`url(#${u}-top-lit)`}
+              />
             </g>
           </Pan>
         </g>
@@ -471,7 +689,16 @@ export function IsoBalance({ className }: { className?: string }): ReactElement 
           <Pan u={u} side={1}>
             <g>
               {[0, 1, 2].map((i) => (
-                <FlatCoin key={i} u={u} x={ARM} y={0} z={-DROP - 7 + 2 + i * 4.2} r={11} h={4.2} glyph={i === 2 ? '$' : undefined} />
+                <FlatCoin
+                  key={i}
+                  u={u}
+                  x={ARM}
+                  y={0}
+                  z={-DROP - 7 + 2 + i * 4.2}
+                  r={11}
+                  h={4.2}
+                  glyph={i === 2 ? '$' : undefined}
+                />
               ))}
             </g>
           </Pan>

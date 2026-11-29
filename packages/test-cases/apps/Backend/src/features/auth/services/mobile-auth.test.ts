@@ -2,13 +2,13 @@ import { describe, expect, mock, test } from 'bun:test';
 import jwt from 'jsonwebtoken';
 
 // Isolate the token issuers from better-auth and Convex.
-mock.module(
+await mock.module(
   '../../../../../../../../apps/Backend/src/features/auth/services/better-auth.js',
   () => ({ auth: {} }),
 );
-mock.module(
+await mock.module(
   '../../../../../../../../apps/Backend/src/features/auth/services/trading-user.js',
-  () => ({ ensureTradingUser: async () => null }),
+  () => ({ ensureTradingUser: () => Promise.resolve(null) }),
 );
 
 process.env.JWT_SECRET ??= 'test-secret';

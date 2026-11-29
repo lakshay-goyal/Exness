@@ -18,7 +18,7 @@ export function AuthBottomSheet({ visible, onClose, onGoogleSelected }: AuthBott
             onClose();
           }}
         />
-        <View className="rounded-t-[34px] border border-[#2A2A2A] bg-[#111111] px-6 pb-8 pt-3">
+        <View className="rounded-t-[34px] border border-[#2A2A2A] bg-[#111111] px-6 pt-3 pb-8">
           <View className="mb-7 h-1.5 w-12 self-center rounded-full bg-[#4A4A4A]" />
 
           <Text className="text-center text-[28px] font-black tracking-normal text-white">

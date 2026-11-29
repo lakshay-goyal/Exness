@@ -50,7 +50,12 @@ export function prism({ x, y, z = 0, w, d, h }: PrismSpec): PrismFaces {
 }
 
 /** Axis-aligned ellipse that a horizontal circle of radius r projects to. */
-export function isoEllipse(x: number, y: number, z: number, r: number): {
+export function isoEllipse(
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+): {
   cx: number;
   cy: number;
   rx: number;
@@ -67,7 +72,11 @@ export function cylinder(
   z: number,
   r: number,
   h: number,
-): { side: string; top: { cx: number; cy: number; rx: number; ry: number }; bottom: { cx: number; cy: number; rx: number; ry: number } } {
+): {
+  side: string;
+  top: { cx: number; cy: number; rx: number; ry: number };
+  bottom: { cx: number; cy: number; rx: number; ry: number };
+} {
   const bottom = isoEllipse(x, y, z, r);
   const top = isoEllipse(x, y, z + h, r);
   const { rx, ry } = bottom;

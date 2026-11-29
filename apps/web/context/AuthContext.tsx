@@ -1,17 +1,17 @@
 'use client';
 
-import type { AuthState } from '@repo/types/web/context/AuthContext';
-
-import { restoreSession, revalidateSession, signOut } from '@/lib/store/auth-session';
-import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import {
   selectIsAuthenticated,
   selectSessionPending,
   selectSessionToken,
   selectSessionUser,
 } from '@repo/state';
+import type { AuthState } from '@repo/types/web/context/AuthContext';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useRef } from 'react';
+
+import { restoreSession, revalidateSession, signOut } from '@/lib/store/auth-session';
+import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 
 const REVALIDATE_MS = 5 * 60 * 1000;
 

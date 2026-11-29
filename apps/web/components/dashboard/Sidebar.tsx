@@ -1,9 +1,7 @@
 'use client';
 
-import type { NavItem, SidebarProps } from '@repo/types/web/components/dashboard/Sidebar';
-
-import { Logo } from '@/components/shared/primitives';
 import { isSameMarket } from '@repo/state';
+import type { NavItem, SidebarProps } from '@repo/types/web/components/dashboard/Sidebar';
 import {
   ArrowLeftRight,
   BookOpen,
@@ -20,6 +18,9 @@ import {
 import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { Logo } from '@/components/shared/primitives';
+
 import {
   cx,
   formatMarketPrice,

@@ -77,7 +77,7 @@ export function AnimatedSplash({ visible, onFinish }: AnimatedSplashProps) {
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     backgroundColor: '#000000',
     justifyContent: 'center',

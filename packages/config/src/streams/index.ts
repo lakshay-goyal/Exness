@@ -1,9 +1,5 @@
-import type {
-  RawStreamResponse,
-  ReadGroupOptions,
-  StreamEntry,
-} from '@repo/types/config/streams/index';
-import { type RedisClientType, createClient } from 'redis';
+import type { ReadGroupOptions, StreamEntry } from '@repo/types/config/streams/index';
+import { createClient, type RedisClientType } from 'redis';
 
 // Every entry carries its JSON payload in a single `message` field.
 const PAYLOAD_FIELD = 'message';
@@ -75,12 +71,12 @@ class RedisStreams {
     const { stream, group, consumer, blockMs, count, pending = false } = options;
     await this.ensureConsumerGroup(stream, group);
 
-    const response = (await this.client.xReadGroup(
+    const response = await this.client.xReadGroup(
       group,
       consumer,
       [{ key: stream, id: pending ? '0' : '>' }],
       pending ? { COUNT: count } : { BLOCK: blockMs, COUNT: count },
-    )) as RawStreamResponse[] | null;
+    );
 
     const messages = response?.[0]?.messages ?? [];
     return messages.map(({ id, message }) => ({ id, data: parsePayload(message) as T | null }));

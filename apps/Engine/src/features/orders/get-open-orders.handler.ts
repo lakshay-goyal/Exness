@@ -1,5 +1,6 @@
-import type { EngineResponse, GetUserOrdersCommand } from '@repo/types';
 import { orderCalculator, priceNormalizer } from '@repo/trading-core';
+import type { EngineResponse, GetUserOrdersCommand } from '@repo/types';
+
 import { openOrders } from '../state/orders.js';
 import { prices } from '../state/prices.js';
 

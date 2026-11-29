@@ -4,7 +4,7 @@ export function TradingSetupIllustration() {
   return (
     <Svg width={150} height={134} viewBox="0 0 150 134" fill="none">
       <G transform="translate(22 20)">
-        <Rect x="6" y="16" width="112" height="82" rx="18" fill="#2B2B2B" />
+        <Rect transform="translate(6 16)" width="112" height="82" rx="18" fill="#2B2B2B" />
         <Path
           d="M22 55C36 37 48 60 62 42C75 26 91 39 105 31"
           stroke="#F3F3F3"

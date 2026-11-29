@@ -1,5 +1,6 @@
 import type { AuthUserRecord } from '@repo/types/db/convex/authUsers';
 import { v } from 'convex/values';
+
 import type { Doc } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
 import { assertServerSecret, serverSecret } from './lib/server';

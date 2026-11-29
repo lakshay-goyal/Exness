@@ -1,5 +1,6 @@
 import type { BackendClosedTrade, BackendOpenTrade } from '@repo/types';
 import type { FakeGateway, TestStore } from '@repo/types/testing/packages/state/test-helpers';
+
 import type { TradingGateway } from '../../../../state/src/gateway';
 import { sessionStarted } from '../../../../state/src/slices/session';
 import { createTradingStore, tradingRootReducer } from '../../../../state/src/store';

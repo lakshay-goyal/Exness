@@ -1,6 +1,7 @@
-import { useId, type ReactElement } from 'react';
+import { type ReactElement, useId } from 'react';
+
+import { Chip, type CSSVars, Cylinder, Floor, IsoSvg, PROFIT, VIOLET } from './IsoKit';
 import { cleanId, iso, isoEllipse, planeMatrix, type Vec2 } from './isometric';
-import { Chip, Cylinder, Floor, IsoSvg, PROFIT, VIOLET, type CSSVars } from './IsoKit';
 
 /* ------------------------------------------------------------------
  * Crash-safe state: a stack of state drives (the Convex store, written in
@@ -42,12 +43,34 @@ function Ring({ u }: { u: string }): ReactElement {
       <circle r={RING_R - 0.9} stroke="rgba(255,255,255,0.22)" strokeWidth={0.4} />
       {/* commit marks: one per open / close transaction */}
       {ticks.map((a) => (
-        <rect key={a} x={RING_R - 2.6} y={-0.5} width={5.2} height={1} fill="rgba(255,255,255,0.35)" transform={`rotate(${a})`} />
+        <rect
+          key={a}
+          x={RING_R - 2.6}
+          y={-0.5}
+          width={5.2}
+          height={1}
+          fill="rgba(255,255,255,0.35)"
+          transform={`rotate(${a})`}
+        />
       ))}
       {/* state streaming back into the engine on boot */}
       <g className="iso-spin" style={{ '--dur': '9s' } as CSSVars}>
-        <circle r={RING_R} stroke={VIOLET} strokeWidth={1.4} strokeDasharray={`34 ${Math.round(2 * Math.PI * RING_R)}`} strokeLinecap="round" opacity={0.85} />
-        <circle cx={RING_R} cy={0} r={2.6} fill="#fff" filter={`url(#${u}-bloom)`} transform="rotate(30)" />
+        <circle
+          r={RING_R}
+          stroke={VIOLET}
+          strokeWidth={1.4}
+          strokeDasharray={`34 ${Math.round(2 * Math.PI * RING_R)}`}
+          strokeLinecap="round"
+          opacity={0.85}
+        />
+        <circle
+          cx={RING_R}
+          cy={0}
+          r={2.6}
+          fill="#fff"
+          filter={`url(#${u}-bloom)`}
+          transform="rotate(30)"
+        />
       </g>
     </g>
   );
@@ -59,21 +82,54 @@ function Tier({ u, t }: { u: string; t: number }): ReactElement {
   const vents = [72, 80, 88, 96, 104, 112];
   const leds = [14, 22, 30];
   return (
-    <Cylinder u={u} x={0} y={0} z={z} r={R} h={TIER_H} topFill={top ? `url(#${u}-top-lit)` : undefined}>
+    <Cylinder
+      u={u}
+      x={0}
+      y={0}
+      z={z}
+      r={R}
+      h={TIER_H}
+      topFill={top ? `url(#${u}-top-lit)` : undefined}
+    >
       {/* machined groove across the front */}
       <path d={frontArc(z + TIER_H * 0.32, R)} stroke="rgba(0,0,0,0.55)" strokeWidth={0.9} />
-      <path d={frontArc(z + TIER_H * 0.32 - 0.8, R)} stroke="rgba(255,255,255,0.08)" strokeWidth={0.5} />
+      <path
+        d={frontArc(z + TIER_H * 0.32 - 0.8, R)}
+        stroke="rgba(255,255,255,0.08)"
+        strokeWidth={0.5}
+      />
       {/* vent slots on the lit side */}
       {vents.map((a) => {
         const p = wall(a, z + 3.5);
         const q = wall(a, z + TIER_H * 0.32 + 2);
-        return <line key={a} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke="rgba(0,0,0,0.5)" strokeWidth={1.1} strokeLinecap="round" />;
+        return (
+          <line
+            key={a}
+            x1={p[0]}
+            y1={p[1]}
+            x2={q[0]}
+            y2={q[1]}
+            stroke="rgba(0,0,0,0.5)"
+            strokeWidth={1.1}
+            strokeLinecap="round"
+          />
+        );
       })}
       {/* activity LEDs in a recessed strip */}
       {(() => {
         const a = wall(8, z + TIER_H * 0.66, R + 0.2);
         const b = wall(36, z + TIER_H * 0.66, R + 0.2);
-        return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#050506" strokeWidth={3.2} strokeLinecap="round" />;
+        return (
+          <line
+            x1={a[0]}
+            y1={a[1]}
+            x2={b[0]}
+            y2={b[1]}
+            stroke="#050506"
+            strokeWidth={3.2}
+            strokeLinecap="round"
+          />
+        );
       })()}
       {leds.map((a, i) => {
         const p = wall(a, z + TIER_H * 0.66, R + 0.4);
@@ -87,7 +143,13 @@ function Tier({ u, t }: { u: string; t: number }): ReactElement {
             fill={on ? PROFIT : '#e4e4e7'}
             filter={on ? `url(#${u}-bloom)` : undefined}
             className={on ? 'iso-pulse' : 'iso-blink'}
-            style={{ '--delay': `${t * 0.7 + i * 0.4}s`, '--dur': on ? '3s' : `${2.2 + i * 0.6}s`, '--lo': 0.5 } as CSSVars}
+            style={
+              {
+                '--delay': `${t * 0.7 + i * 0.4}s`,
+                '--dur': on ? '3s' : `${2.2 + i * 0.6}s`,
+                '--lo': 0.5,
+              } as CSSVars
+            }
           />
         );
       })}
@@ -128,15 +190,27 @@ export function IsoSnapshot({ className }: { className?: string }): ReactElement
 
       {TIERS.map((t) => (
         <g key={t}>
-          {t > 0 ? <Cylinder u={u} x={0} y={0} z={t * (TIER_H + GAP) - GAP} r={R - 4} h={GAP} /> : null}
+          {t > 0 ? (
+            <Cylinder u={u} x={0} y={0} z={t * (TIER_H + GAP) - GAP} r={R - 4} h={GAP} />
+          ) : null}
           <Tier u={u} t={t} />
         </g>
       ))}
 
       {/* etched "history" glyph on the top face: counter-clockwise arrow + clock hands */}
-      <g transform={planeMatrix('top', [0, 0, TOP_Z])} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        transform={planeMatrix('top', [0, 0, TOP_Z])}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <circle r={25} stroke="rgba(0,0,0,0.4)" strokeWidth={1.2} />
-        <circle r={25} stroke="rgba(255,255,255,0.1)" strokeWidth={0.5} transform="translate(-0.7 -0.7)" />
+        <circle
+          r={25}
+          stroke="rgba(255,255,255,0.1)"
+          strokeWidth={0.5}
+          transform="translate(-0.7 -0.7)"
+        />
         <g transform="rotate(-45)" stroke="rgba(255,255,255,0.5)">
           <path d="M-12.1 -7 A14 14 0 1 1 -14 0.4" strokeWidth={1.8} />
           <path d="M-16.6 -8.6 L-12.1 -7 L-10.8 -11.6" strokeWidth={1.6} />
@@ -148,10 +222,22 @@ export function IsoSnapshot({ className }: { className?: string }): ReactElement
         <Ring u={u} />
       </g>
 
-      <Chip u={u} at={[-112, -90]} accent={VIOLET} className="iso-float" style={{ '--delay': '1.6s', '--lift': '-3px', '--dur': '7s' }}>
+      <Chip
+        u={u}
+        at={[-112, -90]}
+        accent={VIOLET}
+        className="iso-float"
+        style={{ '--delay': '1.6s', '--lift': '-3px', '--dur': '7s' }}
+      >
         convex · tx
       </Chip>
-      <Chip u={u} at={[94, -104]} accent={PROFIT} className="iso-float" style={{ '--lift': '-3px', '--dur': '7s' }}>
+      <Chip
+        u={u}
+        at={[94, -104]}
+        accent={PROFIT}
+        className="iso-float"
+        style={{ '--lift': '-3px', '--dur': '7s' }}
+      >
         {'loadState < 500ms'}
       </Chip>
     </IsoSvg>

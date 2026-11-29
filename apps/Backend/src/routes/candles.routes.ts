@@ -4,6 +4,7 @@ import {
   RefreshAggregatesSchema,
 } from '@repo/validation/schemas/candles.schemas';
 import { Router } from 'express';
+
 import { candlesController } from '../features/candles/controllers/candles.controller.js';
 
 const candleRouter = Router();

@@ -1,5 +1,6 @@
-import type { Request } from 'express';
 import { HTTP_HEADERS } from '@repo/config';
+import type { Request } from 'express';
+
 import type { AuthenticatedRequest } from '../features/auth/types/auth-request.js';
 
 export default class RequestReader {
@@ -10,7 +11,9 @@ export default class RequestReader {
   }
 
   static getBodyField<T>(req: Request, field: string): T | undefined {
-    return req.body?.[field];
+    const body: unknown = req.body;
+    if (typeof body !== 'object' || body === null) return undefined;
+    return (body as Record<string, T | undefined>)[field];
   }
 
   static getQueryParam(req: Request, param: string): string | undefined {

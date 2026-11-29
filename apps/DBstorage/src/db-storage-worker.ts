@@ -1,5 +1,6 @@
 import { config, DB_STORAGE_CONFIG, REDIS_STREAMS } from '@repo/config';
 import { redisStreams, type StreamEntry } from '@repo/config/streams';
+
 import { dbStorageFunction } from './features/storage/db-storage.handler.js';
 
 const sleep = async (ms: number): Promise<void> => {
@@ -22,7 +23,7 @@ export class DBStorageWorker {
 
     // Drain anything this consumer received but never acknowledged.
     let pending = true;
-    while (this.running) {
+    while (this.isRunning()) {
       try {
         const entries = await this.streams.readGroup({
           stream: REDIS_STREAMS.DB_STORAGE,
@@ -38,12 +39,17 @@ export class DBStorageWorker {
         }
         await this.process(entries);
       } catch (error) {
-        if (!this.running) break;
+        if (!this.isRunning()) break;
         console.error('DBstorage read/process failed, retrying:', error);
         pending = true; // retry unacknowledged entries first
         await sleep(DB_STORAGE_CONFIG.ERROR_RETRY_DELAY_MS);
       }
     }
+  }
+
+  // Read through a method because stop() can change the flag across an await.
+  private isRunning(): boolean {
+    return this.running;
   }
 
   async stop(): Promise<void> {
@@ -59,7 +65,11 @@ export class DBStorageWorker {
         acknowledged.push(entry.id);
       }
     } finally {
-      await this.streams.ack(REDIS_STREAMS.DB_STORAGE, DB_STORAGE_CONFIG.CONSUMER_GROUP, acknowledged);
+      await this.streams.ack(
+        REDIS_STREAMS.DB_STORAGE,
+        DB_STORAGE_CONFIG.CONSUMER_GROUP,
+        acknowledged,
+      );
     }
   }
 }

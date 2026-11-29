@@ -1,10 +1,11 @@
 'use client';
 
+import { Bell, ChevronRight, LayoutDashboard, Menu, Wallet } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
-import { Bell, ChevronRight, LayoutDashboard, Menu, Wallet } from 'lucide-react';
+
 import { cx, formatCurrency } from './format';
-import { TIMEFRAMES, type Timeframe } from './types';
+import { type Timeframe, TIMEFRAMES } from './types';
 import { LiveDot, Segmented } from './ui';
 
 /** Sticky slim bar: breadcrumb, connection status, balance chip. */

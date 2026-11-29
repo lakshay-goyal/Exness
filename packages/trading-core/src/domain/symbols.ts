@@ -1,4 +1,4 @@
-import { supportedSymbols, type SupportedMarketAsset, type SupportedSymbol } from '@repo/types';
+import { type SupportedMarketAsset, type SupportedSymbol, supportedSymbols } from '@repo/types';
 
 const symbolToAsset: Record<SupportedSymbol, SupportedMarketAsset> = {
   btc: 'BTC_USDC_PERP',
@@ -14,7 +14,8 @@ const normalizeSymbol = (symbol: string): string => {
   return symbol.toLowerCase();
 };
 
-const isSupportedSymbol = (symbol: string): symbol is SupportedSymbol => supportedSymbols.includes(symbol as SupportedSymbol);
+const isSupportedSymbol = (symbol: string): symbol is SupportedSymbol =>
+  supportedSymbols.includes(symbol as SupportedSymbol);
 
 const toSupportedSymbol = (symbol: string): SupportedSymbol | null => {
   const normalized = normalizeSymbol(symbol);
@@ -35,7 +36,8 @@ const getMarketCode = (symbol: string): string => {
   return symbolUpper.replace(/[^A-Z0-9]/g, '');
 };
 
-const getCanonicalLiveAssetSymbol = (symbol: string): string => `${getMarketCode(symbol)}_USDC_PERP`;
+const getCanonicalLiveAssetSymbol = (symbol: string): string =>
+  `${getMarketCode(symbol)}_USDC_PERP`;
 
 const getMarketName = (symbol: string): string => {
   const marketCode = getMarketCode(symbol);

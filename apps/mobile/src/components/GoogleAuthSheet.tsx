@@ -59,7 +59,7 @@ export function GoogleAuthSheet({ mode, visible, onClose, onAuthenticated }: Goo
           disabled={isLoading}
           onPress={onClose}
         />
-        <View className="rounded-t-[34px] border border-[#2A2A2A] bg-[#111111] px-6 pb-8 pt-3">
+        <View className="rounded-t-[34px] border border-[#2A2A2A] bg-[#111111] px-6 pt-3 pb-8">
           <View className="mb-7 h-1.5 w-12 self-center rounded-full bg-[#4A4A4A]" />
 
           <View className="h-[72px] w-[72px] items-center justify-center self-center rounded-full bg-white">
@@ -70,13 +70,13 @@ export function GoogleAuthSheet({ mode, visible, onClose, onAuthenticated }: Goo
             {title}
           </Text>
           <Text className="mx-auto mt-2 max-w-[310px] text-center text-[15px] leading-6 text-[#9A9A9A]">
-            Continue in Google's secure sign-in sheet. After login, we will take you straight to
-            your home screen.
+            Continue in Google&apos;s secure sign-in sheet. After login, we will take you straight
+            to your home screen.
           </Text>
 
           {error ? (
             <View className="mt-5 rounded-2xl border border-[#4A2222] bg-[#2A1515] px-4 py-3">
-              <Text className="text-center text-[14px] font-bold leading-5 text-[#FF8A8A]">
+              <Text className="text-center text-[14px] leading-5 font-bold text-[#FF8A8A]">
                 {error}
               </Text>
             </View>
@@ -89,7 +89,9 @@ export function GoogleAuthSheet({ mode, visible, onClose, onAuthenticated }: Goo
                 isLoading ? 'bg-[#6C629F]' : 'bg-[#A594F7]'
               }`}
               disabled={isLoading}
-              onPress={handleContinue}
+              onPress={() => {
+                void handleContinue();
+              }}
             >
               <Text className="text-[16px] font-extrabold tracking-normal text-[#151515]">
                 {isLoading ? 'Opening Google...' : 'Continue with Google'}

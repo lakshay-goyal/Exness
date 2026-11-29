@@ -3,7 +3,9 @@ import { createAuthClient } from 'better-auth/react';
 
 import { authStorage } from './auth-storage';
 
-export const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+const backendUrl: unknown = process.env.EXPO_PUBLIC_BACKEND_URL;
+export const BACKEND_URL =
+  typeof backendUrl === 'string' && backendUrl ? backendUrl : 'http://localhost:8000';
 
 export const authClient = createAuthClient({
   baseURL: BACKEND_URL,

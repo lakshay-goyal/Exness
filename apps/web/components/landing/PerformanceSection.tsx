@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react';
 import { ArrowUpRight, Gauge, Layers, ShieldAlert, Wallet, Zap } from 'lucide-react';
+import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { monotonePath } from '@/components/dashboard/smooth';
 import { Container, Eyebrow, PillButton } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
-import { monotonePath } from '@/components/dashboard/smooth';
 
 /* ------------------------------------------------------------------
  * Data — orders filled per second over a trading session (dummy).

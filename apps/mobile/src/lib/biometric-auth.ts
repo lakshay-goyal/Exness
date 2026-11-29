@@ -2,6 +2,7 @@ import type {
   BiometricAvailability,
   LocalAuthenticationModule,
 } from '@repo/types/mobile/lib/biometric-auth';
+
 import { logAuthEvent } from './auth-logger';
 import { setStoredAuthItem } from './auth-storage';
 

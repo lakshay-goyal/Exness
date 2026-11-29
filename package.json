@@ -5,28 +5,32 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=web --filter=backend --filter=engine --filter=dbstorage",
-    "lint": "turbo run lint",
-    "check-types": "turbo run check-types",
-    "format": "prettier --write \"**/*.{ts,tsx,md,css}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,md,css}\"",
+    "lint": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' --max-warnings 0 && turbo run lint --concurrency=2",
+    "check-types": "tsc --noEmit -p tsconfig.scripts.json && turbo run check-types --concurrency=2",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "docker:sync": "bun scripts/docker-sync.ts",
     "test:api": "bun run --filter @repo/test-cases test:api",
     "convex:dev": "bun --filter @repo/db convex:dev",
     "setup:local": "bun scripts/setup-local.ts",
-    "test": "bun run --filter @repo/test-cases test"
+    "test": "bun run --filter @repo/test-cases test",
+    "lint:fix": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' --fix --max-warnings 0 && turbo run lint --concurrency=2 -- --fix",
+    "check": "bun run format:check && bun run lint && bun run check-types && bun run test"
   },
   "devDependencies": {
-    "eslint": "^9.33.0",
+    "eslint": "9.39.4",
     "knip": "^6.16.1",
-    "prettier": "^3.6.0",
-    "prettier-plugin-tailwindcss": "^0.6.11",
+    "prettier": "3.8.3",
+    "prettier-plugin-tailwindcss": "0.6.14",
     "turbo": "^2.5.8",
-    "typescript-eslint": "^8.39.0"
+    "typescript-eslint": "8.59.4",
+    "@repo/eslint-config": "workspace:*",
+    "typescript": "^5.9.2"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18.18"
   },
-  "packageManager": "bun@1.2.18",
+  "packageManager": "bun@1.3.14",
   "workspaces": [
     "apps/*",
     "packages/*"

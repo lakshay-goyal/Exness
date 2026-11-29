@@ -1,5 +1,6 @@
 import type { DbStorageEvent } from '@repo/types';
 import type { PersistenceResult } from '@repo/types/db/persistence';
+
 import { api } from '../convex/_generated/api';
 import type { Database } from './client';
 
@@ -8,13 +9,17 @@ const SIDES = ['buy', 'sell'] as const;
 
 const isSymbol = (value: string): value is (typeof SYMBOLS)[number] =>
   (SYMBOLS as readonly string[]).includes(value);
-const isSide = (value: string): value is (typeof SIDES)[number] => (SIDES as readonly string[]).includes(value);
+const isSide = (value: string): value is (typeof SIDES)[number] =>
+  (SIDES as readonly string[]).includes(value);
 
 // Writes one engine persistence event to Convex. Shared by the DBstorage
 // stream consumer and by the engine's direct-write fallback (used when the
 // Upstash stream is unreachable), so both paths persist identically. Every
 // write is idempotent, which makes stream redelivery safe.
-export const applyPersistenceEvent = async (db: Database, event: DbStorageEvent): Promise<PersistenceResult> => {
+export const applyPersistenceEvent = async (
+  db: Database,
+  event: DbStorageEvent,
+): Promise<PersistenceResult> => {
   if (event.function === 'createUser') {
     const { userId, userEmail } = event.message;
     await db.mutation(api.users.upsertFromEngine, { userId, email: userEmail });

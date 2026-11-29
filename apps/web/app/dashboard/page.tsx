@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback } from 'react';
+import { closeOrder, createOrder } from '@repo/state';
+import { useMarketFeed, useTradeSync } from '@repo/state/react';
 import { useRouter } from 'next/navigation';
-import { ProtectedRoute } from '@/components/ProtectedRoute';
-import { useAuth } from '@/context/AuthContext';
-import { displayNameFromEmail } from '@/components/dashboard/format';
+import { useCallback } from 'react';
+
 import {
   DashboardKpiCards,
   DashboardMarketCards,
@@ -16,9 +16,10 @@ import {
   DashboardTopbar,
   DashboardTradeDetails,
 } from '@/components/dashboard/connected';
+import { displayNameFromEmail } from '@/components/dashboard/format';
 import { OrdersTable } from '@/components/dashboard/OrdersTable';
-import { closeOrder, createOrder } from '@repo/state';
-import { useMarketFeed, useTradeSync } from '@repo/state/react';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { useAuth } from '@/context/AuthContext';
 import { useAppDispatch } from '@/lib/store/hooks';
 
 /**
@@ -89,11 +90,19 @@ const Dashboard = () => {
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
               <DashboardPriceChart />
-              <DashboardOrderTicket onSubmit={handleOrder} />
+              <DashboardOrderTicket
+                onSubmit={(side) => {
+                  void handleOrder(side);
+                }}
+              />
             </div>
 
             <DashboardMarketCards />
-            <OrdersTable onCloseOrder={handleCloseOrder} />
+            <OrdersTable
+              onCloseOrder={(id) => {
+                void handleCloseOrder(id);
+              }}
+            />
 
             <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-1 pt-2 pb-2 text-[11px]">
               <span>CryptoCFD · Prices streamed from Binance book ticker</span>
@@ -103,7 +112,11 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <DashboardTradeDetails onCloseTrade={handleCloseOrder} />
+      <DashboardTradeDetails
+        onCloseTrade={(id) => {
+          void handleCloseOrder(id);
+        }}
+      />
     </ProtectedRoute>
   );
 };

@@ -1,4 +1,4 @@
-import type { RefreshAggregatesInput, GetCandlesQueryInput } from '@repo/types/validation';
+import type { GetCandlesQueryInput, RefreshAggregatesInput } from '@repo/types/validation';
 import {
   BooleanFlagSchema,
   CandleIntervalSchema,

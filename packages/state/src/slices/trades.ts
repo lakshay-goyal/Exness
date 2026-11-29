@@ -1,5 +1,6 @@
 import { createAction, createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
 import type { CreateOrderArgs, ListState, TradesState } from '@repo/types/state/slices/trades';
+
 import { describeError, isCanceledError } from '../errors';
 import { toCloseOrder, toOpenOrder } from '../mappers';
 import type { CloseOrder, OpenOrder } from '../model';

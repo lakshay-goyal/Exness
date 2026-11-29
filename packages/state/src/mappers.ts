@@ -1,5 +1,6 @@
 import { priceNormalizer } from '@repo/trading-core';
 import type { BackendClosedTrade, BackendOpenTrade } from '@repo/types';
+
 import { getOrderPnl, toTradeSide } from './domain';
 import type { CloseOrder, OpenOrder } from './model';
 

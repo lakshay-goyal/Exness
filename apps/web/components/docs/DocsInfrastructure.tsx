@@ -1,5 +1,6 @@
-import type { ReactElement } from 'react';
 import { Boxes, DatabaseZap, RotateCcw } from 'lucide-react';
+import type { ReactElement } from 'react';
+
 import { DocSection } from '@/components/docs/DocSection';
 
 const DEEP_DIVES = [

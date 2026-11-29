@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+
 import { toCloseOrder, toOpenOrder } from '../../../../state/src/mappers';
 import { closedTrade, openTrade } from './test-helpers.ts';
 

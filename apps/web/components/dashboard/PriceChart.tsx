@@ -1,14 +1,12 @@
 'use client';
 
+import { isCanceledError, isSameMarket } from '@repo/state';
 import type {
   ChartMode,
   HoverState,
   PriceChartProps,
   SeriesHandle,
 } from '@repo/types/web/components/dashboard/PriceChart';
-
-import { requestCandles } from '@/lib/store/api';
-import { isCanceledError, isSameMarket } from '@repo/state';
 import type {
   CandlestickData,
   IPriceLine,
@@ -19,7 +17,11 @@ import type {
 import { ColorType, createChart, CrosshairMode, LineStyle, LineType } from 'lightweight-charts';
 import { Activity, ChartCandlestick, ChartSpline } from 'lucide-react';
 import type { ReactElement } from 'react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { requestCandles } from '@/lib/store/api';
+
 import {
   cx,
   formatMarketPrice,
@@ -158,7 +160,7 @@ export function PriceChart({
       const series = handle.api;
 
       const updatePriceLine = (
-        lineRef: React.MutableRefObject<IPriceLine | null>,
+        lineRef: React.RefObject<IPriceLine | null>,
         linePrice: number | undefined,
         title: string,
         color: string,
@@ -187,7 +189,7 @@ export function PriceChart({
       updatePriceLine(bidPriceLineRef, bid, 'Bid', 'rgba(52, 211, 153, 0.7)', LineStyle.Dotted);
       updatePriceLine(askPriceLineRef, ask, 'Ask', 'rgba(244, 63, 94, 0.7)', LineStyle.Dotted);
 
-      const interval = intervalSeconds[timeframe] ?? 60;
+      const interval = intervalSeconds[timeframe];
       const liveTime = (Math.floor((updatedAt ?? Date.now()) / 1000 / interval) *
         interval) as UTCTimestamp;
       const previous = lastCandleRef.current;

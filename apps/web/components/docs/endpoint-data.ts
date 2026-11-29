@@ -1,5 +1,3 @@
-import { ENDPOINT_GROUPS, groupSlug } from '@/components/docs/DocSection';
-import { openapiSpec } from '@/lib/openapi-spec';
 import type {
   Endpoint,
   EndpointGroup,
@@ -7,6 +5,9 @@ import type {
   ResponseInfo,
   Schema,
 } from '@repo/types/web/components/docs/endpoint-data';
+
+import { ENDPOINT_GROUPS, groupSlug } from '@/components/docs/DocSection';
+import { openapiSpec } from '@/lib/openapi-spec';
 
 const GROUP_ORDER: readonly string[] = ENDPOINT_GROUPS;
 
@@ -131,7 +132,9 @@ export function getEndpointGroups(): EndpointGroup[] {
       const responses: ResponseInfo[] = Object.entries(op.responses).map(([code, r]) => {
         const content = r.content?.['application/json'];
         const example =
-          content?.example ?? r.example ?? (content?.schema ? exampleOf(content.schema) : undefined);
+          content?.example ??
+          r.example ??
+          (content?.schema ? exampleOf(content.schema) : undefined);
         return { code, description: r.description, example };
       });
 

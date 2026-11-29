@@ -1,12 +1,12 @@
 'use client';
 
 import type { Market, Tier } from '@repo/types/web/components/landing/PricingSection';
-
-import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
-import { cn } from '@/lib/utils';
 import { ArrowUpRight, Check, FlaskConical, Gem, Sparkles } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
+
+import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
+import { cn } from '@/lib/utils';
 
 const TIERS: Tier[] = [
   {

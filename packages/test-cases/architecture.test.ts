@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+
+import { describe, expect, test } from 'bun:test';
 import ts from 'typescript';
 
 const root = resolve(import.meta.dir, '../..');

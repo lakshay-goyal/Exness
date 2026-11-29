@@ -1,5 +1,6 @@
 import { asyncHandler } from '@repo/validation/error-handler';
 import type { Request, Response } from 'express';
+
 import RequestReader from '../../../utils/request-reader.js';
 import ResponseWriter from '../../../utils/response-writer.js';
 import { authService } from '../services/auth.service.js';
@@ -17,7 +18,7 @@ class AuthController {
 
   refreshMobileToken = asyncHandler(async (req: Request, res: Response) => {
     // Validation middleware ensures req.body.refreshToken exists and is valid
-    const { refreshToken } = req.body;
+    const { refreshToken } = req.body as { refreshToken: string };
     const result = await authService.refreshMobileToken(req, refreshToken);
 
     if (!result.ok) {
@@ -29,7 +30,7 @@ class AuthController {
 
   setMobilePin = asyncHandler(async (req: Request, res: Response) => {
     // Validation middleware ensures req.body.pin exists and is valid
-    const { pin } = req.body;
+    const { pin } = req.body as { pin: string };
     const result = await authService.setMobilePin(req, pin);
 
     if (!result.ok) {
@@ -44,7 +45,7 @@ class AuthController {
 
   login = asyncHandler(async (req: Request, res: Response) => {
     // Validation middleware ensures req.body.email exists and is valid
-    const { email } = req.body;
+    const { email } = req.body as { email: string };
     const result = await authService.login(email);
 
     if (!result.ok) {
@@ -67,7 +68,8 @@ class AuthController {
 
     if (result.ok) {
       if ('redirect' in result && result.redirect) {
-        return ResponseWriter.redirect(res, result.redirect);
+        ResponseWriter.redirect(res, result.redirect);
+        return;
       }
       if ('text' in result && result.text) {
         return ResponseWriter.text(res, 200, result.text);
@@ -94,7 +96,7 @@ class AuthController {
     const result = await authService.verifyUser(req, token);
 
     if (!result.ok) {
-      if ('exists' in result && result.exists === false) {
+      if ('exists' in result && !result.exists) {
         return ResponseWriter.notFound(res, result.error);
       }
       if (result.error === 'Invalid token payload.' || result.error === 'Invalid token type.') {

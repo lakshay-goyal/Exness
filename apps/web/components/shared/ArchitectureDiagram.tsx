@@ -1,5 +1,6 @@
-import type { ReactElement } from 'react';
 import { ArrowRight } from 'lucide-react';
+import type { ReactElement } from 'react';
+
 import { cn } from '@/lib/utils';
 
 /* ------------------------------------------------------------------
@@ -358,7 +359,14 @@ function TopologySvg(): ReactElement {
           markerHeight="7"
           orient="auto-start-reverse"
         >
-          <path d="M1,1.5 L9,5 L1,8.5" fill="none" stroke="rgb(255 255 255 / 0.7)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M1,1.5 L9,5 L1,8.5"
+            fill="none"
+            stroke="rgb(255 255 255 / 0.7)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </marker>
       </defs>
 
@@ -499,7 +507,15 @@ function TopologySvg(): ReactElement {
       <Box x={925} y={462} w={130} h={48} title="Batch Uploader" size={12.5} />
       <Cylinder x={1005} y={550} w={130} h={48} title="TimescaleDB" />
       <g>
-        <rect x="960.5" y="658.5" width="190" height="52" rx="14" fill="#0c0c10" stroke="rgb(255 255 255 / 0.16)" />
+        <rect
+          x="960.5"
+          y="658.5"
+          width="190"
+          height="52"
+          rx="14"
+          fill="#0c0c10"
+          stroke="rgb(255 255 255 / 0.16)"
+        />
         {[0, 1, 2, 3].map((i) => (
           <rect
             key={i}
@@ -517,8 +533,23 @@ function TopologySvg(): ReactElement {
           const up = i % 2 === 0;
           return (
             <g key={`c${i}`}>
-              <line x1={992 + i * 42} x2={992 + i * 42} y1={684 - hi} y2={684 + hi} stroke={up ? '#34d399' : '#fb7185'} strokeOpacity="0.7" />
-              <rect x={989 + i * 42} y={684 - hi / 2} width="6" height={hi} rx="1" fill={up ? '#34d399' : '#fb7185'} fillOpacity="0.75" />
+              <line
+                x1={992 + i * 42}
+                x2={992 + i * 42}
+                y1={684 - hi}
+                y2={684 + hi}
+                stroke={up ? '#34d399' : '#fb7185'}
+                strokeOpacity="0.7"
+              />
+              <rect
+                x={989 + i * 42}
+                y={684 - hi / 2}
+                width="6"
+                height={hi}
+                rx="1"
+                fill={up ? '#34d399' : '#fb7185'}
+                fillOpacity="0.75"
+              />
             </g>
           );
         })}
@@ -573,7 +604,14 @@ function TopologySvg(): ReactElement {
           fill={TONE.snapshot.fill}
           stroke={TONE.snapshot.stroke}
         />
-        <text x="700" y="694" textAnchor="middle" fill={TONE.snapshot.text} fontSize="12.5" fontWeight="500">
+        <text
+          x="700"
+          y="694"
+          textAnchor="middle"
+          fill={TONE.snapshot.text}
+          fontSize="12.5"
+          fontWeight="500"
+        >
           Snapshots
         </text>
       </g>
@@ -631,7 +669,10 @@ const LANES: Array<{ title: string; steps: string[] }> = [
     steps: ['Engine', 'Queue · users, close orders', 'DB storage', 'DB', 'Backend · /close data'],
   },
   { title: 'Recovery', steps: ['Engine + queues', 'Snapshots'] },
-  { title: 'Side effects', steps: ['Backend', 'Queue', 'Email · SMS workers / Create transactions'] },
+  {
+    title: 'Side effects',
+    steps: ['Backend', 'Queue', 'Email · SMS workers / Create transactions'],
+  },
 ];
 
 function Lanes(): ReactElement {

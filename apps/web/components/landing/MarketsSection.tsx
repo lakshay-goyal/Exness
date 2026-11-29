@@ -1,13 +1,13 @@
 'use client';
 
 import type { Filter, PairSeed, Pt, Row } from '@repo/types/web/components/landing/MarketsSection';
-
-import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
-import { cn } from '@/lib/utils';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
+import { cn } from '@/lib/utils';
 
 const PAIRS: ReadonlyArray<PairSeed> = [
   {

@@ -34,29 +34,26 @@ function getSecureStore() {
   return secureStore;
 }
 
-function getWebStorageItem(key: string) {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return null;
-  }
+function getWebStorage() {
+  // Native runtimes do not always provide browser storage.
+  return (globalThis as { window?: { localStorage?: Storage } }).window?.localStorage;
+}
 
-  return window.localStorage.getItem(key);
+function getWebStorageItem(key: string) {
+  return getWebStorage()?.getItem(key) ?? null;
 }
 
 function setWebStorageItem(key: string, value: string) {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return false;
-  }
-
-  window.localStorage.setItem(key, value);
+  const storage = getWebStorage();
+  if (!storage) return false;
+  storage.setItem(key, value);
   return true;
 }
 
 function deleteWebStorageItem(key: string) {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return false;
-  }
-
-  window.localStorage.removeItem(key);
+  const storage = getWebStorage();
+  if (!storage) return false;
+  storage.removeItem(key);
   return true;
 }
 

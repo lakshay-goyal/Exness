@@ -19,7 +19,7 @@
       "persistent": true
     }
   },
-  "globalDependencies": [".env"],
+  "globalDependencies": [".env", "eslint.config.mjs", "packages/eslint-config/**"],
   "globalEnv": [
     "NODE_ENV",
     "REDIS_URL",

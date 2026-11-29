@@ -1,8 +1,9 @@
 'use client';
 
-import { useId, useState } from 'react';
-import type { ReactElement } from 'react';
 import { ChevronDown, MessageCircle } from 'lucide-react';
+import type { ReactElement } from 'react';
+import { useId, useState } from 'react';
+
 import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
 
