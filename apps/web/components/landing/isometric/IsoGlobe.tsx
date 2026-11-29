@@ -1,6 +1,7 @@
-import { useId, type ReactElement } from 'react';
-import { cleanId, COS30, iso, type Vec2, type Vec3 } from './isometric';
-import { Chip, Cylinder, Floor, IsoSvg, LOSS, PROFIT, type CSSVars } from './IsoKit';
+import type { Dot, Layout, LonLat } from '@repo/types/web/components/landing/isometric/IsoGlobe';
+import { type ReactElement, useId } from 'react';
+import { type CSSVars, Chip, Cylinder, Floor, IsoSvg, LOSS, PROFIT } from './IsoKit';
+import { type Vec2, type Vec3, cleanId, COS30, iso } from './isometric';
 
 /* ------------------------------------------------------------------
  * A desk globe on a stand, drawn as a physical sphere:
@@ -71,10 +72,6 @@ function visibleRuns(samples: { p: Vec2; vis: boolean }[], closed: boolean): str
   return out.join(' ');
 }
 
-/* ---------------------------- land mask ----------------------------- */
-
-type LonLat = readonly [lon: number, lat: number];
-
 // Coarse continent outlines (lon, lat). Plenty for a 4.5° dot matrix.
 const LAND: readonly (readonly LonLat[])[] = [
   // North America
@@ -112,13 +109,6 @@ function inPoly(lon: number, lat: number, poly: readonly LonLat[]): boolean {
     if (a[1] > lat !== b[1] > lat && lon < ((b[0] - a[0]) * (lat - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
   }
   return inside;
-}
-
-interface Dot {
-  x: number;
-  y: number;
-  r: number;
-  o: number;
 }
 
 /** Camera-facing land dots, computed once at module load. */
@@ -227,10 +217,6 @@ const RING_FRONT = (() => {
   }
   return visibleRuns(s, false);
 })();
-
-/* ------------------------------ scene ------------------------------ */
-
-type Layout = 'tall' | 'wide';
 
 const CHIPS: Record<Layout, { btc: Vec2; eth: Vec2; sol: Vec2 }> = {
   tall: { btc: [-84, -262], eth: [84, -230], sol: [-92, -52] },

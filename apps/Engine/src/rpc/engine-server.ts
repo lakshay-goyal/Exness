@@ -1,10 +1,11 @@
 import { ENGINE_CONFIG } from '@repo/config';
 import { streamFunctions } from '@repo/types';
+import type { EngineHealth } from '@repo/types/engine/rpc/engine-server';
+import { parseEngineCommand } from '@repo/validation/engine-command';
 import { tradeFunction } from '../features/dispatcher/trade-dispatcher.js';
 import { openOrders } from '../features/state/orders.js';
 import { prices } from '../features/state/prices.js';
 import { users } from '../features/state/users.js';
-import { parseEngineCommand } from './engine-command.schema.js';
 
 // Backend -> engine request/reply. In Cloudflare the only caller is the
 // EngineContainer Durable Object (the container has no public address); in
@@ -16,10 +17,6 @@ const hasKnownFunction = (body: unknown): boolean =>
   streamFunctions.includes(
     (body as { function?: unknown }).function as (typeof streamFunctions)[number],
   );
-
-export interface EngineHealth {
-  marketDataConnected: () => boolean;
-}
 
 export const startEngineServer = (
   port: number,
@@ -69,3 +66,5 @@ export const startEngineServer = (
       return Response.json({ error: 'Not found' }, { status: 404 });
     },
   });
+
+export type { EngineHealth } from '@repo/types/engine/rpc/engine-server';

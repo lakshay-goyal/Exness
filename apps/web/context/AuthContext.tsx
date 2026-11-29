@@ -1,16 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useRef, type ReactElement, type ReactNode } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
-import type { SessionUser } from '@repo/state';
+import type { AuthState } from '@repo/types/web/context/AuthContext';
+
+import { restoreSession, revalidateSession, signOut } from '@/lib/store/auth-session';
+import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import {
   selectIsAuthenticated,
   selectSessionPending,
   selectSessionToken,
   selectSessionUser,
 } from '@repo/state';
-import { restoreSession, revalidateSession, signOut } from '@/lib/store/auth-session';
-import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
+import { usePathname, useRouter } from 'next/navigation';
+import { type ReactElement, type ReactNode, useCallback, useEffect, useRef } from 'react';
 
 const REVALIDATE_MS = 5 * 60 * 1000;
 
@@ -57,15 +58,6 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
   return <>{children}</>;
 }
 
-export interface AuthState {
-  isAuthenticated: boolean;
-  /** True until the stored session has been restored or rejected. */
-  loading: boolean;
-  token: string | null;
-  user: SessionUser | null;
-  logout: () => void;
-}
-
 export function useAuth(): AuthState {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -79,3 +71,5 @@ export function useAuth(): AuthState {
   }, [dispatch, router]);
   return { isAuthenticated, loading, token, user, logout };
 }
+
+export type { AuthState } from '@repo/types/web/context/AuthContext';

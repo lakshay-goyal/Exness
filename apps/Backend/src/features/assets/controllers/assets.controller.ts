@@ -1,7 +1,7 @@
+import { asyncHandler } from '@repo/validation/error-handler';
 import type { Request, Response } from 'express';
 import ResponseWriter from '../../../utils/response-writer.js';
 import { assetsService } from '../services/assets.service.js';
-import { asyncHandler } from '../../../validation/error-handler.js';
 
 class AssetsController {
   getSupportedAssets = asyncHandler(async (_req: Request, res: Response) => {

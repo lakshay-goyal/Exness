@@ -1,8 +1,10 @@
 'use client';
 
+import type { Trade } from '@repo/types/web/components/dashboard/TradeDetails';
+
+import { X } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
 import {
   cx,
   formatCloseReason,
@@ -13,10 +15,7 @@ import {
   getMarketCode,
 } from './format';
 import { SidePill } from './OrdersTable';
-import type { CloseOrder, OpenOrder } from './types';
 import { CoinGlyph, LiveDot } from './ui';
-
-type Trade = OpenOrder | CloseOrder;
 
 const pnlNode = (pnl: number) => (
   <span className={pnl >= 0 ? 'text-profit' : 'text-loss'}>

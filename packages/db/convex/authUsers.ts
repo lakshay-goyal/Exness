@@ -1,18 +1,8 @@
+import type { AuthUserRecord } from '@repo/types/db/convex/authUsers';
 import { v } from 'convex/values';
-import { mutation, query } from './_generated/server';
 import type { Doc } from './_generated/dataModel';
+import { mutation, query } from './_generated/server';
 import { assertServerSecret, serverSecret } from './lib/server';
-
-// Direct reads of better-auth's user table for the backend's mobile flows
-// (everything else goes through the generic adapter in betterAuth.ts).
-
-export interface AuthUserRecord {
-  id: string;
-  name: string;
-  email: string;
-  image: string | null;
-  mobilePinHash: string | null;
-}
 
 const toRecord = (user: Doc<'authUser'>): AuthUserRecord => ({
   id: user.id,
@@ -62,3 +52,5 @@ export const setMobilePin = mutation({
     return true;
   },
 });
+
+export type { AuthUserRecord } from '@repo/types/db/convex/authUsers';

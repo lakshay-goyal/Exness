@@ -1,20 +1,20 @@
+import { API_ROUTES, config, MESSAGES } from '@repo/config';
+import { toNodeHandler } from 'better-auth/node';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import { toNodeHandler } from 'better-auth/node';
-import { config, API_ROUTES, MESSAGES } from '@repo/config';
 
+import { globalErrorHandler, notFoundHandler } from '@repo/validation/error-handler';
 import { auth } from '../features/auth/services/better-auth.js';
 import { candlesService } from '../features/candles/services/candles.service.js';
-import { EngineClient, type EngineFetch } from '../infrastructure/engine/engine-client.js';
+import tradeRouter from '../features/trading/trade.routes.js';
+import { type EngineFetch, EngineClient } from '../infrastructure/engine/engine-client.js';
+import assetRouter from '../routes/assets.routes.js';
 import authRouter from '../routes/auth.routes.js';
 import balanceRouter from '../routes/balance.routes.js';
-import assetRouter from '../routes/assets.routes.js';
 import candleRouter from '../routes/candles.routes.js';
-import tradeRouter from '../features/trading/trade.routes.js';
 import ResponseWriter from '../utils/response-writer.js';
-import { globalErrorHandler, notFoundHandler } from '../validation/error-handler.js';
 
 export class BackendApplication {
   readonly app: Express;

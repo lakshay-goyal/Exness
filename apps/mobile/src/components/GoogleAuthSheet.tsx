@@ -1,18 +1,12 @@
+import type { GoogleAuthSheetProps } from '@repo/types/mobile/components/GoogleAuthSheet';
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
 import { PressableScaleMotion } from '@/components/PressMotion';
 import { getAuthErrorMessage, logAuthEvent } from '@/lib/auth-logger';
 import { signInWithGoogleInBrowser } from '@/lib/google-auth-flow';
-import { MobileSessionResponse, syncMobileSession } from '@/lib/mobile-auth-api';
+import { syncMobileSession } from '@/lib/mobile-auth-api';
 import { playSubtleTapHaptic } from '@/lib/trade-haptics';
-
-type GoogleAuthSheetProps = {
-  mode: 'login' | 'create';
-  visible: boolean;
-  onClose: () => void;
-  onAuthenticated: (user: MobileSessionResponse['user']) => void;
-};
 
 export function GoogleAuthSheet({ mode, visible, onClose, onAuthenticated }: GoogleAuthSheetProps) {
   const [isLoading, setIsLoading] = useState(false);

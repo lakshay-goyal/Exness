@@ -1,15 +1,10 @@
-import type { ReactElement, ReactNode } from 'react';
-import Link from 'next/link';
-import { ArrowUpRight, BookOpen, Mail, TriangleAlert } from 'lucide-react';
 import { LineTerrain } from '@/components/shared/LineTerrain';
 import { Container, Logo } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
-
-interface FooterLink {
-  label: string;
-  href: string;
-  badge?: string;
-}
+import type { FooterLink } from '@repo/types/web/components/landing/SiteFooter';
+import { ArrowUpRight, BookOpen, Mail, TriangleAlert } from 'lucide-react';
+import Link from 'next/link';
+import type { ReactElement, ReactNode } from 'react';
 
 const COLUMNS: Array<{ label: string; links: FooterLink[] }> = [
   {
@@ -124,7 +119,7 @@ export function SiteFooter(): ReactElement {
         />
         <div
           aria-hidden="true"
-          className="from-background via-background/90 pointer-events-none absolute inset-x-0 bottom-0 h-[64%] bg-gradient-to-t to-transparent md:h-[46%] md:via-background/85"
+          className="from-background via-background/90 md:via-background/85 pointer-events-none absolute inset-x-0 bottom-0 h-[64%] bg-gradient-to-t to-transparent md:h-[46%]"
         />
         <div
           aria-hidden="true"
@@ -195,8 +190,8 @@ export function SiteFooter(): ReactElement {
           <div className="lg:col-span-4">
             <Logo />
             <p className="text-muted-foreground mt-5 max-w-xs text-sm leading-relaxed text-pretty">
-              Crypto CFDs on an in-memory matching engine. Live Binance prices, leverage up to 1:100,
-              open around the clock.
+              Crypto CFDs on an in-memory matching engine. Live Binance prices, leverage up to
+              1:100, open around the clock.
             </p>
 
             <div className="neu-inset mt-6 inline-flex h-8 items-center gap-2.5 rounded-full pr-3.5 pl-3 text-xs text-zinc-300">
@@ -209,7 +204,10 @@ export function SiteFooter(): ReactElement {
             </div>
 
             <div className="mt-6 flex items-center gap-2.5">
-              <SocialButton href="https://github.com/lakshay-goyal/Exness" label="CryptoCFD on GitHub">
+              <SocialButton
+                href="https://github.com/lakshay-goyal/Exness"
+                label="CryptoCFD on GitHub"
+              >
                 <GithubIcon />
               </SocialButton>
               <SocialButton href="#" label="CryptoCFD on X">
@@ -222,10 +220,15 @@ export function SiteFooter(): ReactElement {
           </div>
 
           {/* link columns */}
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:col-span-8">
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:col-span-8"
+          >
             {COLUMNS.map((col) => (
               <div key={col.label}>
-                <p className="font-mono text-[10.5px] tracking-[0.18em] text-zinc-500 uppercase">{col.label}</p>
+                <p className="font-mono text-[10.5px] tracking-[0.18em] text-zinc-500 uppercase">
+                  {col.label}
+                </p>
                 <ul className="mt-5 space-y-3.5">
                   {col.links.map((l) => (
                     <li key={l.label}>
@@ -258,11 +261,11 @@ export function SiteFooter(): ReactElement {
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-400/80" aria-hidden="true" />
           <p className="text-muted-foreground text-xs leading-relaxed">
-            <span className="font-medium text-zinc-300">Risk warning.</span> CFDs are complex instruments and
-            come with a high risk of losing money rapidly due to leverage. 76% of retail investor accounts lose
-            money when trading CFDs. Consider whether you understand how CFDs work and whether you can afford to
-            take the high risk of losing your money. CryptoCFD is a demo project and does not offer financial
-            services.
+            <span className="font-medium text-zinc-300">Risk warning.</span> CFDs are complex
+            instruments and come with a high risk of losing money rapidly due to leverage. 76% of
+            retail investor accounts lose money when trading CFDs. Consider whether you understand
+            how CFDs work and whether you can afford to take the high risk of losing your money.
+            CryptoCFD is a demo project and does not offer financial services.
           </p>
         </div>
 

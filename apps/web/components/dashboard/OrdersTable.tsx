@@ -1,17 +1,9 @@
 'use client';
 
-import { memo, useCallback, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { AlertTriangle, History, Inbox, Layers, X } from 'lucide-react';
-import {
-  cx,
-  formatCloseReason,
-  formatMarketPrice,
-  formatNumber,
-  formatShortDateTime,
-  formatSignedCurrency,
-  getMarketCode,
-} from './format';
+import type { SelectHandler } from '@repo/types/web/components/dashboard/OrdersTable';
+
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
+import { ordersTabChanged, tradeSelected } from '@/lib/store/slices/uiSlice';
 import {
   selectClosedCount,
   selectClosedError,
@@ -25,10 +17,20 @@ import {
   selectOpenLoading,
   selectRealizedPnl,
 } from '@repo/state';
-import { ordersTabChanged, tradeSelected } from '@/lib/store/slices/uiSlice';
+import { AlertTriangle, History, Inbox, Layers, X } from 'lucide-react';
+import { type KeyboardEvent, type ReactElement, type ReactNode, memo, useCallback } from 'react';
+import {
+  cx,
+  formatCloseReason,
+  formatMarketPrice,
+  formatNumber,
+  formatShortDateTime,
+  formatSignedCurrency,
+  getMarketCode,
+} from './format';
+import { OrderRowsSkeleton } from './LoadingSkeletons';
 import type { CloseOrder, OpenOrder, TradeSelection } from './types';
 import { CoinGlyph, EmptyState, Panel, PanelHeader, Segmented } from './ui';
-import { OrderRowsSkeleton } from './LoadingSkeletons';
 
 export function SidePill({ type }: { type: string }): ReactElement {
   const buy = type === 'Buy';
@@ -79,8 +81,6 @@ function TableShell({ head, children }: { head: ReactNode; children: ReactNode }
 
 const rowClass =
   'group cursor-pointer transition-colors hover:bg-white/[0.025] focus-visible:bg-white/[0.04] focus-visible:outline-none';
-
-type SelectHandler = (selection: TradeSelection) => void;
 
 const keySelect = (event: KeyboardEvent, onSelect: SelectHandler, selection: TradeSelection) => {
   if (event.key === 'Enter' || event.key === ' ') {

@@ -1,15 +1,10 @@
 import type { EngineCommand, EngineResponse } from '@repo/types';
-import { createUserFunction } from '../users/create-user.handler.js';
-import { createOrderFunction } from '../orders/create-order.handler.js';
-import { getOpenOrderFunction } from '../orders/get-open-orders.handler.js';
-import { getCloseOrdersFunction } from '../orders/get-closed-orders.handler.js';
+import type { Handlers } from '@repo/types/engine/features/dispatcher/trade-dispatcher';
 import { createCloseOrderFunction } from '../orders/close-order.handler.js';
-
-type Handlers = {
-  [Name in EngineCommand['function']]: (
-    command: Extract<EngineCommand, { function: Name }>,
-  ) => EngineResponse | Promise<EngineResponse>;
-};
+import { createOrderFunction } from '../orders/create-order.handler.js';
+import { getCloseOrdersFunction } from '../orders/get-closed-orders.handler.js';
+import { getOpenOrderFunction } from '../orders/get-open-orders.handler.js';
+import { createUserFunction } from '../users/create-user.handler.js';
 
 const handlers: Handlers = {
   createCloseOrder: createCloseOrderFunction,

@@ -1,45 +1,12 @@
-import { openapiSpec } from '@/lib/openapi-spec';
 import { ENDPOINT_GROUPS, groupSlug } from '@/components/docs/DocSection';
-
-/* Small, dependency-free helpers that turn the OpenAPI document into
- * what the docs page renders: grouped endpoints, field tables, example
- * payloads and a ready-to-paste curl command. */
-
-type Schema = Record<string, unknown>;
-
-export interface Field {
-  name: string;
-  type: string;
-  required: boolean;
-  description: string;
-  location?: string;
-}
-
-export interface ResponseInfo {
-  code: string;
-  description: string;
-  example?: unknown;
-}
-
-export interface Endpoint {
-  id: string;
-  method: string;
-  path: string;
-  summary: string;
-  description: string;
-  secured: boolean;
-  params: Field[];
-  body: Field[];
-  bodyExample?: unknown;
-  responses: ResponseInfo[];
-  curl: string;
-}
-
-export interface EndpointGroup {
-  tag: string;
-  slug: string;
-  endpoints: Endpoint[];
-}
+import { openapiSpec } from '@/lib/openapi-spec';
+import type {
+  Endpoint,
+  EndpointGroup,
+  Field,
+  ResponseInfo,
+  Schema,
+} from '@repo/types/web/components/docs/endpoint-data';
 
 const GROUP_ORDER: readonly string[] = ENDPOINT_GROUPS;
 
@@ -194,3 +161,10 @@ export function getEndpointGroups(): EndpointGroup[] {
     .sort(([a], [b]) => rank(a) - rank(b))
     .map(([tag, endpoints]) => ({ tag, slug: groupSlug(tag), endpoints }));
 }
+
+export type {
+  Endpoint,
+  EndpointGroup,
+  Field,
+  ResponseInfo,
+} from '@repo/types/web/components/docs/endpoint-data';

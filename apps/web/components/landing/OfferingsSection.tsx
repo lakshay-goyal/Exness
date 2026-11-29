@@ -1,16 +1,9 @@
-import type { ReactElement, ReactNode } from 'react';
 import { Container, SectionHeading } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
+import type { Offering } from '@repo/types/web/components/landing/OfferingsSection';
+import type { ReactElement } from 'react';
 import { IsoStyles } from './isometric/IsoKit';
 import { IsoBalance, IsoGoal, IsoGrowth, IsoWallet } from './isometric/IsoOfferings';
-
-interface Offering {
-  title: string;
-  description: string;
-  art: ReactNode;
-  /** Hairline dividers: stacked on mobile, 2×2 on md, a single row on lg. */
-  border: string;
-}
 
 const OFFERINGS: Offering[] = [
   {
@@ -41,7 +34,9 @@ const OFFERINGS: Offering[] = [
 
 function OfferingCard({ offering }: { offering: Offering }): ReactElement {
   return (
-    <article className={cn('border-hairline group relative overflow-hidden p-6 md:p-7', offering.border)}>
+    <article
+      className={cn('border-hairline group relative overflow-hidden p-6 md:p-7', offering.border)}
+    >
       <div className="relative h-52 md:h-56">
         <div
           aria-hidden="true"
@@ -51,8 +46,12 @@ function OfferingCard({ offering }: { offering: Offering }): ReactElement {
           {offering.art}
         </div>
       </div>
-      <h3 className="text-foreground mt-5 text-base font-medium tracking-tight">{offering.title}</h3>
-      <p className="text-muted-foreground mt-2 text-pretty text-sm leading-relaxed">{offering.description}</p>
+      <h3 className="text-foreground mt-5 text-base font-medium tracking-tight">
+        {offering.title}
+      </h3>
+      <p className="text-muted-foreground mt-2 text-sm leading-relaxed text-pretty">
+        {offering.description}
+      </p>
       {/* light sweep on hover */}
       <div
         aria-hidden="true"

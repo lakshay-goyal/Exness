@@ -1,7 +1,9 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { KpiProps } from '@repo/types/web/components/dashboard/KpiCards';
+
 import { Activity, Gauge, Layers, Wallet } from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
 import {
   cx,
   formatCurrency,
@@ -10,17 +12,6 @@ import {
   formatSignedPercent,
 } from './format';
 import { DeltaPill, IconWell, Panel } from './ui';
-
-type KpiProps = {
-  balance: number | null;
-  equity: number | null;
-  floatingPnl: number;
-  reservedMargin: number;
-  freeMargin: number | null;
-  marginLevel: number | null;
-  realizedPnl: number;
-  openCount: number;
-};
 
 function Kpi({
   label,

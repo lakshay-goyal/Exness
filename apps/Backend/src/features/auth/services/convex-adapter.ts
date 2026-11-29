@@ -1,12 +1,6 @@
-import { createAdapterFactory, type CleanedWhere } from 'better-auth/adapters';
 import { api, getDb } from '@repo/db';
-
-// better-auth storage on Convex. The factory handles id generation, field /
-// model name mapping and (with supportsDates: false) Date <-> ISO-string
-// conversion; the Convex functions in packages/db/convex/betterAuth.ts
-// evaluate the where clauses.
-
-type AuthModel = 'authUser' | 'authSession' | 'authAccount' | 'authVerification';
+import type { AuthModel } from '@repo/types/backend/features/auth/services/convex-adapter';
+import { type CleanedWhere, createAdapterFactory } from 'better-auth/adapters';
 
 const AUTH_MODELS: readonly string[] = ['authUser', 'authSession', 'authAccount', 'authVerification'];
 

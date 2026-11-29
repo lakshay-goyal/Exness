@@ -1,19 +1,25 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
-import { createChart, ColorType, CrosshairMode, LineStyle, LineType } from 'lightweight-charts';
+import type {
+  ChartMode,
+  HoverState,
+  PriceChartProps,
+  SeriesHandle,
+} from '@repo/types/web/components/dashboard/PriceChart';
+
+import { requestCandles } from '@/lib/store/api';
+import { isCanceledError, isSameMarket } from '@repo/state';
 import type {
   CandlestickData,
   IPriceLine,
-  ISeriesApi,
   SeriesMarker,
   Time,
   UTCTimestamp,
 } from 'lightweight-charts';
-import { isCanceledError, isSameMarket } from '@repo/state';
+import { ColorType, createChart, CrosshairMode, LineStyle, LineType } from 'lightweight-charts';
 import { Activity, ChartCandlestick, ChartSpline } from 'lucide-react';
-import { requestCandles } from '@/lib/store/api';
+import type { ReactElement } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   cx,
   formatMarketPrice,
@@ -21,22 +27,9 @@ import {
   formatSignedPercent,
   getMarketCode,
 } from './format';
-import { intervalSeconds, type CryptoAsset, type OpenOrder, type Timeframe } from './types';
-import { CoinGlyph, DeltaPill, LiveDot, Panel, Segmented } from './ui';
 import { ChartSkeleton } from './LoadingSkeletons';
-
-type ChartMode = 'curve' | 'candles';
-
-type SeriesHandle =
-  | { kind: 'candles'; api: ISeriesApi<'Candlestick'> }
-  | { kind: 'curve'; api: ISeriesApi<'Baseline'> };
-
-type HoverState = {
-  candle: CandlestickData;
-  x: number;
-  y: number;
-  width: number;
-};
+import { intervalSeconds } from './types';
+import { CoinGlyph, DeltaPill, LiveDot, Panel, Segmented } from './ui';
 
 const CHART_COLORS = {
   text: '#71717a',
@@ -88,17 +81,6 @@ function extremeMarkers(candles: Iterable<CandlestickData>): SeriesMarker<Time>[
   ];
   return markers.sort((a, b) => (a.time as number) - (b.time as number));
 }
-
-type PriceChartProps = {
-  asset: CryptoAsset | null;
-  timeframe: Timeframe;
-  sessionChangePct: number | null;
-  /** All open positions; the chart draws the ones on the charted market. */
-  positions: OpenOrder[];
-  /** Take-profit / stop-loss being typed in the order ticket, previewed on the chart. */
-  draftTakeProfit?: number;
-  draftStopLoss?: number;
-};
 
 export function PriceChart({
   asset,

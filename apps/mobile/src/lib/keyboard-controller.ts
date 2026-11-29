@@ -1,6 +1,5 @@
+import type { KeyboardControllerPackage } from '@repo/types/mobile/lib/keyboard-controller';
 import { Platform, TurboModuleRegistry } from 'react-native';
-
-type KeyboardControllerPackage = typeof import('react-native-keyboard-controller');
 
 declare const require: (moduleName: string) => KeyboardControllerPackage;
 

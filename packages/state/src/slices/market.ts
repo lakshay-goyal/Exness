@@ -1,18 +1,10 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import { marketSymbolMapper } from '@repo/trading-core';
-import type { CryptoAsset, MarketTick, PriceHistory } from '../model';
+import type { MarketState } from '@repo/types/state/slices/market';
+import type { MarketTick } from '../model';
 
 export const MAX_HISTORY_SAMPLES = 80;
 export const DEFAULT_SYMBOL = 'BTC_USDC_PERP';
-
-export interface MarketState {
-  /** Live quotes keyed by canonical stream symbol. Only entries that changed get a new reference. */
-  assets: Record<string, CryptoAsset>;
-  selectedSymbol: string | null;
-  /** Sparkline samples + first-seen price per symbol, sampled on a fixed cadence. */
-  history: PriceHistory;
-  lastUpdate: number | null;
-}
 
 const initialState: MarketState = {
   assets: {},
@@ -90,3 +82,5 @@ const marketSlice = createSlice({
 
 export const { ticksReceived, historySampled, symbolSelected } = marketSlice.actions;
 export default marketSlice.reducer;
+
+export type { MarketState } from '@repo/types/state/slices/market';

@@ -17,7 +17,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./streams": "./src/streams/index.ts",
-    "./load-env": "./src/env/load-dotenv.ts"
+    "./load-env": "./src/env/load-dotenv.ts",
+    "./constants": "./src/constant/index.ts"
   },
   "peerDependencies": {
     "typescript": "^5"
@@ -25,6 +26,7 @@
   "dependencies": {
     "dotenv": "^17.2.2",
     "redis": "^5.8.2",
-    "zod": "^4.1.5"
+    "@repo/validation": "workspace:*",
+    "@repo/types": "workspace:*"
   }
 }

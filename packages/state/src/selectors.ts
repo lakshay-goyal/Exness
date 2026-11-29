@@ -1,4 +1,5 @@
 import { createSelector } from '@reduxjs/toolkit';
+import type { AccountMetrics } from '@repo/types/state/selectors';
 import {
   findAssetForSymbol,
   getExitPrice,
@@ -127,17 +128,6 @@ export const selectBalanceLoading = (state: TradingState): boolean =>
 export const selectAccountError = (state: TradingState): string | null =>
   state.account.error ?? state.trades.open.error ?? state.trades.closed.error;
 
-export interface AccountMetrics {
-  balance: number | null;
-  equity: number | null;
-  floatingPnl: number;
-  reservedMargin: number;
-  freeMargin: number | null;
-  marginLevel: number | null;
-  realizedPnl: number;
-  openCount: number;
-}
-
 /**
  * The backend balance is cash after open-position margin is reserved.
  * Reserved margin is added back only for equity, not for the Balance label.
@@ -180,3 +170,5 @@ export const selectDraftTakeProfit = (state: TradingState): number | undefined =
   parseDraftPrice(state.ticket.takeProfit);
 export const selectDraftStopLoss = (state: TradingState): number | undefined =>
   parseDraftPrice(state.ticket.stopLoss);
+
+export type { AccountMetrics } from '@repo/types/state/selectors';

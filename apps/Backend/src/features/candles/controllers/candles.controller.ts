@@ -1,11 +1,11 @@
-import type { Request, Response } from 'express';
-import ResponseWriter from '../../../utils/response-writer.js';
-import { candlesService } from '../services/candles.service.js';
-import { asyncHandler } from '../../../validation/error-handler.js';
+import { asyncHandler } from '@repo/validation/error-handler';
 import type {
   GetCandlesQueryInput,
   RefreshAggregatesInput,
-} from '../../../validation/schemas/candles.schemas.js';
+} from '@repo/validation/schemas/candles.schemas';
+import type { Request, Response } from 'express';
+import ResponseWriter from '../../../utils/response-writer.js';
+import { candlesService } from '../services/candles.service.js';
 
 class CandlesController {
   getCandles = asyncHandler(async (req: Request, res: Response) => {

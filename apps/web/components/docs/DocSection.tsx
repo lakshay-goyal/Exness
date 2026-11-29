@@ -1,5 +1,6 @@
-import type { ReactElement, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import type { DocSectionId } from '@repo/types/web/components/docs/DocSection';
+import type { ReactElement, ReactNode } from 'react';
 
 export const DOC_SECTIONS = [
   { id: 'overview', label: 'Overview' },
@@ -22,8 +23,6 @@ export const groupSlug = (tag: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')}`;
-
-export type DocSectionId = (typeof DOC_SECTIONS)[number]['id'];
 
 /** One documentation chapter with numbered eyebrow, title and lede. */
 export function DocSection({
@@ -99,3 +98,5 @@ export function MethodBadge({ method }: { method: string }): ReactElement {
     </span>
   );
 }
+
+export type { DocSectionId } from '@repo/types/web/components/docs/DocSection';

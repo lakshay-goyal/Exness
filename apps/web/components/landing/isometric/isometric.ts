@@ -1,15 +1,9 @@
-/**
- * Tiny isometric projection kit (true isometric: 30° axes).
- *
- * World axes:  +x runs down-right, +y runs down-left, +z runs straight up.
- * The camera looks from the (+x, +y, +z) octant, so for any axis-aligned
- * prism the visible faces are: top (z = max), "left" (y = max, front-left)
- * and "right" (x = max, front-right). Light comes from the top-left, so
- * top is lightest, left is mid, right is darkest.
- */
-
-export type Vec3 = readonly [x: number, y: number, z: number];
-export type Vec2 = readonly [x: number, y: number];
+import type {
+  PrismFaces,
+  PrismSpec,
+  Vec2,
+  Vec3,
+} from '@repo/types/web/components/landing/isometric/isometric';
 
 export const COS30 = Math.cos(Math.PI / 6); // 0.866
 export const SIN30 = 0.5;
@@ -40,26 +34,6 @@ export function pathOf(points: Vec3[], close = false): string {
     })
     .join(' ');
   return close ? `${d} Z` : d;
-}
-
-export interface PrismSpec {
-  x: number;
-  y: number;
-  z?: number;
-  /** extent along +x */
-  w: number;
-  /** extent along +y */
-  d: number;
-  /** extent along +z */
-  h: number;
-}
-
-export interface PrismFaces {
-  top: string;
-  left: string;
-  right: string;
-  /** Silhouette (useful for shadows / clip paths). */
-  outline: string;
 }
 
 /** Polygon point strings for the three visible faces of an axis-aligned box. */
@@ -134,3 +108,10 @@ export function axisDelta(axis: 'x' | 'y' | 'z', dist: number): Vec2 {
 export function cleanId(id: string): string {
   return `iso${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 }
+
+export type {
+  PrismFaces,
+  PrismSpec,
+  Vec2,
+  Vec3,
+} from '@repo/types/web/components/landing/isometric/isometric';

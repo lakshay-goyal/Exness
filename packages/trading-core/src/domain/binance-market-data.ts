@@ -1,18 +1,9 @@
+import type { ParsedLivePrice } from '@repo/types/trading-core/domain/binance-market-data';
 import { marketSymbolMapper } from './symbols';
 
 export const BINANCE_SPOT_WS_BASE = 'wss://stream.binance.com:9443';
 
 export const SUPPORTED_BINANCE_SYMBOLS = ['btcusdt', 'ethusdt', 'solusdt'] as const;
-
-export type BinanceSymbol = (typeof SUPPORTED_BINANCE_SYMBOLS)[number];
-
-export interface ParsedLivePrice {
-  asset: string;
-  symbol: string;
-  bid: number;
-  ask: number;
-  price: number;
-}
 
 export const getBinanceCombinedBookTickerUrl = (): string => {
   const streams = SUPPORTED_BINANCE_SYMBOLS.map((symbol) => `${symbol}@bookTicker`).join('/');
@@ -45,3 +36,8 @@ export const parseBinanceBookTickerMessage = (raw: unknown): ParsedLivePrice | n
     price,
   };
 };
+
+export type {
+  BinanceSymbol,
+  ParsedLivePrice,
+} from '@repo/types/trading-core/domain/binance-market-data';

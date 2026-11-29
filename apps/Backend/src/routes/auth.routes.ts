@@ -1,13 +1,13 @@
-import express from 'express';
-import { authController } from '../features/auth/controllers/auth.controller.js';
-import { validateBody, validateHeaders, validateQuery } from '../validation/middleware.js';
-import { BearerAuthHeaderSchema } from '../validation/schemas/common.schemas.js';
+import { validateBody, validateHeaders, validateQuery } from '@repo/validation/middleware';
 import {
+  LoginSchema,
   RefreshMobileTokenSchema,
   SetMobilePinSchema,
-  LoginSchema,
   VerifyEmailLinkSchema,
-} from '../validation/schemas/auth.schemas.js';
+} from '@repo/validation/schemas/auth.schemas';
+import { BearerAuthHeaderSchema } from '@repo/validation/schemas/common.schemas';
+import express from 'express';
+import { authController } from '../features/auth/controllers/auth.controller.js';
 
 const authRouter = express.Router();
 

@@ -1,8 +1,9 @@
 'use client';
 
-import type { ReactElement, ComponentType } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import type { NavItem, SidebarProps } from '@repo/types/web/components/dashboard/Sidebar';
+
+import { Logo } from '@/components/shared/primitives';
+import { isSameMarket } from '@repo/state';
 import {
   ArrowLeftRight,
   BookOpen,
@@ -11,12 +12,14 @@ import {
   History,
   LayoutDashboard,
   LogOut,
-  PanelLeftClose,
   PanelLeft,
+  PanelLeftClose,
   Search,
   X,
 } from 'lucide-react';
-import { Logo } from '@/components/shared/primitives';
+import Link from 'next/link';
+import type { ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   cx,
   formatMarketPrice,
@@ -26,20 +29,8 @@ import {
   initialsFromEmail,
 } from './format';
 import { sessionChangePct } from './TickerStrip';
-import { isSameMarket } from '@repo/state';
-import type { CryptoAsset, OpenOrder, PriceHistory } from './types';
+import type { CryptoAsset } from './types';
 import { CoinGlyph, DeltaPill, LiveDot, Sparkline } from './ui';
-
-export type NavKey = 'dashboard' | 'chart' | 'trade' | 'positions' | 'docs';
-
-type NavItem = {
-  key: NavKey;
-  label: string;
-  icon: ComponentType<{ className?: string }>;
-  /** In-page anchor or route. */
-  href: string;
-  badge?: string;
-};
 
 const NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'Overview', icon: LayoutDashboard, href: '#overview' },
@@ -53,22 +44,6 @@ const marketAccent: Record<string, string> = {
   BTC: 'bg-[#f7931a]',
   ETH: 'bg-[#7b8ff0]',
   SOL: 'bg-[#b45cff]',
-};
-
-type SidebarProps = {
-  collapsed: boolean;
-  onToggleCollapsed: () => void;
-  mobileOpen: boolean;
-  onCloseMobile: () => void;
-  active: NavKey;
-  onNavigate: (key: NavKey) => void;
-  email?: string | null;
-  onLogout: () => void;
-  assets: CryptoAsset[];
-  history: PriceHistory;
-  selectedSymbol?: string;
-  onSelectAsset: (asset: CryptoAsset) => void;
-  positions: OpenOrder[];
 };
 
 const isTypingTarget = (target: EventTarget | null) =>
@@ -588,3 +563,5 @@ function MarketDetails({
     </div>
   );
 }
+
+export type { NavKey } from '@repo/types/web/components/dashboard/Sidebar';

@@ -1,14 +1,14 @@
-import jwt from 'jsonwebtoken';
-import type { z } from 'zod';
 import { config } from '@repo/config';
+import type { AccessTokenResult } from '@repo/types/backend/features/auth/services/jwt-payload';
 import {
+  type LoginLinkTokenPayload,
+  type RefreshTokenPayload,
   AccessTokenPayloadSchema,
   LoginLinkTokenPayloadSchema,
   RefreshTokenPayloadSchema,
-  type AccessTokenPayload,
-  type LoginLinkTokenPayload,
-  type RefreshTokenPayload,
-} from '../../../validation/schemas/auth.schemas.js';
+} from '@repo/validation/schemas/auth.schemas';
+import type { ZodType } from '@repo/validation/zod';
+import jwt from 'jsonwebtoken';
 
 /**
  * Verifies a JWT signature, then validates its claims with a zod schema.
@@ -16,7 +16,7 @@ import {
  */
 export function verifyJwtPayload<T>(
   token: string,
-  schema: z.ZodType<T>,
+  schema: ZodType<T>,
   secret: string = config.JWT_SECRET,
 ): T | null {
   let decoded: unknown;
@@ -28,10 +28,6 @@ export function verifyJwtPayload<T>(
   const parsed = schema.safeParse(decoded);
   return parsed.success ? parsed.data : null;
 }
-
-export type AccessTokenResult =
-  | { ok: true; payload: AccessTokenPayload }
-  | { ok: false; reason: 'invalid' | 'wrong_type' | 'bad_payload' };
 
 /**
  * Like verifyJwtPayload for access tokens, but says why a token was refused so
@@ -65,3 +61,5 @@ export const verifyLoginLinkTokenPayload = (
   token: string,
   secret: string = config.JWT_SECRET,
 ): LoginLinkTokenPayload | null => verifyJwtPayload(token, LoginLinkTokenPayloadSchema, secret);
+
+export type { AccessTokenResult } from '@repo/types/backend/features/auth/services/jwt-payload';

@@ -1,5 +1,5 @@
-import { applyPersistenceEvent, getDb, type PersistenceResult } from '@repo/db';
-import { DbStorageEventSchema } from './db-storage-event.schema.js';
+import { type PersistenceResult, applyPersistenceEvent, getDb } from '@repo/db';
+import { DbStorageEventSchema } from '@repo/validation/db-storage-event';
 
 // Returns 'skipped' for malformed entries so the consumer acknowledges them
 // instead of redelivering a poison message forever. Convex errors propagate

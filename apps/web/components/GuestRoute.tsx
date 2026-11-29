@@ -1,14 +1,11 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import { LoginSkeleton } from '@/components/PageSkeletons';
+import type { GuestRouteProps } from '@repo/types/web/components/GuestRoute';
 
-interface GuestRouteProps {
-  children: React.ReactNode;
-  redirectTo?: string;
-}
+import { LoginSkeleton } from '@/components/PageSkeletons';
+import { useAuth } from '@/context/AuthContext';
+import { useRouter } from 'next/navigation';
+import React, { useEffect } from 'react';
 
 export const GuestRoute: React.FC<GuestRouteProps> = ({ children, redirectTo = '/dashboard' }) => {
   const { isAuthenticated, loading } = useAuth();

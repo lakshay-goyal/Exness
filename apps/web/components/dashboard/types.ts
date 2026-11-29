@@ -1,6 +1,5 @@
+import type { Timeframe } from '@repo/types/web/components/dashboard/types';
 export type { CloseOrder, CryptoAsset, OpenOrder, PriceHistory, TradeSelection } from '@repo/state';
-
-export type Timeframe = '1m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1d';
 
 export const TIMEFRAMES: Array<{ value: Timeframe; label: string }> = [
   { value: '1m', label: '1m' },
@@ -21,3 +20,5 @@ export const intervalSeconds: Record<Timeframe, number> = {
   '4h': 4 * 60 * 60,
   '1d': 24 * 60 * 60,
 };
+
+export type { Timeframe } from '@repo/types/web/components/dashboard/types';

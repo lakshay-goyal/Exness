@@ -1,11 +1,6 @@
-import type { QueryCtx } from '../_generated/server';
+import type { TradingAccount } from '@repo/types/db/convex/lib/accounts';
 import type { Doc } from '../_generated/dataModel';
-
-export interface TradingAccount {
-  userID: string;
-  email: string;
-  balance: number;
-}
+import type { QueryCtx } from '../_generated/server';
 
 export const toAccount = (user: Doc<'users'>): TradingAccount => ({
   userID: user.userID,
@@ -24,3 +19,5 @@ export const findByEmail = async (ctx: QueryCtx, email: string): Promise<Doc<'us
     .query('users')
     .withIndex('by_email', (q) => q.eq('email', email))
     .first();
+
+export type { TradingAccount } from '@repo/types/db/convex/lib/accounts';

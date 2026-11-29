@@ -1,33 +1,21 @@
-import type { ReactElement, ReactNode } from 'react';
 import { Container, SectionHeading } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
-import { IsoStyles } from './isometric/IsoKit';
-import { IsoEngine } from './isometric/IsoEngine';
-import { IsoStreams } from './isometric/IsoStreams';
+import type { Cell } from '@repo/types/web/components/landing/BentoSection';
+import type { ReactElement } from 'react';
 import { IsoCandles } from './isometric/IsoCandles';
+import { IsoChip } from './isometric/IsoChip';
+import { IsoEngine } from './isometric/IsoEngine';
+import { IsoGlobe } from './isometric/IsoGlobe';
+import { IsoStyles } from './isometric/IsoKit';
 import { IsoScale } from './isometric/IsoScale';
 import { IsoShield } from './isometric/IsoShield';
-import { IsoGlobe } from './isometric/IsoGlobe';
 import { IsoSnapshot } from './isometric/IsoSnapshot';
-import { IsoChip } from './isometric/IsoChip';
+import { IsoStreams } from './isometric/IsoStreams';
 
 const BENTO_CSS = `
 @keyframes bento-conic-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 .bento-conic { transform: translate(-50%, -50%); animation: bento-conic-spin 9s linear infinite; }
 `;
-
-interface Cell {
-  key: string;
-  tag: string;
-  title: string;
-  description: string;
-  art: ReactNode;
-  /** Grid placement classes. */
-  span: string;
-  /** Height of the illustration well below lg (lg uses flex-1). */
-  artHeight?: string;
-  conic?: boolean;
-}
 
 const CELLS: Cell[] = [
   {
@@ -120,17 +108,21 @@ function CellBody({ cell }: { cell: Cell }): ReactElement {
           aria-hidden="true"
           className="absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_50%_38%,rgba(255,255,255,0.075),transparent_70%)]"
         />
-        <div className="absolute inset-x-0 bottom-0 top-11 transition-transform duration-700 ease-out [mask-image:linear-gradient(to_bottom,#000_78%,transparent)] group-hover:-translate-y-1.5">
+        <div className="absolute inset-x-0 top-11 bottom-0 [mask-image:linear-gradient(to_bottom,#000_78%,transparent)] transition-transform duration-700 ease-out group-hover:-translate-y-1.5">
           {cell.art}
         </div>
-        <span className="neu-sm text-muted-foreground absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
+        <span className="neu-sm text-muted-foreground absolute top-5 left-5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] uppercase">
           <span className="bg-foreground/60 size-1 rounded-full" />
           {cell.tag}
         </span>
       </div>
       <div className="relative px-6 pb-6 md:px-7 md:pb-7">
-        <h3 className="text-foreground text-base font-medium tracking-tight md:text-[17px]">{cell.title}</h3>
-        <p className="text-muted-foreground mt-1.5 max-w-xl text-pretty text-sm leading-relaxed lg:min-h-[4.25rem]">{cell.description}</p>
+        <h3 className="text-foreground text-base font-medium tracking-tight md:text-[17px]">
+          {cell.title}
+        </h3>
+        <p className="text-muted-foreground mt-1.5 max-w-xl text-sm leading-relaxed text-pretty lg:min-h-[4.25rem]">
+          {cell.description}
+        </p>
       </div>
     </>
   );

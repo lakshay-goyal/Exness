@@ -1,6 +1,4 @@
-type AuthLogLevel = 'info' | 'warn' | 'error';
-
-type AuthLogDetails = Record<string, boolean | number | string | null | undefined>;
+import type { AuthLogDetails, AuthLogLevel } from '@repo/types/mobile/lib/auth-logger';
 
 const isAuthLoggingEnabled =
   process.env.EXPO_PUBLIC_AUTH_LOGS === 'true' || (typeof __DEV__ !== 'undefined' && __DEV__);
