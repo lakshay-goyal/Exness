@@ -11,7 +11,7 @@ const rootDir = fileURLToPath(new URL('.', import.meta.url));
 export default defineConfig([
   ...baseConfig,
   // Next.js 15 checks the config file itself when detecting its plugin.
-  // Register globally while keeping all framework rules scoped to apps/web.
+  // Register globally while keeping all framework rules scoped to apps/web-trading-client.
   { name: 'repo/framework-plugins', plugins: nextPlugin },
   {
     name: 'repo/project-root',
@@ -19,27 +19,31 @@ export default defineConfig([
     languageOptions: { parserOptions: { tsconfigRootDir: rootDir } },
   },
   {
-    files: ['apps/{web,mobile}/**/*.{ts,tsx,js,jsx}', 'packages/ui/**/*.{ts,tsx}'],
+    files: [
+      'apps/{web-trading-client,mobile-trading-client}/**/*.{ts,tsx,js,jsx}',
+      'packages/web-ui/**/*.{ts,tsx}',
+    ],
     extends: reactRules,
   },
-  { files: ['apps/web/**/*.{ts,tsx,js,jsx}'], extends: nextRules },
+  { files: ['apps/web-trading-client/**/*.{ts,tsx,js,jsx}'], extends: nextRules },
   {
     name: 'repo/shared-contracts',
     files: ['apps/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
-    ignores: ['packages/types/**'],
+    ignores: ['packages/shared-contracts/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
         {
           selector: 'TSInterfaceDeclaration, TSTypeAliasDeclaration',
-          message: 'Define named contracts in @repo/types and import them with import type.',
+          message:
+            'Define named contracts in @repo/shared-contracts and import them with import type.',
         },
       ],
     },
   },
   {
     name: 'repo/tests',
-    files: ['packages/test-cases/**/*.test.{ts,tsx}'],
+    files: ['packages/automated-tests/**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -53,11 +57,11 @@ export default defineConfig([
   },
   {
     name: 'repo/worker',
-    files: ['apps/Backend/src/{worker,engine-container}.ts'],
+    files: ['apps/trading-api/src/{worker,engine-container}.ts'],
     languageOptions: {
       parserOptions: {
         projectService: false,
-        project: './apps/Backend/tsconfig.worker.json',
+        project: './apps/trading-api/tsconfig.worker.json',
         tsconfigRootDir: rootDir,
       },
     },

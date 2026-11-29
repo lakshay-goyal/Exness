@@ -20,9 +20,9 @@ README.md
 .idea
 apps/docker
 
-!apps/docker/core-entrypoint.sh
-apps/mobile
-apps/web/out
+!apps/docker/start-trading-services.sh
+apps/mobile-trading-client
+apps/web-trading-client/out
 **/.wrangler
 infra
 !apps/docker/web-nginx.conf

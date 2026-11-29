@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - 'apps/mobile/**'
+      - 'apps/mobile-trading-client/**'
       - '**.md'
   pull_request:
     branches: [main]
     paths-ignore:
-      - 'apps/mobile/**'
+      - 'apps/mobile-trading-client/**'
       - '**.md'
 
 permissions:
@@ -47,12 +47,12 @@ jobs:
 
       # Separate runs: `next build` wipes .next/ while web's tsc reads .next/types.
       - name: Type-check (skip mobile)
-        run: bunx turbo run check-types --filter='!mobile'
+        run: bunx turbo run check-types --filter='!mobile-trading-client'
 
       - name: Build (skip mobile)
         env:
           NEXT_PUBLIC_BACKEND_URL: '' # same origin as the Worker
-        run: bunx turbo run build --filter='!mobile'
+        run: bunx turbo run build --filter='!mobile-trading-client'
 
   terraform:
     name: Terraform ${{ github.event_name == 'push' && 'apply' || 'plan' }}
@@ -141,7 +141,7 @@ jobs:
 
       # Convex first: the new Worker/engine code calls the new functions.
       - name: Deploy Convex functions
-        working-directory: packages/db
+        working-directory: packages/trading-database
         env:
           CONVEX_SERVER_SECRET: ${{ steps.tf.outputs.convex_server_secret }}
         run: |
@@ -151,10 +151,10 @@ jobs:
       - name: Build web (static export)
         env:
           NEXT_PUBLIC_BACKEND_URL: '' # same origin as the Worker
-        run: bunx turbo run build --filter=web
+        run: bunx turbo run build --filter=web-trading-client
 
       - name: Deploy Worker + engine container
-        working-directory: apps/Backend
+        working-directory: apps/trading-api
         env:
           REDIS_URL: ${{ steps.tf.outputs.redis_url }}
           CONVEX_SERVER_SECRET: ${{ steps.tf.outputs.convex_server_secret }}

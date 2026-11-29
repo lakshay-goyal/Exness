@@ -35,9 +35,9 @@ check "no-any"              "$TS" '(:[[:space:]]*any([^A-Za-z_]|$)|as any([^A-Za
 check "no-ts-ignore"        "$TS" '@ts-(ignore|nocheck)'
 check "no-eslint-disable"   "$TS" 'eslint-disable'
 check "no-focused-skipped"  "$TESTS" '[.](only|skip)[(]'
-check "env-via-config"      "$TS" 'process[.]env[.]' "^packages/config/|config[.]ts$|$TESTS|^scripts/" 'NEXT_PUBLIC_|EXPO_PUBLIC_'
-check "no-error-string-map" '^apps/Backend/.*[.]ts$' '(error|message)[.](includes|startsWith)[(]' "$TESTS"
-check "no-direct-fetch-in-web-components" '^apps/web/(app|components)/.*[.]tsx?$' '(axios[.]|fetch[(])' ''
+check "env-via-config"      "$TS" 'process[.]env[.]' "^packages/platform-config/|config[.]ts$|$TESTS|^scripts/" 'NEXT_PUBLIC_|EXPO_PUBLIC_'
+check "no-error-string-map" '^apps/trading-api/.*[.]ts$' '(error|message)[.](includes|startsWith)[(]' "$TESTS"
+check "no-direct-fetch-in-web-components" '^apps/web-trading-client/(app|components)/.*[.]tsx?$' '(axios[.]|fetch[(])' ''
 
 
 [ "$fail" -eq 0 ] && echo "OK"

@@ -1,0 +1,12 @@
+{
+  "extends": "@repo/typescript-config/bun-package.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "baseUrl": "../..",
+    "paths": {
+      "@/*": ["apps/web-trading-client/*"]
+    }
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules"]
+}

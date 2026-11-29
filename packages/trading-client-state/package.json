@@ -1,0 +1,34 @@
+{
+  "name": "@repo/trading-client-state",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./trading-state-hooks": "./src/trading-state-hooks.ts"
+  },
+  "dependencies": {
+    "@repo/trading-domain": "workspace:*",
+    "@repo/shared-contracts": "workspace:*"
+  },
+  "peerDependencies": {
+    "@reduxjs/toolkit": "^2.15.0",
+    "react": "^19.1.0",
+    "react-redux": "^9.3.1",
+    "typescript": "^5"
+  },
+  "devDependencies": {
+    "@reduxjs/toolkit": "^2.15.0",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/bun": "latest",
+    "@types/react": "^19.1.0",
+    "react-redux": "^9.3.1",
+    "typescript": "^5.9.2"
+  },
+  "description": "Redux state, selectors, client view models, and background synchronization shared by web and mobile."
+}

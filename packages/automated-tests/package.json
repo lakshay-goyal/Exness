@@ -1,0 +1,39 @@
+{
+  "name": "@repo/automated-tests",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "bun test ./apps ./packages ./architecture.test.ts",
+    "test:api": "bun smoke/test-api.ts"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/bun": "latest",
+    "typescript": "^5.9.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.1"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@repo/trading-api-client": "workspace:*",
+    "@repo/platform-config": "workspace:*",
+    "@repo/trading-client-state": "workspace:*",
+    "@repo/trading-domain": "workspace:*",
+    "@repo/shared-contracts": "workspace:*",
+    "@repo/runtime-validation": "workspace:*",
+    "axios": "^1.12.2",
+    "dotenv": "^17.2.3",
+    "jsonwebtoken": "^9.0.2",
+    "uuid": "^13.0.0",
+    "zod": "^4.4.3"
+  },
+  "exports": {},
+  "description": "Centralized unit/integration tests, architecture boundary checks, fixtures, and the live API smoke script."
+}
