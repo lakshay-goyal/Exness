@@ -1,11 +1,11 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { MarketState } from '@repo/shared-contracts/trading-client-state/slices/market-quotes-slice';
 import { marketSymbolMapper } from '@repo/trading-domain';
+import { CLIENT_MARKET_CONFIG } from '@repo/utils/constants';
 
 import type { MarketTick } from '../trading-view-models';
 
-const MAX_HISTORY_SAMPLES = 80;
-const DEFAULT_SYMBOL = 'BTC_USDC_PERP';
+const { MAX_HISTORY_SAMPLES, DEFAULT_SYMBOL } = CLIENT_MARKET_CONFIG;
 
 const initialState: MarketState = {
   assets: {},

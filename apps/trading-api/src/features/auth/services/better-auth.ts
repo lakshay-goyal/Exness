@@ -1,23 +1,23 @@
 import { expo } from '@better-auth/expo';
-import { config } from '@repo/platform-config';
+import { API_ROUTES, AUTH_CONFIG } from '@repo/utils/constants';
+import { config } from '@repo/utils/env';
 import { betterAuth } from 'better-auth';
 
 import { convexAdapter } from './convex-adapter.js';
 import { ensureTradingUser } from './trading-user.js';
 
 export const auth = betterAuth({
-  appName: 'Exness',
+  appName: AUTH_CONFIG.APP_NAME,
   baseURL: config.BACKEND_URL,
-  basePath: '/api/auth',
+  basePath: API_ROUTES.AUTH_BASE,
   secret: config.BETTER_AUTH_SECRET || config.JWT_SECRET,
   database: convexAdapter(),
   plugins: [expo()],
   trustedOrigins: [
     config.FRONTEND_URL,
     config.BACKEND_URL,
-    'mobile://',
-    'mobile://*',
-    ...(config.NODE_ENV === 'development' ? ['exp://', 'exp://**', 'exp://192.168.*.*:*/**'] : []),
+    ...AUTH_CONFIG.MOBILE_ORIGINS,
+    ...(config.NODE_ENV === 'development' ? AUTH_CONFIG.DEVELOPMENT_ORIGINS : []),
   ],
   socialProviders: {
     google: {

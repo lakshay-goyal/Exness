@@ -1,1 +1,1 @@
-export { default } from '@repo/shared-contracts/http/response-writer';
+export { default } from '@repo/utils/http-response-writer';

@@ -3,6 +3,7 @@ import type {
   ConvexServerClientOptions,
   ServerFunction,
 } from '@repo/shared-contracts/trading-database/convex-server-client';
+import { config } from '@repo/utils/env';
 import { ConvexHttpClient } from 'convex/browser';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
@@ -50,21 +51,13 @@ export class ConvexServerClient {
 
 let shared: ConvexServerClient | undefined = undefined;
 
-const readEnv = (name: 'CONVEX_URL' | 'CONVEX_SERVER_SECRET'): string => {
-  const value = process.env[name];
-  if (value === undefined || value === '') {
-    throw new Error(`${name} is not set`);
-  }
-  return value;
-};
-
 // Lazily constructed from CONVEX_URL / CONVEX_SERVER_SECRET so importing this
 // module never throws in a process that does not touch the database.
 /** Returns the lazy shared server client configured by CONVEX_URL and CONVEX_SERVER_SECRET; missing values fail on first use. */
 export const getTradingDatabase = (): ConvexServerClient => {
   shared ??= new ConvexServerClient({
-    url: readEnv('CONVEX_URL'),
-    secret: readEnv('CONVEX_SERVER_SECRET'),
+    url: config.CONVEX_URL,
+    secret: config.CONVEX_SERVER_SECRET,
   });
   return shared;
 };

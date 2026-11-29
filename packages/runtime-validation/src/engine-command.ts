@@ -1,12 +1,13 @@
 import { closeReasons, type EngineCommand } from '@repo/shared-contracts';
 import type { EngineCommandParseResult } from '@repo/shared-contracts/runtime-validation/engine-command';
+import { VALIDATION } from '@repo/utils/constants';
 import { z } from 'zod';
 
 // Structural check of every POST /rpc body before it reaches a handler.
 // Business rules (supported symbol, bid <= ask, TP/SL direction, margin) stay in
 // the handlers and @repo/trading-domain.
 
-const MAX_ID_LENGTH = 128;
+const MAX_ID_LENGTH = VALIDATION.MAX_ID_LENGTH;
 
 const id = z.string().trim().min(1).max(MAX_ID_LENGTH);
 // Numeric fields keep the historical number | numeric-string encoding.

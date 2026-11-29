@@ -39,6 +39,7 @@
         "@repo/trading-api-client": "workspace:*",
         "@repo/trading-client-state": "workspace:*",
         "@repo/trading-domain": "workspace:*",
+        "@repo/utils": "workspace:*",
         "better-auth": "^1.6.11",
         "expo": "~55.0.26",
         "expo-constants": "~55.0.16",
@@ -83,11 +84,11 @@
     "apps/order-execution-engine": {
       "name": "order-execution-engine",
       "dependencies": {
-        "@repo/platform-config": "workspace:*",
         "@repo/runtime-validation": "workspace:*",
         "@repo/shared-contracts": "workspace:*",
         "@repo/trading-database": "workspace:*",
         "@repo/trading-domain": "workspace:*",
+        "@repo/utils": "workspace:*",
         "ws": "^8.18.3",
       },
       "devDependencies": {
@@ -102,9 +103,9 @@
     "apps/trade-persistence-worker": {
       "name": "trade-persistence-worker",
       "dependencies": {
-        "@repo/platform-config": "workspace:*",
         "@repo/runtime-validation": "workspace:*",
         "@repo/trading-database": "workspace:*",
+        "@repo/utils": "workspace:*",
       },
       "devDependencies": {
         "@repo/typescript-config": "workspace:*",
@@ -121,10 +122,10 @@
         "@better-auth/expo": "^1.6.11",
         "@cloudflare/containers": "0.3.7",
         "@repo/email-notifications": "workspace:*",
-        "@repo/platform-config": "workspace:*",
         "@repo/runtime-validation": "workspace:*",
         "@repo/shared-contracts": "workspace:*",
         "@repo/trading-database": "workspace:*",
+        "@repo/utils": "workspace:*",
         "better-auth": "^1.6.11",
       },
       "devDependencies": {
@@ -145,6 +146,7 @@
         "@repo/shared-contracts": "workspace:*",
         "@repo/trading-client-state": "workspace:*",
         "@repo/trading-domain": "workspace:*",
+        "@repo/utils": "workspace:*",
         "@repo/web-ui": "workspace:*",
         "axios": "^1.7.2",
         "clsx": "^2.1.1",
@@ -173,11 +175,10 @@
     "packages/automated-tests": {
       "name": "@repo/automated-tests",
       "dependencies": {
-        "@repo/platform-config": "workspace:*",
         "@repo/runtime-validation": "workspace:*",
         "@repo/shared-contracts": "workspace:*",
         "@repo/trading-client-state": "workspace:*",
-        "dotenv": "^17.2.3",
+        "@repo/utils": "workspace:*",
         "jsonwebtoken": "^9.0.2",
         "uuid": "^13.0.0",
         "zod": "^4.4.3",
@@ -198,7 +199,7 @@
     "packages/email-notifications": {
       "name": "@repo/email-notifications",
       "dependencies": {
-        "@repo/platform-config": "workspace:*",
+        "@repo/utils": "workspace:*",
         "@types/nodemailer": "^7.0.2",
       },
       "devDependencies": {
@@ -227,27 +228,11 @@
         "typescript-eslint": "8.59.4",
       },
     },
-    "packages/platform-config": {
-      "name": "@repo/platform-config",
-      "dependencies": {
-        "@repo/runtime-validation": "workspace:*",
-        "@repo/shared-contracts": "workspace:*",
-        "dotenv": "^17.2.2",
-        "redis": "^5.8.2",
-      },
-      "devDependencies": {
-        "@repo/typescript-config": "workspace:*",
-        "@types/bun": "latest",
-        "typescript": "^5.9.2",
-      },
-      "peerDependencies": {
-        "typescript": "^5",
-      },
-    },
     "packages/runtime-validation": {
       "name": "@repo/runtime-validation",
       "dependencies": {
         "@repo/shared-contracts": "workspace:*",
+        "@repo/utils": "workspace:*",
         "@types/express": "^5.0.3",
         "zod": "^4.4.3",
       },
@@ -294,6 +279,7 @@
       "name": "@repo/trading-api-client",
       "dependencies": {
         "@repo/shared-contracts": "workspace:*",
+        "@repo/utils": "workspace:*",
       },
       "devDependencies": {
         "@repo/typescript-config": "workspace:*",
@@ -309,6 +295,7 @@
       "dependencies": {
         "@repo/shared-contracts": "workspace:*",
         "@repo/trading-domain": "workspace:*",
+        "@repo/utils": "workspace:*",
       },
       "devDependencies": {
         "@reduxjs/toolkit": "^2.15.0",
@@ -330,6 +317,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@repo/shared-contracts": "workspace:*",
+        "@repo/utils": "workspace:*",
         "convex": "^1.51.0",
       },
       "devDependencies": {
@@ -341,6 +329,7 @@
       "name": "@repo/trading-domain",
       "dependencies": {
         "@repo/shared-contracts": "workspace:*",
+        "@repo/utils": "workspace:*",
       },
       "devDependencies": {
         "@repo/typescript-config": "workspace:*",
@@ -354,6 +343,24 @@
     "packages/typescript-config": {
       "name": "@repo/typescript-config",
       "version": "0.0.0",
+    },
+    "packages/utils": {
+      "name": "@repo/utils",
+      "dependencies": {
+        "@repo/shared-contracts": "workspace:*",
+        "@types/express": "^5.0.3",
+        "dotenv": "^17.2.2",
+        "redis": "^5.8.2",
+        "zod": "^4.4.3",
+      },
+      "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/bun": "latest",
+        "typescript": "^5.9.2",
+      },
+      "peerDependencies": {
+        "typescript": "^5",
+      },
     },
     "packages/web-ui": {
       "name": "@repo/web-ui",
@@ -1081,8 +1088,6 @@
 
     "@repo/eslint-config": ["@repo/eslint-config@workspace:packages/eslint-config"],
 
-    "@repo/platform-config": ["@repo/platform-config@workspace:packages/platform-config"],
-
     "@repo/runtime-validation": ["@repo/runtime-validation@workspace:packages/runtime-validation"],
 
     "@repo/shared-contracts": ["@repo/shared-contracts@workspace:packages/shared-contracts"],
@@ -1098,6 +1103,8 @@
     "@repo/trading-domain": ["@repo/trading-domain@workspace:packages/trading-domain"],
 
     "@repo/typescript-config": ["@repo/typescript-config@workspace:packages/typescript-config"],
+
+    "@repo/utils": ["@repo/utils@workspace:packages/utils"],
 
     "@repo/web-ui": ["@repo/web-ui@workspace:packages/web-ui"],
 
@@ -2903,8 +2910,6 @@
 
     "@repo/email-notifications/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
-    "@repo/platform-config/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
-
     "@repo/runtime-validation/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
     "@repo/shared-contracts/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
@@ -2914,6 +2919,8 @@
     "@repo/trading-client-state/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
     "@repo/trading-domain/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
+
+    "@repo/utils/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
     "@tailwindcss/node/lightningcss": ["lightningcss@1.32.0", "", { "dependencies": { "detect-libc": "^2.0.3" }, "optionalDependencies": { "lightningcss-android-arm64": "1.32.0", "lightningcss-darwin-arm64": "1.32.0", "lightningcss-darwin-x64": "1.32.0", "lightningcss-freebsd-x64": "1.32.0", "lightningcss-linux-arm-gnueabihf": "1.32.0", "lightningcss-linux-arm64-gnu": "1.32.0", "lightningcss-linux-arm64-musl": "1.32.0", "lightningcss-linux-x64-gnu": "1.32.0", "lightningcss-linux-x64-musl": "1.32.0", "lightningcss-win32-arm64-msvc": "1.32.0", "lightningcss-win32-x64-msvc": "1.32.0" } }, "sha512-NXYBzinNrblfraPGyrbPoD19C1h9lfI/1mzgWYvXUTe414Gz/X1FD2XBZSZM7rRTrMA8JL3OtAaGifrIKhQ5yQ=="],
 
@@ -3233,8 +3240,6 @@
 
     "@repo/email-notifications/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
-    "@repo/platform-config/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
-
     "@repo/runtime-validation/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
     "@repo/shared-contracts/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
@@ -3244,6 +3249,8 @@
     "@repo/trading-client-state/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
     "@repo/trading-domain/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
+
+    "@repo/utils/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
     "@tailwindcss/node/lightningcss/detect-libc": ["detect-libc@2.1.2", "", {}, "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ=="],
 
@@ -3537,10 +3544,6 @@
 
     "@repo/email-notifications/@types/bun/bun-types/undici-types": ["undici-types@7.18.2", "", {}, "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w=="],
 
-    "@repo/platform-config/@types/bun/bun-types/@types/node": ["@types/node@24.13.1", "", { "dependencies": { "undici-types": "~7.18.0" } }, "sha512-RSpUJGmvsJ1ZeBehQZFhIdpsz+bIpES0nIQXko4Ybq+N+kX6XvOq3Jo+iJ82FWLdblFq85AsMikd3m35jgezYg=="],
-
-    "@repo/platform-config/@types/bun/bun-types/undici-types": ["undici-types@7.18.2", "", {}, "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w=="],
-
     "@repo/runtime-validation/@types/bun/bun-types/@types/node": ["@types/node@24.13.1", "", { "dependencies": { "undici-types": "~7.18.0" } }, "sha512-RSpUJGmvsJ1ZeBehQZFhIdpsz+bIpES0nIQXko4Ybq+N+kX6XvOq3Jo+iJ82FWLdblFq85AsMikd3m35jgezYg=="],
 
     "@repo/runtime-validation/@types/bun/bun-types/undici-types": ["undici-types@7.18.2", "", {}, "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w=="],
@@ -3560,6 +3563,10 @@
     "@repo/trading-domain/@types/bun/bun-types/@types/node": ["@types/node@24.13.1", "", { "dependencies": { "undici-types": "~7.18.0" } }, "sha512-RSpUJGmvsJ1ZeBehQZFhIdpsz+bIpES0nIQXko4Ybq+N+kX6XvOq3Jo+iJ82FWLdblFq85AsMikd3m35jgezYg=="],
 
     "@repo/trading-domain/@types/bun/bun-types/undici-types": ["undici-types@7.18.2", "", {}, "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w=="],
+
+    "@repo/utils/@types/bun/bun-types/@types/node": ["@types/node@24.13.1", "", { "dependencies": { "undici-types": "~7.18.0" } }, "sha512-RSpUJGmvsJ1ZeBehQZFhIdpsz+bIpES0nIQXko4Ybq+N+kX6XvOq3Jo+iJ82FWLdblFq85AsMikd3m35jgezYg=="],
+
+    "@repo/utils/@types/bun/bun-types/undici-types": ["undici-types@7.18.2", "", {}, "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w=="],
 
     "@typescript-eslint/typescript-estree/minimatch/brace-expansion/balanced-match": ["balanced-match@4.0.4", "", {}, "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="],
 

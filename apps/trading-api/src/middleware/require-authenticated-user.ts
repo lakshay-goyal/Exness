@@ -1,5 +1,5 @@
-import { HTTP_HEADERS, MESSAGES } from '@repo/platform-config';
 import { api, getTradingDatabase } from '@repo/trading-database';
+import { HTTP_HEADERS, MESSAGES } from '@repo/utils';
 import type { NextFunction, RequestHandler, Response } from 'express';
 
 import { decodeAccessToken } from '../features/auth/services/jwt-payload.js';

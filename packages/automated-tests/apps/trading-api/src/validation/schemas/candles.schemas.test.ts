@@ -1,8 +1,8 @@
-import { CANDLE_INTERVALS } from '@repo/platform-config';
 import {
   GetCandlesQuerySchema,
   RefreshAggregatesSchema,
 } from '@repo/runtime-validation/schemas/candles.schemas';
+import { CANDLE_INTERVALS } from '@repo/utils';
 import { describe, expect, test } from 'bun:test';
 
 describe('GetCandlesQuerySchema', () => {

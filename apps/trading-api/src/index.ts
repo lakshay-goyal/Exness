@@ -1,6 +1,6 @@
-import '@repo/platform-config/load-environment';
+import '@repo/utils/load-environment';
 
-import { config } from '@repo/platform-config';
+import { config } from '@repo/utils/env';
 
 import { TradingApiApplication } from './app/trading-api-application.js';
 

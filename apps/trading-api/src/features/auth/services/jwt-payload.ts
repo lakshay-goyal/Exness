@@ -1,4 +1,3 @@
-import { config } from '@repo/platform-config';
 import {
   AccessTokenPayloadSchema,
   type LoginLinkTokenPayload,
@@ -8,6 +7,7 @@ import {
 } from '@repo/runtime-validation/schemas/auth.schemas';
 import type { ZodType } from '@repo/runtime-validation/zod';
 import type { AccessTokenResult } from '@repo/shared-contracts/trading-api/features/auth/services/jwt-payload';
+import { config } from '@repo/utils/env';
 import jwt from 'jsonwebtoken';
 
 /**

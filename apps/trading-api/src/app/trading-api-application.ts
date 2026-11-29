@@ -1,5 +1,6 @@
-import { API_ROUTES, config, MESSAGES } from '@repo/platform-config';
 import { globalErrorHandler, notFoundHandler } from '@repo/runtime-validation/error-handler';
+import { API_ROUTES, MESSAGES } from '@repo/utils';
+import { config } from '@repo/utils/env';
 import { toNodeHandler } from 'better-auth/node';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -57,8 +58,8 @@ export class TradingApiApplication {
       helmet.contentSecurityPolicy({
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'", 'http://localhost:8000'],
-          connectSrc: ["'self'", 'http://localhost:8000'],
+          scriptSrc: ["'self'", "'unsafe-inline'", config.BACKEND_URL],
+          connectSrc: ["'self'", config.BACKEND_URL],
         },
       }),
     );

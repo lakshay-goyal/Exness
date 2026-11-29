@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "convex": "^1.51.0",
-    "@repo/shared-contracts": "workspace:*"
+    "@repo/shared-contracts": "workspace:*",
+    "@repo/utils": "workspace:*"
   },
   "exports": {
     ".": "./src/index.ts"

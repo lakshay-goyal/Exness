@@ -1,21 +1,12 @@
+import '@repo/utils/load-environment';
+
 import type { TestResult } from '@repo/shared-contracts/automated-tests/smoke/test-api';
-import dotenv from 'dotenv';
-import { existsSync } from 'fs';
+import { config } from '@repo/utils/env';
 import jwt from 'jsonwebtoken';
-import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 
-const ROOT = path.resolve(import.meta.dir, '../../..');
-const ROOT_ENV = path.join(ROOT, '.env');
-const BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:8000';
-
-// JWT_SECRET from the environment, else from the root .env.
-const env = existsSync(ROOT_ENV) ? dotenv.parse(await Bun.file(ROOT_ENV).text()) : {};
-const JWT_SECRET = (process.env.JWT_SECRET ?? env.JWT_SECRET)?.trim();
-if (!JWT_SECRET) {
-  console.error('JWT_SECRET missing (set it in the environment or the root .env)');
-  process.exit(1);
-}
+const BASE_URL = config.API_BASE_URL;
+const JWT_SECRET = config.JWT_SECRET;
 
 const results: TestResult[] = [];
 

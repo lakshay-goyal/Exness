@@ -17,7 +17,8 @@
     "lint:fix": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' --fix --max-warnings 0 && turbo run lint --concurrency=2 -- --fix && bun run lint:dead-code",
     "check": "bun run format:check && bun run lint && bun run check-types && bun run test",
     "docs:reference": "bun scripts/generate-codebase-reference.ts",
-    "lint:dead-code": "knip --max-issues 0"
+    "lint:dead-code": "knip --max-issues 0",
+    "env:sync": "bun scripts/sync-env-examples.ts"
   },
   "devDependencies": {
     "eslint": "9.39.4",

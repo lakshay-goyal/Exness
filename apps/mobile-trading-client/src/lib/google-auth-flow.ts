@@ -3,6 +3,7 @@ import type {
   SocialSignInResponse,
   StoredCookie,
 } from '@repo/shared-contracts/mobile-trading-client/lib/google-auth-flow';
+import { AUTH_CONFIG, STORAGE_KEYS } from '@repo/utils/constants';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
@@ -11,8 +12,8 @@ import { BACKEND_URL } from './auth-client';
 import { logAuthEvent } from './auth-logger';
 import { authStorage } from './auth-storage';
 
-const AUTH_COOKIE_KEY = 'exness_cookie';
-const COOKIE_PREFIX = 'better-auth';
+const AUTH_COOKIE_KEY = STORAGE_KEYS.AUTH_COOKIE;
+const COOKIE_PREFIX = AUTH_CONFIG.COOKIE_PREFIX;
 
 function getStoredCookieJson() {
   return authStorage.getItem(AUTH_COOKIE_KEY) || '{}';
@@ -68,8 +69,8 @@ async function readErrorBody(response: Response) {
 }
 
 export async function signInWithGoogleInBrowser() {
-  const callbackURL = Linking.createURL('/', { scheme: 'mobile' });
-  const expoOrigin = Linking.createURL('', { scheme: 'mobile' });
+  const callbackURL = Linking.createURL('/', { scheme: AUTH_CONFIG.MOBILE_SCHEME });
+  const expoOrigin = Linking.createURL('', { scheme: AUTH_CONFIG.MOBILE_SCHEME });
 
   logAuthEvent('google_browser_auth_requested', {
     callbackURL,

@@ -4,6 +4,7 @@ export interface Env {
   ENGINE_URL: string;
   FRONTEND_URL: string;
   BACKEND_URL: string;
+  API_BASE_URL: string;
   NODE_ENV: string;
   REDIS_URL?: string | undefined;
   CONVEX_URL?: string | undefined;

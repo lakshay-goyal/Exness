@@ -1,4 +1,4 @@
-import { HTTP_HEADERS } from '@repo/platform-config';
+import { HTTP_HEADERS } from '@repo/utils';
 import type { Request } from 'express';
 
 import type { AuthenticatedRequest } from '../features/auth/types/auth-request.js';

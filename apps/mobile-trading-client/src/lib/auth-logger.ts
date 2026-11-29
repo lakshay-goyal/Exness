@@ -3,8 +3,9 @@ import type {
   AuthLogLevel,
 } from '@repo/shared-contracts/mobile-trading-client/lib/auth-logger';
 
-const isAuthLoggingEnabled =
-  process.env.EXPO_PUBLIC_AUTH_LOGS === 'true' || (typeof __DEV__ !== 'undefined' && __DEV__);
+import { mobileConfig } from './env';
+
+const isAuthLoggingEnabled = mobileConfig.AUTH_LOGS_ENABLED;
 
 function cleanDetails(details?: AuthLogDetails) {
   if (!details) {

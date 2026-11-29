@@ -1,4 +1,4 @@
-import { CANDLE_INTERVALS } from '@repo/platform-config';
+import { CANDLE_INTERVALS } from '@repo/utils';
 
 import { binanceKlineService } from './binance-kline.service.js';
 

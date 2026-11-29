@@ -86,19 +86,19 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 
 ### Shared packages
 
-| Package                                                                   | Purpose                                                                                                                              |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `@repo/platform-config`                                                   | Lazy env config, constants; Redis streams at `@repo/platform-config/redis-streams`                                                   |
-| `@repo/shared-contracts`                                                  | Hand-written interfaces and type aliases for every app and package, shared DTOs, constants, and reusable error/response classes      |
-| `@repo/runtime-validation`                                                | All Zod schemas: auth, requests, environment, engine RPC, storage events, and Binance data; Express middleware at dedicated subpaths |
-| `@repo/automated-tests`                                                   | All unit and integration suites, fixtures, package boundary checks, and the API smoke script                                         |
-| `@repo/trading-domain`                                                    | Trading domain logic — margin, P/L, TP/SL math, validation                                                                           |
-| `@repo/trading-api-client`                                                | Platform-neutral backend client shared by web and mobile                                                                             |
-| `@repo/trading-client-state`                                              | Redux Toolkit state shared by web and mobile: session, quotes, trades, ticket, feeds                                                 |
-| `@repo/trading-database`                                                  | Convex schema + functions (`convex/`) and the server-side Convex client                                                              |
-| `@repo/web-ui`                                                            | Shared React components (Tailwind)                                                                                                   |
-| `@repo/email-notifications`                                               | Email verification link delivery through Nodemailer                                                                                  |
-| `@repo/eslint-config`, `@repo/typescript-config`, `@repo/tailwind-config` | Shared tooling configs                                                                                                               |
+| Package                                                                   | Purpose                                                                                                                                                |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@repo/utils`                                                             | Shared env config, constants, env examples and infrastructure helpers; see `packages/utils/env/README.md`                                              |
+| `@repo/shared-contracts`                                                  | Hand-written interfaces and type aliases for every app and package, shared DTOs, wire literals, and reusable error classes                             |
+| `@repo/runtime-validation`                                                | Zod schemas: auth, requests, engine RPC, storage events, and Binance data; env schemas live in `@repo/utils`; Express middleware at dedicated subpaths |
+| `@repo/automated-tests`                                                   | All unit and integration suites, fixtures, package boundary checks, and the API smoke script                                                           |
+| `@repo/trading-domain`                                                    | Trading domain logic — margin, P/L, TP/SL math, validation                                                                                             |
+| `@repo/trading-api-client`                                                | Platform-neutral backend client shared by web and mobile                                                                                               |
+| `@repo/trading-client-state`                                              | Redux Toolkit state shared by web and mobile: session, quotes, trades, ticket, feeds                                                                   |
+| `@repo/trading-database`                                                  | Convex schema + functions (`convex/`) and the server-side Convex client                                                                                |
+| `@repo/web-ui`                                                            | Shared React components (Tailwind)                                                                                                                     |
+| `@repo/email-notifications`                                               | Email verification link delivery through Nodemailer                                                                                                    |
+| `@repo/eslint-config`, `@repo/typescript-config`, `@repo/tailwind-config` | Shared tooling configs                                                                                                                                 |
 
 ### Package boundaries and testing
 
@@ -108,15 +108,17 @@ app or package. Import contracts with `import type` from `@repo/shared-contracts
 such as `@repo/shared-contracts/trading-client-state`, `@repo/shared-contracts/runtime-validation`, or
 `@repo/shared-contracts/web-trading-client/components/dashboard/PriceChart`. Internal contract import paths follow their owning workspace and module names. Framework-generated declarations stay with
 their generators. Controllers, services, stores, and workers retain their runtime
-implementations alongside their logic; shared error and response classes are
-available through explicit `@repo/shared-contracts/errors/*` and `@repo/shared-contracts/http/*` subpaths.
+implementations alongside their logic. Shared error classes use `@repo/shared-contracts/errors/*`;
+the HTTP response writer uses `@repo/utils/http-response-writer`.
 
-Zod schemas live in `packages/runtime-validation/src`. Import schemas from
+Request and message Zod schemas live in `packages/runtime-validation/src`. Import schemas from
 `@repo/runtime-validation` or a schema subpath. Express adapters use
 `@repo/runtime-validation/middleware` and `@repo/runtime-validation/error-handler` so schema-only
 consumers do not load Express helpers. Configuration constants are exposed from
-`@repo/shared-contracts/constants`, allowing environment config to depend on validation
-without circular package dependencies. Schema output contracts are checked with
+`@repo/utils/constants`. Environment schemas and lazy readers live in `@repo/utils/env`;
+canonical env examples and the full configuration inventory live in
+[`packages/utils/env`](packages/utils/env/README.md). Run `bun run env:sync` after editing examples.
+Schema output contracts are checked with
 `satisfies z.ZodType<...>` against the shared types.
 
 All tests live under `packages/automated-tests`, with `apps/` and `packages/` folders

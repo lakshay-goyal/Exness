@@ -1,3 +1,5 @@
+import { DEFAULTS } from '@repo/utils/constants';
+import { requireConvexServerSecret } from '@repo/utils/env/convex';
 import { v } from 'convex/values';
 
 // Every function in this deployment is public at the Convex HTTP API, so each
@@ -8,9 +10,7 @@ import { v } from 'convex/values';
 
 export const serverSecret = { secret: v.string() };
 
-// Mirrors DEFAULTS.INITIAL_USER_BALANCE in @repo/platform-config. Duplicated because
-// the Convex bundle must not import @repo/platform-config (it pulls in dotenv/redis).
-export const INITIAL_USER_BALANCE = 500000;
+export const INITIAL_USER_BALANCE = DEFAULTS.INITIAL_USER_BALANCE;
 
 const constantTimeEqual = (a: string, b: string): boolean => {
   if (a.length !== b.length) {
@@ -24,10 +24,7 @@ const constantTimeEqual = (a: string, b: string): boolean => {
 };
 
 export const assertServerSecret = (secret: string): void => {
-  const expected = process.env.CONVEX_SERVER_SECRET;
-  if (expected === undefined || expected === '') {
-    throw new Error('CONVEX_SERVER_SECRET is not set on this Convex deployment');
-  }
+  const expected = requireConvexServerSecret();
   if (!constantTimeEqual(secret, expected)) {
     throw new Error('Unauthorized');
   }

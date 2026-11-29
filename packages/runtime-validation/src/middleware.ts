@@ -1,8 +1,8 @@
-import ResponseWriter from '@repo/shared-contracts/http/response-writer';
 import type {
   ValidationSource,
   ZodIssue,
 } from '@repo/shared-contracts/trading-api/validation/middleware';
+import ResponseWriter from '@repo/utils/http-response-writer';
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError, type ZodType } from 'zod';
 

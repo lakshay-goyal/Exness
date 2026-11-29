@@ -35,5 +35,5 @@
     "react-native-pulsar": "^1.5.0",
     "zod": "^4.4.3"
   },
-  "description": "Hand-written interfaces, type aliases, wire messages, constants, and reusable API error/response classes for every workspace."
+  "description": "Hand-written interfaces, type aliases, wire messages and reusable API error classes for every workspace."
 }

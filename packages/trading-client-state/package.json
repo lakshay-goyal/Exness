@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@repo/trading-domain": "workspace:*",
-    "@repo/shared-contracts": "workspace:*"
+    "@repo/shared-contracts": "workspace:*",
+    "@repo/utils": "workspace:*"
   },
   "peerDependencies": {
     "@reduxjs/toolkit": "^2.15.0",

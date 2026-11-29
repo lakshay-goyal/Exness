@@ -1,6 +1,6 @@
-import '@repo/platform-config/load-environment';
+import '@repo/utils/load-environment';
 
-import { config } from '@repo/platform-config';
+import { config } from '@repo/utils/env';
 
 import { restoreEngineStateFromDatabase } from './features/engine-state/restore-engine-state.js';
 import { BinanceMarketDataService } from './features/market-data/binance-market-data.service.js';

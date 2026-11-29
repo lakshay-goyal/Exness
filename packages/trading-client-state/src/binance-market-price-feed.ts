@@ -7,6 +7,7 @@ import {
   getBinanceCombinedBookTickerUrl,
   parseBinanceBookTickerMessage,
 } from '@repo/trading-domain';
+import { BINANCE_CONFIG, CLIENT_MARKET_CONFIG } from '@repo/utils/constants';
 
 import { historySampled, ticksReceived } from './slices/market-quotes-slice';
 import type { MarketTick } from './trading-view-models';
@@ -26,10 +27,10 @@ export const startBinanceMarketPriceFeed = (
 ): (() => void) => {
   const {
     url = getBinanceCombinedBookTickerUrl(),
-    flushMs = 150,
-    historySampleMs = 1500,
-    reconnectBaseMs = 1000,
-    reconnectMaxMs = 15000,
+    flushMs = CLIENT_MARKET_CONFIG.FLUSH_MS,
+    historySampleMs = CLIENT_MARKET_CONFIG.HISTORY_SAMPLE_MS,
+    reconnectBaseMs = BINANCE_CONFIG.RECONNECT_BASE_MS,
+    reconnectMaxMs = CLIENT_MARKET_CONFIG.RECONNECT_MAX_MS,
     createSocket = defaultCreateSocket,
     now = Date.now,
   } = options;
