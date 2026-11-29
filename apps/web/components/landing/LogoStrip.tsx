@@ -1,5 +1,6 @@
-import type { ReactElement, ReactNode } from 'react';
 import { Cloud, Container as ContainerIcon, Database, KeyRound, Layers, Leaf } from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
+
 import { Container } from '@/components/shared/primitives';
 
 const iconCls = 'size-5 shrink-0';

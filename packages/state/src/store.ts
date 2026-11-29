@@ -1,10 +1,11 @@
 import {
-  type Reducer,
-  type UnknownAction,
   combineReducers,
   configureStore,
+  type Reducer,
+  type UnknownAction,
 } from '@reduxjs/toolkit';
 import type { TradingStore } from '@repo/types/state/store';
+
 import type { ThunkExtra, TradingGateway } from './gateway';
 import account from './slices/account';
 import market from './slices/market';

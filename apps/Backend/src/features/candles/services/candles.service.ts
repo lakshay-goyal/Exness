@@ -1,4 +1,5 @@
 import { CANDLE_INTERVALS } from '@repo/config';
+
 import { binanceKlineService } from './binance-kline.service.js';
 
 const allowedIntervals: readonly string[] = CANDLE_INTERVALS;
@@ -18,7 +19,7 @@ const symbolMapping: Record<string, string> = {
 class CandlesService {
   initDatabase() {
     // No database initialization needed - we use Binance API directly
-    console.log('✅ Candle service initialized (using Binance Kline API)');
+    console.info('✅ Candle service initialized (using Binance Kline API)');
   }
 
   getAllowedIntervals() {

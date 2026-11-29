@@ -1,4 +1,5 @@
 import '@repo/config/load-env';
+
 import { DBStorageWorker } from './db-storage-worker.js';
 
 const worker = new DBStorageWorker();

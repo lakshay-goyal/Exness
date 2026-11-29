@@ -1,7 +1,7 @@
+import { selectIsAuthenticated, sessionEnded, sessionStarted } from '@repo/state';
+import { Redirect, router, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Redirect, Stack, router } from 'expo-router';
-import { selectIsAuthenticated, sessionEnded, sessionStarted } from '@repo/state';
 
 import { DashboardTabsProvider } from '@/components/HelloWorldScreen';
 import { logoutMobileSession, restoreMobileSession } from '@/lib/mobile-auth-api';
@@ -58,7 +58,11 @@ export default function DashboardLayout() {
   }
 
   return (
-    <DashboardTabsProvider onLogout={logout}>
+    <DashboardTabsProvider
+      onLogout={() => {
+        void logout().catch((error: unknown) => console.warn('Logout failed', error));
+      }}
+    >
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen

@@ -1,11 +1,15 @@
 import { api, getDb } from '@repo/db';
 import type { CreateOrderInput } from '@repo/validation/schemas/trading.schemas';
 import type { Request } from 'express';
+
 import {
   EngineTimeoutError,
   getEngineClient,
 } from '../../../infrastructure/engine/engine-client.js';
 import { parseStreamMessage } from '../../../shared/streams/stream-message.js';
+
+const responseMessage = (value: unknown, fallback: string): string =>
+  typeof value === 'string' && value ? value : fallback;
 
 class TradeService {
   // `input` was parsed by validateBody(CreateOrderSchema) on the route.
@@ -32,15 +36,15 @@ class TradeService {
       if (orderResult.error || !orderResult.success) {
         return {
           ok: false as const,
-          error: String(orderResult.error || 'Failed to create order'),
-          message: String(orderResult.error || 'Failed to create order'),
+          error: responseMessage(orderResult.error, 'Failed to create order'),
+          message: responseMessage(orderResult.error, 'Failed to create order'),
         };
       }
 
       return {
         ok: true as const,
         data: {
-          message: String(orderResult.message || 'Order created successfully'),
+          message: responseMessage(orderResult.message, 'Order created successfully'),
           orderId: orderResult.orderId,
         },
       };
@@ -111,8 +115,8 @@ class TradeService {
       if (orderData.error) {
         return {
           ok: false as const,
-          error: String(orderData.error),
-          message: String(orderData.error),
+          error: responseMessage(orderData.error, 'Failed to close order'),
+          message: responseMessage(orderData.error, 'Failed to close order'),
         };
       }
 

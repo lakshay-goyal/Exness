@@ -5,6 +5,7 @@ import type {
   CloseOpenOrderOptions,
   CloseOutcome,
 } from '@repo/types/engine/features/orders/close-order.handler';
+
 import { publishPersistenceEvent } from '../../infrastructure/persistence-events.js';
 import { closeOrders, openOrders } from '../state/orders.js';
 import { prices } from '../state/prices.js';
@@ -125,7 +126,9 @@ export const closeOpenOrder = async ({
   }
 };
 
-export const createCloseOrderFunction = async (command: CloseOrderCommand): Promise<EngineResponse> => {
+export const createCloseOrderFunction = async (
+  command: CloseOrderCommand,
+): Promise<EngineResponse> => {
   const requestId = command.requestId || command.correlationId;
   const reply = (message: unknown): EngineResponse => ({
     function: 'createCloseOrder',
@@ -144,5 +147,7 @@ export const createCloseOrderFunction = async (command: CloseOrderCommand): Prom
     closeReason: 'manual',
   });
 
-  return outcome.success ? reply(outcome.order) : reply({ error: outcome.error, orderId: command.orderId });
+  return outcome.success
+    ? reply(outcome.order)
+    : reply({ error: outcome.error, orderId: command.orderId });
 };

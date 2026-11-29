@@ -6,14 +6,13 @@
  * re-renders the price widgets and nothing else (the page itself never does).
  */
 
-import { useCallback, type ReactElement } from 'react';
-import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import {
   estimateTicket,
   selectAccountMetrics,
   selectBalance,
   selectBalanceLoading,
   selectChartPositions,
+  selectClosedLoading,
   selectCreatingOrder,
   selectDraftStopLoss,
   selectDraftTakeProfit,
@@ -22,17 +21,19 @@ import {
   selectIsClosing,
   selectLastMarketUpdate,
   selectLiveOpenOrders,
+  selectMarket,
   selectMarketConnected,
   selectOpenLoading,
-  selectClosedLoading,
   selectSelectedAsset,
   selectSelectedSymbol,
   selectSortedAssets,
   selectTicket,
-  selectMarket,
-  ticketFieldChanged,
   type TicketField,
+  ticketFieldChanged,
 } from '@repo/state';
+import { type ReactElement, useCallback } from 'react';
+
+import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import { selectSelectedTrade } from '@/lib/store/selectors';
 import {
   mobileNavSet,
@@ -41,6 +42,7 @@ import {
   timeframeChanged,
   tradeSelected,
 } from '@/lib/store/slices/uiSlice';
+
 import { KpiCards } from './KpiCards';
 import { KpiCardsSkeleton, OrderTicketSkeleton } from './LoadingSkeletons';
 import { MarketCards } from './MarketCards';

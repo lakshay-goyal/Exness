@@ -1,32 +1,38 @@
-import { Container, SectionHeading } from '@/components/shared/primitives';
-import { cn } from '@/lib/utils';
 import type { Offering } from '@repo/types/web/components/landing/OfferingsSection';
 import type { ReactElement } from 'react';
+
+import { Container, SectionHeading } from '@/components/shared/primitives';
+import { cn } from '@/lib/utils';
+
 import { IsoStyles } from './isometric/IsoKit';
 import { IsoBalance, IsoGoal, IsoGrowth, IsoWallet } from './isometric/IsoOfferings';
 
 const OFFERINGS: Offering[] = [
   {
     title: 'Crypto CFDs',
-    description: 'Go long or short on BTC, ETH, SOL and more — trade the price move without holding the coin.',
+    description:
+      'Go long or short on BTC, ETH, SOL and more — trade the price move without holding the coin.',
     art: <IsoGrowth />,
     border: 'border-b md:border-r lg:border-b-0',
   },
   {
     title: 'Margin wallet',
-    description: 'One USD balance backs every position, with free margin updating live as prices move.',
+    description:
+      'One USD balance backs every position, with free margin updating live as prices move.',
     art: <IsoWallet />,
     border: 'border-b lg:border-b-0 lg:border-r',
   },
   {
     title: 'Risk balancing',
-    description: 'Choose leverage up to 1:100 and see exactly how much margin each position locks up.',
+    description:
+      'Choose leverage up to 1:100 and see exactly how much margin each position locks up.',
     art: <IsoBalance />,
     border: 'border-b md:border-b-0 md:border-r',
   },
   {
     title: 'Goal-based limits',
-    description: 'Pin take-profit and stop-loss targets so positions close themselves at your goal.',
+    description:
+      'Pin take-profit and stop-loss targets so positions close themselves at your goal.',
     art: <IsoGoal />,
     border: '',
   },

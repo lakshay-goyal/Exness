@@ -232,12 +232,12 @@ class BinanceKlineService {
 
   // Refresh is no longer needed as we're fetching from live API
   // But we keep this method for API compatibility
-  async refreshAggregates(_symbol?: string, _interval?: string, _force?: boolean) {
-    return {
+  refreshAggregates(_symbol?: string, _interval?: string, _force?: boolean) {
+    return Promise.resolve({
       success: true,
       message: 'Refresh not needed - data is fetched directly from Binance API',
       note: 'Binance Kline API provides real-time candle data without requiring local storage',
-    };
+    });
   }
 }
 

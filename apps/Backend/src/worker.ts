@@ -1,7 +1,8 @@
-import { httpServerHandler } from 'cloudflare:node';
-import { env } from 'cloudflare:workers';
 import { getContainer } from '@cloudflare/containers';
 import { ENGINE_CONFIG } from '@repo/config';
+import { httpServerHandler } from 'cloudflare:node';
+import { env } from 'cloudflare:workers';
+
 import { BackendApplication } from './app/backend-application.js';
 
 export { EngineContainer } from './engine-container.js';
@@ -26,7 +27,7 @@ export default {
   fetch: api.fetch,
 
   // Every minute: health-check the engine container, starting it if needed.
-  async scheduled(_controller, _env, ctx) {
+  scheduled(_controller, _env, ctx) {
     ctx.waitUntil(
       (async () => {
         try {

@@ -1,4 +1,5 @@
 import { api, getDb } from '@repo/db';
+
 import { openOrders } from './orders.js';
 import { users } from './users.js';
 
@@ -17,10 +18,15 @@ export const restoreEngineState = async (): Promise<void> => {
       openOrders.splice(
         0,
         openOrders.length,
-        ...state.openOrders.map((position) => ({ ...position, openTime: new Date(position.openTime) })),
+        ...state.openOrders.map((position) => ({
+          ...position,
+          openTime: new Date(position.openTime),
+        })),
       );
 
-      console.info(`Engine state restored: ${users.length} users, ${openOrders.length} open orders`);
+      console.info(
+        `Engine state restored: ${users.length} users, ${openOrders.length} open orders`,
+      );
       return;
     } catch (error) {
       if (attempt >= MAX_ATTEMPTS) {

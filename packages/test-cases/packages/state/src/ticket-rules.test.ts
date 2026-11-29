@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+
 import type { CryptoAsset } from '../../../../state/src/model';
-import { type TicketState, initialTicket } from '../../../../state/src/slices/ticket';
+import { initialTicket, type TicketState } from '../../../../state/src/slices/ticket';
 import {
   estimateTicket,
   parseDraftPrice,

@@ -1,7 +1,8 @@
 import type { Bar } from '@repo/types/web/components/landing/isometric/IsoCandles';
 import { type ReactElement, type ReactNode, useId } from 'react';
-import { type CSSVars, Chip, IsoSvg, Packet, Prism, PROFIT } from './IsoKit';
-import { type Vec3, cleanId, iso, pathOf, planeMatrix, prism, pts } from './isometric';
+
+import { Chip, type CSSVars, IsoSvg, Packet, Prism, PROFIT } from './IsoKit';
+import { cleanId, iso, pathOf, planeMatrix, prism, pts, type Vec3 } from './isometric';
 
 const AMBER = '#f0b90b';
 
@@ -27,12 +28,32 @@ const barY = (i: number): number => 69 - i * STEP;
 /** Price → world z above the floor. */
 const pz = (v: number): number => BH + 4 + v * 1.1;
 
-function Face({ plane, at, children }: { plane: 'top' | 'left' | 'right'; at: Vec3; children: ReactNode }): ReactElement {
+function Face({
+  plane,
+  at,
+  children,
+}: {
+  plane: 'top' | 'left' | 'right';
+  at: Vec3;
+  children: ReactNode;
+}): ReactElement {
   return <g transform={planeMatrix(plane, at)}>{children}</g>;
 }
 
 /** Glossy coloured candle body (bull = emerald, bear = rose). */
-function Body({ u, y, z, h, bull }: { u: string; y: number; z: number; h: number; bull: boolean }): ReactElement {
+function Body({
+  u,
+  y,
+  z,
+  h,
+  bull,
+}: {
+  u: string;
+  y: number;
+  z: number;
+  h: number;
+  bull: boolean;
+}): ReactElement {
   const f = prism({ x: -S, y: y - S, z, w: S * 2, d: S * 2, h });
   const k = bull ? 'bull' : 'bear';
   const z2 = z + h;
@@ -42,7 +63,12 @@ function Body({ u, y, z, h, bull }: { u: string; y: number; z: number; h: number
       <polygon points={f.right} fill={`url(#${u}-${k}-r)`} />
       <polygon points={f.top} fill={`url(#${u}-${k}-t)`} />
       {/* rim + specular bevel */}
-      <polyline points={pts([-S, y + S, z2], [-S, y - S, z2], [S, y - S, z2])} stroke="rgba(255,255,255,0.18)" strokeWidth={0.5} fill="none" />
+      <polyline
+        points={pts([-S, y + S, z2], [-S, y - S, z2], [S, y - S, z2])}
+        stroke="rgba(255,255,255,0.18)"
+        strokeWidth={0.5}
+        fill="none"
+      />
       <polyline
         points={pts([-S, y + S, z2], [S, y + S, z2], [S, y - S, z2])}
         stroke="rgba(255,255,255,0.55)"
@@ -50,19 +76,53 @@ function Body({ u, y, z, h, bull }: { u: string; y: number; z: number; h: number
         strokeLinejoin="round"
         fill="none"
       />
-      <path d={pathOf([[S, y + S, z2], [S, y + S, z]])} stroke="rgba(255,255,255,0.16)" strokeWidth={0.5} />
+      <path
+        d={pathOf([
+          [S, y + S, z2],
+          [S, y + S, z],
+        ])}
+        stroke="rgba(255,255,255,0.16)"
+        strokeWidth={0.5}
+      />
       {/* glossy vertical streak on the lit face */}
-      <path d={pathOf([[-S + 3, y + S, z2 - 1.5], [-S + 3, y + S, z + 1.5]])} stroke="rgba(255,255,255,0.22)" strokeWidth={1} strokeLinecap="round" />
+      <path
+        d={pathOf([
+          [-S + 3, y + S, z2 - 1.5],
+          [-S + 3, y + S, z + 1.5],
+        ])}
+        stroke="rgba(255,255,255,0.22)"
+        strokeWidth={1}
+        strokeLinecap="round"
+      />
     </g>
   );
 }
 
-function Wick({ y, from, to, color }: { y: number; from: number; to: number; color: string }): ReactElement {
-  const d = pathOf([[0, y, from], [0, y, to]]);
+function Wick({
+  y,
+  from,
+  to,
+  color,
+}: {
+  y: number;
+  from: number;
+  to: number;
+  color: string;
+}): ReactElement {
+  const d = pathOf([
+    [0, y, from],
+    [0, y, to],
+  ]);
   return (
     <g strokeLinecap="round">
       <path d={d} stroke={color} strokeOpacity={0.9} strokeWidth={1.7} />
-      <path d={d} stroke="#fff" strokeOpacity={0.35} strokeWidth={0.4} transform="translate(-0.35 0)" />
+      <path
+        d={d}
+        stroke="#fff"
+        strokeOpacity={0.35}
+        strokeWidth={0.4}
+        transform="translate(-0.35 0)"
+      />
     </g>
   );
 }
@@ -117,7 +177,9 @@ export function IsoCandles({ className }: { className?: string }): ReactElement 
             <stop offset="1" stopColor="#0d0d11" />
           </linearGradient>
           <clipPath id={`${u}-live`}>
-            <polygon points={`${lx - 1},${ly} ${fx},${fy + 0.6} ${rx + 1},${ry} ${rx + 1},-300 ${lx - 1},-300`} />
+            <polygon
+              points={`${lx - 1},${ly} ${fx},${fy + 0.6} ${rx + 1},${ry} ${rx + 1},-300 ${lx - 1},-300`}
+            />
           </clipPath>
         </>
       }
@@ -128,12 +190,33 @@ export function IsoCandles({ className }: { className?: string }): ReactElement 
 
         {/* ---------- Kline API source ---------- */}
         <path d={pathOf(rail)} stroke="rgba(0,0,0,0.55)" strokeWidth={5} strokeLinecap="round" />
-        <path d={pathOf(rail)} stroke="rgba(255,255,255,0.18)" strokeWidth={0.7} strokeLinecap="round" />
+        <path
+          d={pathOf(rail)}
+          stroke="rgba(255,255,255,0.18)"
+          strokeWidth={0.7}
+          strokeLinecap="round"
+        />
         <Packet u={u} r={1.5} from={iso(...rail[0])} to={iso(...rail[1])} dur={2.4} color={AMBER} />
-        <Packet u={u} r={1.5} from={iso(...rail[0])} to={iso(...rail[1])} dur={2.4} delay={1.2} color={AMBER} />
+        <Packet
+          u={u}
+          r={1.5}
+          from={iso(...rail[0])}
+          to={iso(...rail[1])}
+          dur={2.4}
+          delay={1.2}
+          color={AMBER}
+        />
         <Prism u={u} x={src.x - src.n} y={src.y - src.n} w={src.n * 2} d={src.n * 2} h={src.h}>
           <Face plane="left" at={[src.x - src.n, src.y + src.n, src.h]}>
-            <rect x={2.5} y={2.5} width={src.n * 2 - 5} height={src.h - 5} rx={1} stroke="rgba(0,0,0,0.55)" strokeWidth={0.8} />
+            <rect
+              x={2.5}
+              y={2.5}
+              width={src.n * 2 - 5}
+              height={src.h - 5}
+              rx={1}
+              stroke="rgba(0,0,0,0.55)"
+              strokeWidth={0.8}
+            />
             <g stroke="rgba(0,0,0,0.6)" strokeWidth={1}>
               {[0, 1, 2, 3, 4].map((k) => (
                 <path key={k} d={`M${6 + k * 3.4} 6 V${src.h - 6}`} />
@@ -142,18 +225,54 @@ export function IsoCandles({ className }: { className?: string }): ReactElement 
           </Face>
           <Face plane="right" at={[src.x + src.n, src.y + src.n, src.h]}>
             <circle cx={6} cy={7} r={4} fill={AMBER} opacity={0.14} filter={`url(#${u}-tight)`} />
-            <circle cx={6} cy={7} r={1.1} fill={AMBER} filter={`url(#${u}-bloom)`} className="iso-blink" style={{ '--dur': '2.4s' } as CSSVars} />
+            <circle
+              cx={6}
+              cy={7}
+              r={1.1}
+              fill={AMBER}
+              filter={`url(#${u}-bloom)`}
+              className="iso-blink"
+              style={{ '--dur': '2.4s' } as CSSVars}
+            />
             <rect x={12} y={5.5} width={5} height={3} rx={0.5} fill="#060608" />
           </Face>
         </Prism>
-        <Prism u={u} x={src.x - src.n + 3} y={src.y - src.n + 3} z={src.h} w={src.n * 2 - 6} d={src.n * 2 - 6} h={2} tone="lit" />
+        <Prism
+          u={u}
+          x={src.x - src.n + 3}
+          y={src.y - src.n + 3}
+          z={src.h}
+          w={src.n * 2 - 6}
+          d={src.n * 2 - 6}
+          h={2}
+          tone="lit"
+        />
 
         {/* ---------- glass chart slab ---------- */}
         <Prism u={u} x={-BX} y={-BY} w={BX * 2} d={BY * 2} h={BH}>
           <Face plane="top" at={[-BX, -BY, BH]}>
-            <rect x={3} y={3} width={BX * 2 - 6} height={BY * 2 - 6} rx={2.5} fill={`url(#${u}-glass)`} />
-            <rect x={3} y={3} width={BX * 2 - 6} height={BY * 2 - 6} rx={2.5} stroke="rgba(0,0,0,0.6)" strokeWidth={0.8} />
-            <path d={`M4 ${BY * 2 - 2.4} H${BX * 2 - 4}`} stroke="rgba(255,255,255,0.12)" strokeWidth={0.5} />
+            <rect
+              x={3}
+              y={3}
+              width={BX * 2 - 6}
+              height={BY * 2 - 6}
+              rx={2.5}
+              fill={`url(#${u}-glass)`}
+            />
+            <rect
+              x={3}
+              y={3}
+              width={BX * 2 - 6}
+              height={BY * 2 - 6}
+              rx={2.5}
+              stroke="rgba(0,0,0,0.6)"
+              strokeWidth={0.8}
+            />
+            <path
+              d={`M4 ${BY * 2 - 2.4} H${BX * 2 - 4}`}
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth={0.5}
+            />
             {/* time grid */}
             <g stroke="rgba(255,255,255,0.05)" strokeWidth={0.5}>
               {BARS.map((_, i) => (
@@ -187,7 +306,10 @@ export function IsoCandles({ className }: { className?: string }): ReactElement 
 
         {/* last-price line, behind the candles */}
         <path
-          d={pathOf([[-S - 2, BY - 6, priceZ], [-S - 2, liveY - S, priceZ]])}
+          d={pathOf([
+            [-S - 2, BY - 6, priceZ],
+            [-S - 2, liveY - S, priceZ],
+          ])}
           stroke={PROFIT}
           strokeOpacity={0.55}
           strokeWidth={0.7}
@@ -213,9 +335,29 @@ export function IsoCandles({ className }: { className?: string }): ReactElement 
           return (
             <g key={i}>
               {/* soft shadow, projected footprint + drop line on the glass */}
-              <polygon points={sh} fill="#000" opacity={Math.max(0.22, 0.55 - lift * 0.006)} filter={`url(#${u}-soft)`} />
-              <polygon points={foot} fill={color} fillOpacity={0.08} stroke={color} strokeOpacity={0.3} strokeWidth={0.6} />
-              <path d={pathOf([[0, y, BH], [0, y, pz(b.l) - 1.5]])} stroke="rgba(255,255,255,0.16)" strokeWidth={0.6} strokeDasharray="1.2 2" />
+              <polygon
+                points={sh}
+                fill="#000"
+                opacity={Math.max(0.22, 0.55 - lift * 0.006)}
+                filter={`url(#${u}-soft)`}
+              />
+              <polygon
+                points={foot}
+                fill={color}
+                fillOpacity={0.08}
+                stroke={color}
+                strokeOpacity={0.3}
+                strokeWidth={0.6}
+              />
+              <path
+                d={pathOf([
+                  [0, y, BH],
+                  [0, y, pz(b.l) - 1.5],
+                ])}
+                stroke="rgba(255,255,255,0.16)"
+                strokeWidth={0.6}
+                strokeDasharray="1.2 2"
+              />
               <Wick y={y} from={pz(b.l)} to={pz(lo)} color={color} />
               {live ? (
                 <g clipPath={`url(#${u}-live)`}>
@@ -231,7 +373,13 @@ export function IsoCandles({ className }: { className?: string }): ReactElement 
           );
         }).reverse()}
 
-        <Chip u={u} at={[iso(src.x, src.y, 0)[0] + 4, -82]} accent={AMBER} className="iso-float" style={{ '--lift': '-3px' }}>
+        <Chip
+          u={u}
+          at={[iso(src.x, src.y, 0)[0] + 4, -82]}
+          accent={AMBER}
+          className="iso-float"
+          style={{ '--lift': '-3px' }}
+        >
           Kline API
         </Chip>
         <Chip

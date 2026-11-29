@@ -1,10 +1,11 @@
 'use client';
 
 import type { ReactElement } from 'react';
+
 import { cx, formatMarketPrice, formatSignedPercent, getMarketCode } from './format';
+import { TickerSkeleton } from './LoadingSkeletons';
 import type { CryptoAsset, PriceHistory } from './types';
 import { CoinGlyph } from './ui';
-import { TickerSkeleton } from './LoadingSkeletons';
 
 export const sessionChangePct = (asset: CryptoAsset, history: PriceHistory): number | null => {
   const open = history[asset.symbol]?.open;

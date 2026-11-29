@@ -1,9 +1,5 @@
 'use client';
 
-import type { SelectHandler } from '@repo/types/web/components/dashboard/OrdersTable';
-
-import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
-import { ordersTabChanged, tradeSelected } from '@/lib/store/slices/uiSlice';
 import {
   selectClosedCount,
   selectClosedError,
@@ -17,8 +13,13 @@ import {
   selectOpenLoading,
   selectRealizedPnl,
 } from '@repo/state';
+import type { SelectHandler } from '@repo/types/web/components/dashboard/OrdersTable';
 import { AlertTriangle, History, Inbox, Layers, X } from 'lucide-react';
-import { type KeyboardEvent, type ReactElement, type ReactNode, memo, useCallback } from 'react';
+import { type KeyboardEvent, memo, type ReactElement, type ReactNode, useCallback } from 'react';
+
+import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
+import { ordersTabChanged, tradeSelected } from '@/lib/store/slices/uiSlice';
+
 import {
   cx,
   formatCloseReason,

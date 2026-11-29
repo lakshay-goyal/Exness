@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import Link from 'next/link';
+import { describeError } from '@repo/state';
 import { ArrowLeft, ArrowRight, Check, Loader2, Mail, ShieldCheck, Zap } from 'lucide-react';
+import Link from 'next/link';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { useState } from 'react';
+
 import { GuestRoute } from '@/components/GuestRoute';
 import { LineTerrain } from '@/components/shared/LineTerrain';
 import { Eyebrow, Logo } from '@/components/shared/primitives';
-import { describeError } from '@repo/state';
 import { requestLoginLink } from '@/lib/store/api';
 import { cn } from '@/lib/utils';
 
@@ -190,7 +191,7 @@ const Login: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!email) return;
 
@@ -275,7 +276,12 @@ const Login: React.FC = () => {
           className="surface animate-fade-up rounded-2xl p-6 sm:p-7"
           style={{ animationDelay: '100ms' }}
         >
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form
+            onSubmit={(event) => {
+              void handleSubmit(event);
+            }}
+            className="space-y-5"
+          >
             <div className="space-y-2">
               <label htmlFor="email" className="text-sm font-medium text-zinc-200">
                 Email address

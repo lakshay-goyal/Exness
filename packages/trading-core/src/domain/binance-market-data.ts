@@ -1,4 +1,5 @@
 import type { ParsedLivePrice } from '@repo/types/trading-core/domain/binance-market-data';
+
 import { marketSymbolMapper } from './symbols';
 
 export const BINANCE_SPOT_WS_BASE = 'wss://stream.binance.com:9443';
@@ -19,7 +20,7 @@ export const parseBinanceBookTickerMessage = (raw: unknown): ParsedLivePrice | n
   const message = raw as { stream?: string; data?: Record<string, unknown> };
   const eventData = message.data ?? (raw as Record<string, unknown>);
 
-  const symbol = String(eventData.s ?? '').toUpperCase();
+  const symbol = typeof eventData.s === 'string' ? eventData.s.toUpperCase() : '';
   if (!symbol) return null;
 
   const bid = Number(eventData.b);

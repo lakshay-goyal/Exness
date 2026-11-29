@@ -1,10 +1,10 @@
 import { validateBody, validateHeaders, validateQuery } from '@repo/validation/middleware';
 import { describe, expect, mock, test } from 'bun:test';
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 
 const fakeRes = () => {
-  const res = { statusCode: 0, body: undefined as unknown } as {
+  const res = { statusCode: 0, body: undefined } as {
     statusCode: number;
     body: unknown;
     status: (code: number) => typeof res;
@@ -27,7 +27,7 @@ const run = async (
 ): Promise<{ res: ReturnType<typeof fakeRes>; next: ReturnType<typeof mock> }> => {
   const res = fakeRes();
   const next = mock(() => {});
-  await middleware(req as Request, res as unknown as Response, next as unknown as NextFunction);
+  await middleware(req as Request, res as unknown as Response, next);
   return { res, next };
 };
 

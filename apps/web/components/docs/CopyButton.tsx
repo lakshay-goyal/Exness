@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { ReactElement } from 'react';
 import { Check, Copy } from 'lucide-react';
+import type { ReactElement } from 'react';
+import { useEffect, useState } from 'react';
 
 export function CopyButton({ value }: { value: string }): ReactElement {
   const [copied, setCopied] = useState(false);

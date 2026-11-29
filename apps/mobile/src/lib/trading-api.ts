@@ -1,6 +1,7 @@
 import { TradingApiClient } from '@repo/api-client';
 import type { TradingGateway } from '@repo/state';
 import type { Candle as BackendCandle, CandleInterval } from '@repo/types';
+
 import { BACKEND_URL } from './auth-client';
 import { getMobileAccessToken } from './mobile-auth-api';
 

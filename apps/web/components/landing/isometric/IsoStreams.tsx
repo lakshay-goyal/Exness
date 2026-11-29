@@ -1,8 +1,17 @@
-import { useId, type ReactElement, type ReactNode } from 'react';
-import { cleanId, iso, pathOf, planeMatrix, pts, type Vec3 } from './isometric';
-import { Chip, Cylinder, IsoSvg, Packet, Prism, PROFIT, VIOLET, type CSSVars } from './IsoKit';
+import { type ReactElement, type ReactNode, useId } from 'react';
 
-function Face({ plane, at, children }: { plane: 'top' | 'left' | 'right'; at: Vec3; children: ReactNode }): ReactElement {
+import { Chip, type CSSVars, Cylinder, IsoSvg, Packet, Prism, PROFIT, VIOLET } from './IsoKit';
+import { cleanId, iso, pathOf, planeMatrix, pts, type Vec3 } from './isometric';
+
+function Face({
+  plane,
+  at,
+  children,
+}: {
+  plane: 'top' | 'left' | 'right';
+  at: Vec3;
+  children: ReactNode;
+}): ReactElement {
   return <g transform={planeMatrix(plane, at)}>{children}</g>;
 }
 
@@ -11,12 +20,30 @@ function Seam({ x, y, w, h }: { x: number; y: number; w: number; h: number }): R
   return (
     <g fill="none">
       <rect x={x} y={y} width={w} height={h} rx={1} stroke="rgba(0,0,0,0.55)" strokeWidth={0.8} />
-      <path d={`M${x + 1} ${y + h + 0.7} H${x + w - 0.5}`} stroke="rgba(255,255,255,0.07)" strokeWidth={0.6} />
+      <path
+        d={`M${x + 1} ${y + h + 0.7} H${x + w - 0.5}`}
+        stroke="rgba(255,255,255,0.07)"
+        strokeWidth={0.6}
+      />
     </g>
   );
 }
 
-function Led({ u, x, y, color, delay = 0, dur = 2.6 }: { u: string; x: number; y: number; color: string; delay?: number; dur?: number }): ReactElement {
+function Led({
+  u,
+  x,
+  y,
+  color,
+  delay = 0,
+  dur = 2.6,
+}: {
+  u: string;
+  x: number;
+  y: number;
+  color: string;
+  delay?: number;
+  dur?: number;
+}): ReactElement {
   return (
     <g>
       <circle cx={x} cy={y} r={4.5} fill={color} opacity={0.12} filter={`url(#${u}-tight)`} />
@@ -33,11 +60,25 @@ function Led({ u, x, y, color, delay = 0, dur = 2.6 }: { u: string; x: number; y
   );
 }
 
-function Port({ x, y, w = 5, h = 3 }: { x: number; y: number; w?: number; h?: number }): ReactElement {
+function Port({
+  x,
+  y,
+  w = 5,
+  h = 3,
+}: {
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+}): ReactElement {
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} rx={0.5} fill="#060608" />
-      <path d={`M${x + 0.4} ${y + h + 0.5} H${x + w - 0.4}`} stroke="rgba(255,255,255,0.09)" strokeWidth={0.5} />
+      <path
+        d={`M${x + 0.4} ${y + h + 0.5} H${x + w - 0.4}`}
+        stroke="rgba(255,255,255,0.09)"
+        strokeWidth={0.5}
+      />
     </g>
   );
 }
@@ -132,21 +173,98 @@ export function IsoStreams({ className }: { className?: string }): ReactElement 
         {/* ---------- stream tray ---------- */}
         <Prism u={u} x={-TX} y={-TY} w={TX * 2} d={TY * 2} h={TH}>
           {/* recessed channel floor + inner back walls */}
-          <polygon points={pts([-TX + 3, -TY + 3, TH], [TX - 3, -TY + 3, TH], [TX - 3, TY - 3, TH], [-TX + 3, TY - 3, TH])} fill="#101014" />
-          <polygon points={pts([-TX + 3, -TY + 3, TH], [TX - 3, -TY + 3, TH], [TX - 3, -TY + 3, TH - 2], [-TX + 3, -TY + 3, TH - 2])} fill="#1c1c22" />
-          <polygon points={pts([-TX + 3, -TY + 3, TH], [-TX + 3, TY - 3, TH], [-TX + 3, TY - 3, TH - 2], [-TX + 3, -TY + 3, TH - 2])} fill="#17171c" />
+          <polygon
+            points={pts(
+              [-TX + 3, -TY + 3, TH],
+              [TX - 3, -TY + 3, TH],
+              [TX - 3, TY - 3, TH],
+              [-TX + 3, TY - 3, TH],
+            )}
+            fill="#101014"
+          />
+          <polygon
+            points={pts(
+              [-TX + 3, -TY + 3, TH],
+              [TX - 3, -TY + 3, TH],
+              [TX - 3, -TY + 3, TH - 2],
+              [-TX + 3, -TY + 3, TH - 2],
+            )}
+            fill="#1c1c22"
+          />
+          <polygon
+            points={pts(
+              [-TX + 3, -TY + 3, TH],
+              [-TX + 3, TY - 3, TH],
+              [-TX + 3, TY - 3, TH - 2],
+              [-TX + 3, -TY + 3, TH - 2],
+            )}
+            fill="#17171c"
+          />
           {/* slot markings */}
           {SLOTS.map((sx) => (
-            <path key={sx} d={pathOf([[sx - SLOT / 2, -TY + 4, TH - 1.9], [sx - SLOT / 2, TY - 4, TH - 1.9]])} stroke="rgba(255,255,255,0.05)" strokeWidth={0.6} />
+            <path
+              key={sx}
+              d={pathOf([
+                [sx - SLOT / 2, -TY + 4, TH - 1.9],
+                [sx - SLOT / 2, TY - 4, TH - 1.9],
+              ])}
+              stroke="rgba(255,255,255,0.05)"
+              strokeWidth={0.6}
+            />
           ))}
           {/* write head (tail) + read head (head) light strips on the front-left face */}
-          <path d={pathOf([[-TX + 4, TY, TH / 2], [-TX + 22, TY, TH / 2]])} stroke={VIOLET} strokeWidth={1.1} strokeLinecap="round" filter={`url(#${u}-bloom)`} />
-          <path d={pathOf([[TX - 22, TY, TH / 2], [TX - 4, TY, TH / 2]])} stroke={PROFIT} strokeWidth={1.1} strokeLinecap="round" filter={`url(#${u}-bloom)`} />
-          <path d={pathOf([[TX, TY - 4, TH / 2], [TX, -TY + 4, TH / 2]])} stroke="rgba(0,0,0,0.5)" strokeWidth={1.2} />
+          <path
+            d={pathOf([
+              [-TX + 4, TY, TH / 2],
+              [-TX + 22, TY, TH / 2],
+            ])}
+            stroke={VIOLET}
+            strokeWidth={1.1}
+            strokeLinecap="round"
+            filter={`url(#${u}-bloom)`}
+          />
+          <path
+            d={pathOf([
+              [TX - 22, TY, TH / 2],
+              [TX - 4, TY, TH / 2],
+            ])}
+            stroke={PROFIT}
+            strokeWidth={1.1}
+            strokeLinecap="round"
+            filter={`url(#${u}-bloom)`}
+          />
+          <path
+            d={pathOf([
+              [TX, TY - 4, TH / 2],
+              [TX, -TY + 4, TH / 2],
+            ])}
+            stroke="rgba(0,0,0,0.5)"
+            strokeWidth={1.2}
+          />
         </Prism>
         {/* light spill of the strips onto the floor */}
-        <polygon points={pts([-TX + 2, TY + 1, 0], [-TX + 26, TY + 1, 0], [-TX + 26, TY + 12, 0], [-TX + 2, TY + 12, 0])} fill={VIOLET} opacity={0.18} filter={`url(#${u}-soft)`} />
-        <polygon points={pts([TX - 26, TY + 1, 0], [TX - 2, TY + 1, 0], [TX - 2, TY + 12, 0], [TX - 26, TY + 12, 0])} fill={PROFIT} opacity={0.14} filter={`url(#${u}-soft)`} />
+        <polygon
+          points={pts(
+            [-TX + 2, TY + 1, 0],
+            [-TX + 26, TY + 1, 0],
+            [-TX + 26, TY + 12, 0],
+            [-TX + 2, TY + 12, 0],
+          )}
+          fill={VIOLET}
+          opacity={0.18}
+          filter={`url(#${u}-soft)`}
+        />
+        <polygon
+          points={pts(
+            [TX - 26, TY + 1, 0],
+            [TX - 2, TY + 1, 0],
+            [TX - 2, TY + 12, 0],
+            [TX - 26, TY + 12, 0],
+          )}
+          fill={PROFIT}
+          opacity={0.14}
+          filter={`url(#${u}-soft)`}
+        />
 
         {/* entries, painted back (tail) to front (head) so they occlude correctly */}
         <g className={`${u}-conv`}>
@@ -164,17 +282,58 @@ export function IsoStreams({ className }: { className?: string }): ReactElement 
         <EngineNode u={u} c={PRODUCER} />
 
         {/* traffic */}
-        <Packet u={u} r={1.6} from={iso(...inRail[0])} to={iso(...inRail[1])} dur={CYCLE} delay={-0.4} color={VIOLET} />
-        <Packet u={u} r={1.6} from={iso(...outRail[0])} to={iso(...outRail[1])} dur={CYCLE} delay={0.9} />
-        <Packet u={u} r={1.4} from={iso(...pgRail[0])} to={iso(...pgRail[1])} dur={CYCLE} delay={1.6} color={PROFIT} />
+        <Packet
+          u={u}
+          r={1.6}
+          from={iso(...inRail[0])}
+          to={iso(...inRail[1])}
+          dur={CYCLE}
+          delay={-0.4}
+          color={VIOLET}
+        />
+        <Packet
+          u={u}
+          r={1.6}
+          from={iso(...outRail[0])}
+          to={iso(...outRail[1])}
+          dur={CYCLE}
+          delay={0.9}
+        />
+        <Packet
+          u={u}
+          r={1.4}
+          from={iso(...pgRail[0])}
+          to={iso(...pgRail[1])}
+          dur={CYCLE}
+          delay={1.6}
+          color={PROFIT}
+        />
 
-        <Chip u={u} at={[-104, -80]} accent={VIOLET} className="iso-float" style={{ '--lift': '-3px' }}>
+        <Chip
+          u={u}
+          at={[-104, -80]}
+          accent={VIOLET}
+          className="iso-float"
+          style={{ '--lift': '-3px' }}
+        >
           engine · XADD
         </Chip>
-        <Chip u={u} at={[32, -50]} accent="#e4e4e7" className="iso-float" style={{ '--delay': '1.2s', '--lift': '-3px' }}>
+        <Chip
+          u={u}
+          at={[32, -50]}
+          accent="#e4e4e7"
+          className="iso-float"
+          style={{ '--delay': '1.2s', '--lift': '-3px' }}
+        >
           stream:dbStorage
         </Chip>
-        <Chip u={u} at={[110, -82]} accent={PROFIT} className="iso-float" style={{ '--delay': '2.1s', '--lift': '-3px' }}>
+        <Chip
+          u={u}
+          at={[110, -82]}
+          accent={PROFIT}
+          className="iso-float"
+          style={{ '--delay': '2.1s', '--lift': '-3px' }}
+        >
           XREADGROUP · ack
         </Chip>
       </g>
@@ -192,11 +351,30 @@ function Entry({ u, cx, seq }: { u: string; cx: number; seq: number }): ReactEle
         <Seam x={2} y={2} w={EW * 2 - 4} h={EH - 4} />
       </Face>
       <Face plane="right" at={[x + EW * 2, ED, z + EH]}>
-        <path d={`M3 ${EH / 2} H${7 + ((seq * 5) % 11)}`} stroke="rgba(255,255,255,0.28)" strokeWidth={1} strokeLinecap="round" />
-        <path d={`M3 ${EH / 2 + 2.6} H${6 + ((seq * 3) % 7)}`} stroke="rgba(255,255,255,0.12)" strokeWidth={0.8} strokeLinecap="round" />
+        <path
+          d={`M3 ${EH / 2} H${7 + ((seq * 5) % 11)}`}
+          stroke="rgba(255,255,255,0.28)"
+          strokeWidth={1}
+          strokeLinecap="round"
+        />
+        <path
+          d={`M3 ${EH / 2 + 2.6} H${6 + ((seq * 3) % 7)}`}
+          stroke="rgba(255,255,255,0.12)"
+          strokeWidth={0.8}
+          strokeLinecap="round"
+        />
       </Face>
       <Face plane="top" at={[x, -ED, z + EH]}>
-        <rect x={3} y={3} width={EW * 2 - 6} height={ED * 2 - 6} rx={1.2} stroke="rgba(0,0,0,0.35)" strokeWidth={0.6} fill="none" />
+        <rect
+          x={3}
+          y={3}
+          width={EW * 2 - 6}
+          height={ED * 2 - 6}
+          rx={1.2}
+          stroke="rgba(0,0,0,0.35)"
+          strokeWidth={0.6}
+          fill="none"
+        />
       </Face>
     </Prism>
   );
@@ -243,7 +421,14 @@ function PgNode({ u, c }: { u: string; c: [number, number] }): ReactElement {
         const [lx, ly] = iso(cx + PG_R * 0.62, cy + PG_R * 0.62, z + 4);
         return (
           <Cylinder key={k} u={u} x={cx} y={cy} z={z} r={PG_R} h={7.5} shadow={k === 0}>
-            <circle cx={lx} cy={ly} r={3.2} fill={k === 2 ? PROFIT : '#ffffff'} opacity={0.1} filter={`url(#${u}-tight)`} />
+            <circle
+              cx={lx}
+              cy={ly}
+              r={3.2}
+              fill={k === 2 ? PROFIT : '#ffffff'}
+              opacity={0.1}
+              filter={`url(#${u}-tight)`}
+            />
             <circle
               cx={lx}
               cy={ly}
@@ -274,8 +459,26 @@ function EngineNode({ u, c }: { u: string; c: [number, number] }): ReactElement 
         const z = 4 + 2 + k * 14;
         return (
           <g key={k}>
-            <Prism u={u} x={x + 2} y={y + 2} z={z - 2} w={N * 2 - 4} d={N * 2 - 4} h={2} tone="dark" />
-            <Prism u={u} x={x} y={y} z={z} w={N * 2} d={N * 2} h={12} tone={k === 1 ? 'lit' : 'default'}>
+            <Prism
+              u={u}
+              x={x + 2}
+              y={y + 2}
+              z={z - 2}
+              w={N * 2 - 4}
+              d={N * 2 - 4}
+              h={2}
+              tone="dark"
+            />
+            <Prism
+              u={u}
+              x={x}
+              y={y}
+              z={z}
+              w={N * 2}
+              d={N * 2}
+              h={12}
+              tone={k === 1 ? 'lit' : 'default'}
+            >
               <Face plane="left" at={[x, cy + N, z + 12]}>
                 <Seam x={2} y={2} w={N * 2 - 4} h={8} />
                 <g stroke="rgba(0,0,0,0.6)" strokeWidth={1}>
@@ -285,7 +488,14 @@ function EngineNode({ u, c }: { u: string; c: [number, number] }): ReactElement 
                 </g>
               </Face>
               <Face plane="right" at={[x + N * 2, cy + N, z + 12]}>
-                <Led u={u} x={6} y={6} color={k === 0 ? PROFIT : '#ffffff'} delay={k * 0.8} dur={2.2 + k * 0.5} />
+                <Led
+                  u={u}
+                  x={6}
+                  y={6}
+                  color={k === 0 ? PROFIT : '#ffffff'}
+                  delay={k * 0.8}
+                  dur={2.2 + k * 0.5}
+                />
                 <Port x={14} y={4.5} />
                 <Port x={21} y={4.5} />
               </Face>
@@ -294,9 +504,26 @@ function EngineNode({ u, c }: { u: string; c: [number, number] }): ReactElement 
         );
       })}
       <Face plane="top" at={[x, y, topZ]}>
-        <rect x={4} y={4} width={N * 2 - 8} height={N * 2 - 8} rx={2} fill={`url(#${u}-glass)`} stroke="rgba(0,0,0,0.7)" strokeWidth={0.8} />
+        <rect
+          x={4}
+          y={4}
+          width={N * 2 - 8}
+          height={N * 2 - 8}
+          rx={2}
+          fill={`url(#${u}-glass)`}
+          stroke="rgba(0,0,0,0.7)"
+          strokeWidth={0.8}
+        />
         <circle cx={N} cy={N} r={13} fill={`url(#${u}-violet)`} />
-        <circle cx={N} cy={N} r={9} stroke="#c4b5fd" strokeOpacity={0.5} strokeWidth={0.8} strokeDasharray="6 3 1.5 3" />
+        <circle
+          cx={N}
+          cy={N}
+          r={9}
+          stroke="#c4b5fd"
+          strokeOpacity={0.5}
+          strokeWidth={0.8}
+          strokeDasharray="6 3 1.5 3"
+        />
         <circle cx={N} cy={N} r={2.6} fill="#ede9fe" filter={`url(#${u}-bloom)`} />
       </Face>
     </g>

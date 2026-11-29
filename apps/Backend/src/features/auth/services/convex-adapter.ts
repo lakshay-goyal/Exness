@@ -2,7 +2,12 @@ import { api, getDb } from '@repo/db';
 import type { AuthModel } from '@repo/types/backend/features/auth/services/convex-adapter';
 import { type CleanedWhere, createAdapterFactory } from 'better-auth/adapters';
 
-const AUTH_MODELS: readonly string[] = ['authUser', 'authSession', 'authAccount', 'authVerification'];
+const AUTH_MODELS: readonly string[] = [
+  'authUser',
+  'authSession',
+  'authAccount',
+  'authVerification',
+];
 
 const toModel = (model: string): AuthModel => {
   if (!AUTH_MODELS.includes(model)) {
@@ -17,9 +22,9 @@ const toWhere = (where: CleanedWhere[] = []) =>
   where.map(({ field, operator, value, connector, mode }) => ({
     field,
     operator,
-    value: value instanceof Date ? value.toISOString() : value,
+    value,
     connector,
-    ...(mode === undefined ? {} : { mode }),
+    mode,
   }));
 
 const withoutUndefined = (data: Record<string, unknown>): Record<string, unknown> =>
@@ -46,7 +51,10 @@ export const convexAdapter = () =>
         return created as typeof data;
       },
       findOne: async ({ model, where }) =>
-        (await getDb().query(api.betterAuth.findOne, { model: toModel(model), where: toWhere(where) })) as never,
+        (await getDb().query(api.betterAuth.findOne, {
+          model: toModel(model),
+          where: toWhere(where),
+        })) as never,
       findMany: async ({ model, where, limit, offset, sortBy }) =>
         (await getDb().query(api.betterAuth.findMany, {
           model: toModel(model),
@@ -70,9 +78,15 @@ export const convexAdapter = () =>
           update: withoutUndefined(update),
         }),
       delete: async ({ model, where }) => {
-        await getDb().mutation(api.betterAuth.deleteMany, { model: toModel(model), where: toWhere(where) });
+        await getDb().mutation(api.betterAuth.deleteMany, {
+          model: toModel(model),
+          where: toWhere(where),
+        });
       },
       deleteMany: async ({ model, where }) =>
-        getDb().mutation(api.betterAuth.deleteMany, { model: toModel(model), where: toWhere(where) }),
+        getDb().mutation(api.betterAuth.deleteMany, {
+          model: toModel(model),
+          where: toWhere(where),
+        }),
     }),
   });

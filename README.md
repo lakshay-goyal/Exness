@@ -237,3 +237,38 @@ About **$7–8/month** in total, compared with about $35/month for the old singl
 - **Monorepo**: Turborepo + Bun workspaces
 - **Infrastructure**: Cloudflare Workers, Containers, Durable Objects, R2; Terraform (Cloudflare + Upstash providers); Docker Compose for local
 - **CI/CD**: GitHub Actions — push-to-deploy (Terraform → Convex → Wrangler)
+
+## Code quality
+
+Use Bun 1.3.14 (the development/CI version in `packageManager`) from the repository root. ESLint uses one root configuration for every
+workspace and the maintenance scripts; workspace `lint` commands use the same rules.
+Warnings fail the check. The shared presets live in `packages/eslint-config`.
+
+| Command                | Purpose                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| `bun run check`        | Check formatting, lint, TypeScript, and all unit/architecture tests |
+| `bun run lint`         | Check JavaScript and TypeScript across the repository               |
+| `bun run lint:fix`     | Apply automatic ESLint fixes, including import ordering             |
+| `bun run format`       | Format all supported source, config, and documentation files        |
+| `bun run format:check` | Verify formatting without modifying files                           |
+| `bun run check-types`  | Type-check apps, shared packages, and maintenance scripts           |
+
+Run `bun run lint:fix` followed by `bun run format` before committing. ESLint
+checks unused variables and parameters, explicit `any`, unsafe type operations,
+unhandled/misused promises, exhaustive union switches, React Hooks, and sorted
+imports/exports. Named contracts belong in `@repo/types`; focused and skipped
+unit tests are rejected. Prefix deliberately unused callback parameters with `_`. Handle
+asynchronous errors explicitly; use `void` only when deliberately discarding a
+promise whose errors are already handled. Type-only dependencies use `import type`.
+
+Prettier owns formatting and Tailwind class ordering. Its rules are in
+`.prettierrc`; `.editorconfig` sets matching whitespace defaults for editors.
+Generated code, native build directories, dependencies, credentials, and build
+outputs are excluded from formatting and linting. Do not hand-edit generated files.
+Configure your editor to use the workspace's ESLint and Prettier installations.
+
+Tool versions are pinned and installs use `bun.lock`. Mobile also checks unchecked
+array/index access. Next.js builds enforce lint and type checks.
+
+The Code quality workflow checks all workspaces, including mobile, on pull requests
+and pushes to `main`. Deployment also requires formatting and lint to pass.

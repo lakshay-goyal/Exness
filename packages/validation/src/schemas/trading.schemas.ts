@@ -1,9 +1,9 @@
+import { ERROR_MESSAGES, VALIDATION } from '@repo/types/constants';
 import type {
-  GetOrdersQueryInput,
   CloseOrderInput,
   CreateOrderInput,
+  GetOrdersQueryInput,
 } from '@repo/types/validation';
-import { ERROR_MESSAGES, VALIDATION } from '@repo/types/constants';
 import {
   IdSchema,
   NonNegativeNumberSchema,

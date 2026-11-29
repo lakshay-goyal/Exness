@@ -1,8 +1,9 @@
-import type { CreateUserCommand, EngineResponse } from '@repo/types';
 import { DEFAULTS } from '@repo/config';
-import { users } from '../state/users.js';
-import { closeOrders, openOrders } from '../state/orders.js';
+import type { CreateUserCommand, EngineResponse } from '@repo/types';
+
 import { publishPersistenceEvent } from '../../infrastructure/persistence-events.js';
+import { closeOrders, openOrders } from '../state/orders.js';
+import { users } from '../state/users.js';
 
 export const createUserFunction = async (command: CreateUserCommand): Promise<EngineResponse> => {
   const user = users.find((u) => u.userId === command.userId || u.userEmail === command.userEmail);

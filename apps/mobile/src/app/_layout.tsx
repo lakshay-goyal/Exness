@@ -1,10 +1,12 @@
 import '../global.css';
 import 'react-native-ease/nativewind';
+
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { PressablesConfig } from 'pressto';
-import { ReactNode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
@@ -12,7 +14,7 @@ import { Provider } from 'react-redux';
 import { getKeyboardControllerPackage } from '@/lib/keyboard-controller';
 import { makeStore } from '@/lib/store';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch((error: unknown) => console.warn(error));
 SplashScreen.setOptions({
   duration: 700,
   fade: true,
@@ -23,8 +25,8 @@ export default function RootLayout() {
   const [store] = useState(makeStore);
 
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync('#ffffff');
-    SplashScreen.hideAsync();
+    SystemUI.setBackgroundColorAsync('#ffffff').catch((error: unknown) => console.warn(error));
+    SplashScreen.hideAsync().catch((error: unknown) => console.warn(error));
   }, []);
 
   return (

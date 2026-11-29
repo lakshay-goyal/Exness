@@ -1,16 +1,38 @@
-# Dependency directories
+# Local tooling, dependencies, build outputs, and caches
+.git/
 node_modules/
-bun.lockb
 bun.lock
+bun.lockb
+.claude/
+**/.next/
+**/.next-dev/
+**/.open-next/
+**/.turbo/
+**/.expo/
+**/.wrangler/
+**/.vercel/
+**/.terraform/
+**/.cache/
+**/dist/
+**/build/
+**/out/
+**/coverage/
+**/web-build/
+**/ios/
+**/android/
+**/board/
 
-# Build outputs and caches
-dist/
-.next/
-.turbo/
-build/
-out/
-coverage/
-
-# Generated files
+# Generated files are owned by their code generators
 **/generated/
+**/_generated/
 **/prisma/migrations/
+**/*.tsbuildinfo
+**/worker-configuration.d.ts
+**/next-env.d.ts
+**/expo-env.d.ts
+
+# Credentials and environment files
+**/.env*
+**/.dev.vars*
+**/*.pem
+**/*.key

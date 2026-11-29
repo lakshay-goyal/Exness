@@ -1,6 +1,7 @@
 import type { CSSVars, Tone } from '@repo/types/web/components/landing/isometric/IsoKit';
 import type { ReactElement, ReactNode } from 'react';
-import { type PrismSpec, type Vec2, cylinder, iso, isoEllipse, prism, pts } from './isometric';
+
+import { cylinder, iso, isoEllipse, prism, type PrismSpec, pts, type Vec2 } from './isometric';
 
 /* ------------------------------------------------------------------
  * Shared SVG building blocks for the isometric illustrations.
@@ -232,7 +233,12 @@ export function CastShadow({
     [x + dx, y2 + dy, z],
     [x, y2, z],
   );
-  const ao = pts([x - 1.5, y - 1.5, z], [x2 + 2.5, y - 1.5, z], [x2 + 2.5, y2 + 2.5, z], [x - 1.5, y2 + 2.5, z]);
+  const ao = pts(
+    [x - 1.5, y - 1.5, z],
+    [x2 + 2.5, y - 1.5, z],
+    [x2 + 2.5, y2 + 2.5, z],
+    [x - 1.5, y2 + 2.5, z],
+  );
   return (
     <g opacity={opacity} pointerEvents="none">
       <polygon points={hull} fill="#000" opacity={0.42} filter={`url(#${u}-soft)`} />
@@ -292,9 +298,21 @@ export function Prism({
       {h > 2 ? (
         <>
           {/* bevelled vertical corner: catches a little light near the top */}
-          <line x1={cx1} y1={cy1} x2={cx2} y2={cy2} stroke="rgba(255,255,255,0.07)" strokeWidth={0.6} />
+          <line
+            x1={cx1}
+            y1={cy1}
+            x2={cx2}
+            y2={cy2}
+            stroke="rgba(255,255,255,0.07)"
+            strokeWidth={0.6}
+          />
           {/* hairline seam where the two shaded faces meet the floor */}
-          <polyline points={pts([x, y2, z], [x2, y2, z], [x2, y, z])} stroke="rgba(0,0,0,0.5)" strokeWidth={0.8} fill="none" />
+          <polyline
+            points={pts([x, y2, z], [x2, y2, z], [x2, y, z])}
+            stroke="rgba(0,0,0,0.5)"
+            strokeWidth={0.8}
+            fill="none"
+          />
         </>
       ) : null}
       {/* specular bevel along the two near edges of the top face */}
@@ -341,21 +359,46 @@ export function Cylinder({
   const c = cylinder(x, y, z, r, h);
   const { cx, cy, rx, ry } = c.top;
   const withShadow = shadow ?? z === 0;
-  const sh = isoEllipse(x + Math.min(h, 90) * SHADOW_DIR[0] * 0.5, y + Math.min(h, 90) * SHADOW_DIR[1] * 0.5, z, r * 1.08);
+  const sh = isoEllipse(
+    x + Math.min(h, 90) * SHADOW_DIR[0] * 0.5,
+    y + Math.min(h, 90) * SHADOW_DIR[1] * 0.5,
+    z,
+    r * 1.08,
+  );
   const ao = c.bottom;
   return (
     <g className={className} style={style}>
       {withShadow ? (
         <g pointerEvents="none">
-          <ellipse cx={sh.cx} cy={sh.cy} rx={sh.rx * 1.12} ry={sh.ry * 1.12} fill="#000" opacity={0.4} filter={`url(#${u}-soft)`} />
-          <ellipse cx={ao.cx} cy={ao.cy + 0.5} rx={ao.rx + 1.5} ry={ao.ry + 1} fill="#000" opacity={0.7} filter={`url(#${u}-tight)`} />
+          <ellipse
+            cx={sh.cx}
+            cy={sh.cy}
+            rx={sh.rx * 1.12}
+            ry={sh.ry * 1.12}
+            fill="#000"
+            opacity={0.4}
+            filter={`url(#${u}-soft)`}
+          />
+          <ellipse
+            cx={ao.cx}
+            cy={ao.cy + 0.5}
+            rx={ao.rx + 1.5}
+            ry={ao.ry + 1}
+            fill="#000"
+            opacity={0.7}
+            filter={`url(#${u}-tight)`}
+          />
         </g>
       ) : null}
       <path d={c.side} fill={`url(#${u}-cyl)`} />
       {h > 3 ? <path d={c.side} fill={`url(#${u}-cyl-ao)`} /> : null}
       <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={topFill ?? `url(#${u}-disc)`} />
       {/* far rim: faint; near rim: specular bevel */}
-      <path d={`M${cx - rx} ${cy} A${rx} ${ry} 0 0 1 ${cx + rx} ${cy}`} stroke="rgba(255,255,255,0.08)" strokeWidth={0.6} />
+      <path
+        d={`M${cx - rx} ${cy} A${rx} ${ry} 0 0 1 ${cx + rx} ${cy}`}
+        stroke="rgba(255,255,255,0.08)"
+        strokeWidth={0.6}
+      />
       <path
         d={`M${cx - rx} ${cy} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy}`}
         stroke="rgba(255,255,255,0.3)"
@@ -368,13 +411,39 @@ export function Cylinder({
 }
 
 /** Soft contact shadow under an object, on the z=0 plane, cast toward the front-right. */
-export function Shadow({ x, y, r, u, opacity = 1 }: { x: number; y: number; r: number; u: string; opacity?: number }): ReactElement {
+export function Shadow({
+  x,
+  y,
+  r,
+  u,
+  opacity = 1,
+}: {
+  x: number;
+  y: number;
+  r: number;
+  u: string;
+  opacity?: number;
+}): ReactElement {
   const core = isoEllipse(x, y, 0, r * 0.62);
   const cast = isoEllipse(x + r * 0.28, y + r * 0.1, 0, r);
   return (
     <g opacity={opacity} pointerEvents="none">
-      <ellipse cx={cast.cx} cy={cast.cy} rx={cast.rx} ry={cast.ry} fill={`url(#${u}-shadow)`} opacity={0.75} />
-      <ellipse cx={core.cx} cy={core.cy} rx={core.rx} ry={core.ry} fill={`url(#${u}-ao)`} opacity={0.6} />
+      <ellipse
+        cx={cast.cx}
+        cy={cast.cy}
+        rx={cast.rx}
+        ry={cast.ry}
+        fill={`url(#${u}-shadow)`}
+        opacity={0.75}
+      />
+      <ellipse
+        cx={core.cx}
+        cy={core.cy}
+        rx={core.rx}
+        ry={core.ry}
+        fill={`url(#${u}-ao)`}
+        opacity={0.6}
+      />
     </g>
   );
 }
@@ -399,7 +468,12 @@ export function Floor({
   cy?: number;
 }): ReactElement {
   const s = size;
-  const diamond = pts([cx - s, cy - s, 0], [cx + s, cy - s, 0], [cx + s, cy + s, 0], [cx - s, cy + s, 0]);
+  const diamond = pts(
+    [cx - s, cy - s, 0],
+    [cx + s, cy - s, 0],
+    [cx + s, cy + s, 0],
+    [cx - s, cy + s, 0],
+  );
   const c = iso(cx, cy, 0);
   const lines: string[] = [];
   if (step > 0) {
@@ -411,8 +485,21 @@ export function Floor({
   const fadeId = `${u}-floor-mask-${Math.round(s)}`;
   return (
     <g pointerEvents="none">
-      <mask id={fadeId} maskUnits="userSpaceOnUse" x={c[0] - s * 2} y={c[1] - s * 1.2} width={s * 4} height={s * 2.4}>
-        <ellipse cx={c[0]} cy={c[1]} rx={s * 1.25} ry={s * 0.72} fill={`url(#${u}-floor-fade-mask)`} />
+      <mask
+        id={fadeId}
+        maskUnits="userSpaceOnUse"
+        x={c[0] - s * 2}
+        y={c[1] - s * 1.2}
+        width={s * 4}
+        height={s * 2.4}
+      >
+        <ellipse
+          cx={c[0]}
+          cy={c[1]}
+          rx={s * 1.25}
+          ry={s * 0.72}
+          fill={`url(#${u}-floor-fade-mask)`}
+        />
       </mask>
       <polygon points={diamond} fill={`url(#${u}-floor-fade)`} />
       {lines.length ? (
@@ -484,7 +571,14 @@ export function Packet({
   };
   return (
     <g className="iso-travel" style={style}>
-      <circle cx={from[0]} cy={from[1]} r={r * 2.6} fill={color} opacity={0.14} filter={`url(#${u}-blur)`} />
+      <circle
+        cx={from[0]}
+        cy={from[1]}
+        r={r * 2.6}
+        fill={color}
+        opacity={0.14}
+        filter={`url(#${u}-blur)`}
+      />
       <circle cx={from[0]} cy={from[1]} r={r} fill={color} />
       <circle cx={from[0] - r * 0.3} cy={from[1] - r * 0.3} r={r * 0.4} fill="#fff" opacity={0.8} />
     </g>

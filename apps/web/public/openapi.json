@@ -515,7 +515,11 @@
                       "type": "object",
                       "properties": {
                         "status": { "type": "string", "example": "success" },
-                        "message": { "type": "number", "description": "The current account balance.", "example": 500000 }
+                        "message": {
+                          "type": "number",
+                          "description": "The current account balance.",
+                          "example": 500000
+                        }
                       }
                     }
                   }
@@ -590,7 +594,11 @@
                       "type": "object",
                       "properties": {
                         "message": { "type": "string", "example": "Order created successfully" },
-                        "orderId": { "type": "string", "format": "uuid", "example": "7c489c62-e6bd-4e92-9694-813bebfce1ba" }
+                        "orderId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "example": "7c489c62-e6bd-4e92-9694-813bebfce1ba"
+                        }
                       }
                     }
                   }
@@ -837,7 +845,11 @@
         "properties": {
           "symbol": { "type": "string", "example": "BTC" },
           "name": { "type": "string", "example": "Bitcoin" },
-          "imageUrl": { "type": "string", "format": "uri", "example": "https://img.freepik.com/free-vector/cryptocurrency-bitcoin-golden-coin-background_1017-31505.jpg" }
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://img.freepik.com/free-vector/cryptocurrency-bitcoin-golden-coin-background_1017-31505.jpg"
+          }
         }
       },
       "LatestPrice": {
@@ -854,40 +866,93 @@
         "type": "object",
         "required": ["symbol", "type", "quantity", "leverage", "bid", "ask"],
         "properties": {
-          "symbol": { "type": "string", "description": "Asset code (e.g. BTC, ETH, SOL).", "example": "SOL" },
-          "type": { "type": "string", "enum": ["buy", "sell"], "description": "Long (buy) or Short (sell) side.", "example": "buy" },
+          "symbol": {
+            "type": "string",
+            "description": "Asset code (e.g. BTC, ETH, SOL).",
+            "example": "SOL"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["buy", "sell"],
+            "description": "Long (buy) or Short (sell) side.",
+            "example": "buy"
+          },
           "quantity": { "type": "number", "description": "Quantity to order.", "example": 2.5 },
-          "leverage": { "type": "integer", "description": "Ranging from 1 to 100x.", "example": 10 },
-          "bid": { "type": "number", "description": "Current bid price from the live Binance bookTicker feed at order time.", "example": 149.82 },
-          "ask": { "type": "number", "description": "Current ask price from the live Binance bookTicker feed at order time.", "example": 149.85 },
-          "slippage": { "type": "number", "description": "Max slippage percentage tolerated.", "example": 0.5 },
-          "takeProfit": { "type": "number", "description": "Automatic close profit point price.", "example": 150.0 },
-          "stopLoss": { "type": "number", "description": "Automatic protective stop price.", "example": 138.5 }
+          "leverage": {
+            "type": "integer",
+            "description": "Ranging from 1 to 100x.",
+            "example": 10
+          },
+          "bid": {
+            "type": "number",
+            "description": "Current bid price from the live Binance bookTicker feed at order time.",
+            "example": 149.82
+          },
+          "ask": {
+            "type": "number",
+            "description": "Current ask price from the live Binance bookTicker feed at order time.",
+            "example": 149.85
+          },
+          "slippage": {
+            "type": "number",
+            "description": "Max slippage percentage tolerated.",
+            "example": 0.5
+          },
+          "takeProfit": {
+            "type": "number",
+            "description": "Automatic close profit point price.",
+            "example": 150.0
+          },
+          "stopLoss": {
+            "type": "number",
+            "description": "Automatic protective stop price.",
+            "example": 138.5
+          }
         }
       },
       "ActiveOrder": {
         "type": "object",
         "properties": {
-          "orderId": { "type": "string", "format": "uuid", "example": "7c489c62-e6bd-4e92-9694-813bebfce1ba" },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "7c489c62-e6bd-4e92-9694-813bebfce1ba"
+          },
           "symbol": { "type": "string", "example": "SOL" },
           "type": { "type": "string", "enum": ["buy", "sell"], "example": "buy" },
           "quantity": { "type": "number", "example": 2.5 },
           "price": { "type": "number", "example": 142.5 },
           "leverage": { "type": "integer", "example": 10 },
-          "createdAt": { "type": "string", "format": "date-time", "example": "2026-06-08T18:22:45.000Z" }
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-06-08T18:22:45.000Z"
+          }
         }
       },
       "ClosedOrderDetails": {
         "type": "object",
         "properties": {
-          "orderId": { "type": "string", "format": "uuid", "example": "7c489c62-e6bd-4e92-9694-813bebfce1ba" },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "7c489c62-e6bd-4e92-9694-813bebfce1ba"
+          },
           "symbol": { "type": "string", "example": "SOL" },
           "type": { "type": "string", "enum": ["buy", "sell"], "example": "buy" },
           "quantity": { "type": "number", "example": 2.5 },
           "entryPrice": { "type": "number", "example": 142.5 },
           "closePrice": { "type": "number", "example": 145.2 },
-          "pnl": { "type": "number", "description": "Realized profit or loss in virtual currency.", "example": 6.75 },
-          "closedAt": { "type": "string", "format": "date-time", "example": "2026-06-08T18:30:12.000Z" }
+          "pnl": {
+            "type": "number",
+            "description": "Realized profit or loss in virtual currency.",
+            "example": 6.75
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-06-08T18:30:12.000Z"
+          }
         }
       },
       "CandleDataResponse": {

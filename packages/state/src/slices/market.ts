@@ -1,6 +1,7 @@
-import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { marketSymbolMapper } from '@repo/trading-core';
 import type { MarketState } from '@repo/types/state/slices/market';
+
 import type { MarketTick } from '../model';
 
 export const MAX_HISTORY_SAMPLES = 80;

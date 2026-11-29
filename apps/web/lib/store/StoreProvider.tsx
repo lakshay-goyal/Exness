@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useState } from 'react';
 import { Provider } from 'react-redux';
+
 import { makeStore } from './index';
 
 /** One store per browser tab (and per request during SSR, never shared). */

@@ -34,10 +34,13 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.2.18
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Check formatting and lint before deployment
+        run: bun run format:check && bun run lint
 
       - name: Test all packages and application logic
         run: bun run test
@@ -108,7 +111,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.2.18
+          bun-version-file: package.json
 
       - uses: hashicorp/setup-terraform@v4
         with:

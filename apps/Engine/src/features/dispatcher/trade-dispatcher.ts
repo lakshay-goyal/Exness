@@ -1,5 +1,6 @@
 import type { EngineCommand, EngineResponse } from '@repo/types';
 import type { Handlers } from '@repo/types/engine/features/dispatcher/trade-dispatcher';
+
 import { createCloseOrderFunction } from '../orders/close-order.handler.js';
 import { createOrderFunction } from '../orders/create-order.handler.js';
 import { getCloseOrdersFunction } from '../orders/get-closed-orders.handler.js';
@@ -16,6 +17,8 @@ const handlers: Handlers = {
 
 // The RPC server only admits known function names (rpc/engine-server.ts).
 export const tradeFunction = async (command: EngineCommand): Promise<EngineResponse> => {
-  const handler = handlers[command.function] as (input: EngineCommand) => EngineResponse | Promise<EngineResponse>;
+  const handler = handlers[command.function] as (
+    input: EngineCommand,
+  ) => EngineResponse | Promise<EngineResponse>;
   return handler(command);
 };

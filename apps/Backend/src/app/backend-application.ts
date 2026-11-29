@@ -1,15 +1,15 @@
 import { API_ROUTES, config, MESSAGES } from '@repo/config';
+import { globalErrorHandler, notFoundHandler } from '@repo/validation/error-handler';
 import { toNodeHandler } from 'better-auth/node';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 
-import { globalErrorHandler, notFoundHandler } from '@repo/validation/error-handler';
 import { auth } from '../features/auth/services/better-auth.js';
 import { candlesService } from '../features/candles/services/candles.service.js';
 import tradeRouter from '../features/trading/trade.routes.js';
-import { type EngineFetch, EngineClient } from '../infrastructure/engine/engine-client.js';
+import { EngineClient, type EngineFetch } from '../infrastructure/engine/engine-client.js';
 import assetRouter from '../routes/assets.routes.js';
 import authRouter from '../routes/auth.routes.js';
 import balanceRouter from '../routes/balance.routes.js';

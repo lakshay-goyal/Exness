@@ -1,9 +1,9 @@
 'use client';
 
 import type { KpiProps } from '@repo/types/web/components/dashboard/KpiCards';
-
 import { Activity, Gauge, Layers, Wallet } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
+
 import {
   cx,
   formatCurrency,

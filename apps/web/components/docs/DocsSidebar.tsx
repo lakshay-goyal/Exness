@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
-import Link from 'next/link';
 import { ArrowUpRight, BookOpen } from 'lucide-react';
-import { DOC_SECTIONS, ENDPOINT_GROUPS, groupSlug } from '@/components/docs/DocSection';
+import Link from 'next/link';
+import type { ReactElement } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
 import type { DocSectionId } from '@/components/docs/DocSection';
+import { DOC_SECTIONS, ENDPOINT_GROUPS, groupSlug } from '@/components/docs/DocSection';
 import { cn } from '@/lib/utils';
 
 function useActiveSection(): DocSectionId {

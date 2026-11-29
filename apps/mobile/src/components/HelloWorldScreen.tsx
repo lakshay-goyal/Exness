@@ -1,16 +1,13 @@
 import {
   type AccountMetrics,
   type CloseOrder,
-  type CryptoAsset,
-  type OpenOrder,
-  type SessionUser,
-  type TicketField,
-  type TradeSelection,
   closeOrder,
   createOrder,
+  type CryptoAsset,
   estimateTicket,
   findAssetForSymbol,
   getOrderMargin,
+  type OpenOrder,
   refreshAccount,
   selectAccountError,
   selectAccountMetrics,
@@ -31,23 +28,25 @@ import {
   selectSessionUser,
   selectSortedAssets,
   selectTicket,
+  type SessionUser,
+  type TicketField,
   ticketFieldChanged,
+  type TradeSelection,
 } from '@repo/state';
 import { useMarketFeed, useTradeSync } from '@repo/state/react';
 import { marketSymbolMapper } from '@repo/trading-core';
 import type {
   ChartPoint,
   DashboardActions,
-  IconName,
   SelectedTradeDetails,
   TradeKind,
 } from '@repo/types/mobile/components/HelloWorldScreen';
 import { Link, router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { cssInterop } from 'nativewind';
+import type { ReactNode } from 'react';
 import {
   createContext,
-  ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -72,10 +71,10 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { type EaseViewProps, EaseView } from 'react-native-ease';
+import { EaseView, type EaseViewProps } from 'react-native-ease';
 import { LineChart } from 'react-native-gifted-charts';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { PressableScaleMotion } from '@/components/PressMotion';
 import { getKeyboardControllerPackage } from '@/lib/keyboard-controller';
@@ -85,7 +84,8 @@ import {
   playTradeClosedHaptic,
   playTradePlacedHaptic,
 } from '@/lib/trade-haptics';
-import { CandleInterval, fetchCandles } from '@/lib/trading-api';
+import type { CandleInterval } from '@/lib/trading-api';
+import { fetchCandles } from '@/lib/trading-api';
 import { useAppActive } from '@/lib/use-app-active';
 
 const candleIntervals: { label: string; value: CandleInterval }[] = [
@@ -120,14 +120,13 @@ const chartIntervalTabIndicatorPadding = 4;
 const StyledAnimatedView = cssInterop(Animated.View, {
   className: 'style',
 });
-const requiredCryptoMarketCodes = ['BTC', 'ETH', 'SOL'] as const;
 
 const hasNativeEaseView = () => {
   if (Platform.OS === 'web') {
     return true;
   }
 
-  return Boolean(UIManager.getViewManagerConfig?.('EaseView'));
+  return Boolean(UIManager.getViewManagerConfig('EaseView'));
 };
 
 const getMarketCode = (symbol: string) => marketSymbolMapper.getMarketCode(symbol);
@@ -233,135 +232,6 @@ const formatCloseReason = (value?: string | null) => {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
 };
-
-function Icon({
-  color = '#A594F7',
-  name,
-  size = 28,
-}: {
-  color?: string;
-  name: IconName;
-  size?: number;
-}) {
-  const strokeProps = {
-    fill: 'none',
-    stroke: color,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    strokeWidth: 2.4,
-  };
-
-  if (name === 'home') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Path d="M5 13L14 5L23 13V24H17V17H11V24H5V13Z" fill={color} />
-      </Svg>
-    );
-  }
-
-  if (name === 'apps') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Rect x="5" y="5" width="6" height="6" rx="1.2" {...strokeProps} />
-        <Rect x="17" y="5" width="6" height="6" rx="1.2" {...strokeProps} />
-        <Rect x="5" y="17" width="6" height="6" rx="1.2" {...strokeProps} />
-        <Rect x="17" y="17" width="6" height="6" rx="1.2" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'swap') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Path d="M8 9H22L18 5" {...strokeProps} />
-        <Path d="M20 19H6L10 23" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'clock') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Circle cx="14" cy="14" r="9" {...strokeProps} />
-        <Path d="M14 8V14L18 17" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'compass') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Circle cx="14" cy="14" r="9" {...strokeProps} />
-        <Path d="M18.5 9.5L15.8 16L9.5 18.5L12.2 12L18.5 9.5Z" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'profile') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Circle cx="14" cy="10" r="4" {...strokeProps} />
-        <Path d="M6.5 23C7.6 18.7 10.1 17 14 17C17.9 17 20.4 18.7 21.5 23" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'expand') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Path d="M6 11V6H11" {...strokeProps} />
-        <Path d="M22 11V6H17" {...strokeProps} />
-        <Path d="M6 17V22H11" {...strokeProps} />
-        <Path d="M22 17V22H17" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'search') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Circle cx="12.5" cy="12.5" r="7.5" {...strokeProps} />
-        <Path d="M18 18L23 23" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'arrowUp') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Path d="M6 18L22 6" {...strokeProps} />
-        <Path d="M10 6H22V18" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'arrowDown') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Path d="M22 10L6 22" {...strokeProps} />
-        <Path d="M18 22H6V10" {...strokeProps} />
-      </Svg>
-    );
-  }
-
-  if (name === 'buy') {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 28 28">
-        <Path d="M14 4V24" {...strokeProps} />
-        <Path
-          d="M19 8.5C18 6.6 16.1 6 14 6C10.8 6 9 7.4 9 9.8C9 14.2 19.5 12.2 19.5 18C19.5 20.4 17.4 22 14 22C11.2 22 9.1 21.1 8 19.2"
-          {...strokeProps}
-        />
-      </Svg>
-    );
-  }
-
-  return (
-    <Svg width={size} height={size} viewBox="0 0 28 28">
-      <Path d="M6 14L12 20L22 8" {...strokeProps} />
-    </Svg>
-  );
-}
 
 const DashboardActionsContext = createContext<DashboardActions | null>(null);
 const TabFocusAnimationContext = createContext(0);
@@ -551,15 +421,6 @@ function Header({ user }: { user: SessionUser | null }) {
         </View>
       </View>
     </View>
-  );
-}
-
-function ActionButton({ icon, label }: { icon: IconName; label: string }) {
-  return (
-    <PressableScaleMotion className="h-[76px] flex-1 items-center justify-center rounded-[18px] bg-[#2C2E2E]">
-      <Icon color="#A594F7" name={icon} size={30} />
-      <Text className="mt-1.5 text-[13px] font-black text-[#9B9B9B]">{label}</Text>
-    </PressableScaleMotion>
   );
 }
 
@@ -867,12 +728,12 @@ function MarketTradeDetailsView({ market, onClose }: { market: CryptoAsset; onCl
       }
     }
 
-    loadChart();
+    void loadChart();
 
     return () => {
       isCancelled = true;
     };
-  }, [chartRetry, marketSymbol, selectedInterval]);
+  }, [chartRetry, marketSymbol, priceDigits, selectedInterval]);
 
   const updateNumericValue = (
     value: string,
@@ -890,7 +751,7 @@ function MarketTradeDetailsView({ market, onClose }: { market: CryptoAsset; onCl
   const submitOrder = async (type: 'buy' | 'sell') => {
     try {
       await dispatch(createOrder({ side: type, symbol: market.symbol })).unwrap();
-      void playTradePlacedHaptic();
+      playTradePlacedHaptic();
       Alert.alert(
         'Order created',
         `${type === 'buy' ? 'Buy' : 'Sell'} order created successfully.`,
@@ -1118,7 +979,9 @@ function MarketTradeDetailsView({ market, onClose }: { market: CryptoAsset; onCl
                   accessibilityRole="button"
                   className="h-14 flex-1 items-center justify-center rounded-[18px] bg-[#EF233C]"
                   disabled={submitSide !== null}
-                  onPress={() => submitOrder('sell')}
+                  onPress={() => {
+                    void submitOrder('sell');
+                  }}
                 >
                   <Text className="text-[16px] font-black text-white">
                     {submitSide === 'sell' ? 'Selling...' : 'Sell'}
@@ -1131,7 +994,9 @@ function MarketTradeDetailsView({ market, onClose }: { market: CryptoAsset; onCl
                   accessibilityRole="button"
                   className="h-14 flex-1 items-center justify-center rounded-[18px] bg-[#009B72]"
                   disabled={submitSide !== null}
-                  onPress={() => submitOrder('buy')}
+                  onPress={() => {
+                    void submitOrder('buy');
+                  }}
                 >
                   <Text className="text-[16px] font-black text-white">
                     {submitSide === 'buy' ? 'Buying...' : 'Buy'}
@@ -1183,7 +1048,14 @@ function TradeKeyboardToolbar() {
     return null;
   }
 
-  return <KeyboardToolbar doneText="Done" theme={tradeKeyboardToolbarTheme} />;
+  return (
+    <KeyboardToolbar theme={tradeKeyboardToolbarTheme}>
+      <KeyboardToolbar.Prev />
+      <KeyboardToolbar.Next />
+      <KeyboardToolbar.Content />
+      <KeyboardToolbar.Done text="Done" />
+    </KeyboardToolbar>
+  );
 }
 
 function TradeInputRow({ children, label }: { children: ReactNode; label: string }) {
@@ -1782,7 +1654,7 @@ function TradesTab({
 
   const closeSelectedTrade = useCallback(
     (orderId: string) => {
-      onCloseTrade(orderId);
+      void onCloseTrade(orderId);
       setSelectedTrade(null);
     },
     [onCloseTrade],
@@ -1892,7 +1764,9 @@ function TradesTab({
                     key={trade.id}
                     asset={findAssetForSymbol(trade.symbol, assets) ?? null}
                     isClosing={closingIds.includes(trade.id)}
-                    onClose={() => onCloseTrade(trade.id)}
+                    onClose={() => {
+                      void onCloseTrade(trade.id);
+                    }}
                     onPress={() => setSelectedTrade({ status: 'open', id: trade.id })}
                     trade={trade}
                   />
@@ -2055,13 +1929,10 @@ export function DashboardTabsProvider({
 function usePullToRefresh() {
   const dispatch = useAppDispatch();
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const onRefresh = useCallback(async () => {
+  const onRefresh = useCallback(() => {
     setIsRefreshing(true);
-    try {
-      await dispatch(refreshAccount());
-    } finally {
-      setIsRefreshing(false);
-    }
+    // Redux resolves rejected requests to an error action, which the UI renders.
+    void dispatch(refreshAccount()).finally(() => setIsRefreshing(false));
   }, [dispatch]);
   return { isRefreshing, onRefresh };
 }
@@ -2072,7 +1943,7 @@ function useCloseTrade() {
     async (orderId: string) => {
       try {
         await dispatch(closeOrder(orderId)).unwrap();
-        void playTradeClosedHaptic();
+        playTradeClosedHaptic();
       } catch (error) {
         // A non-string rejection means this order is already closing.
         if (typeof error === 'string') Alert.alert('Unable to close trade', error);
@@ -2087,7 +1958,7 @@ export function CryptoDetailsScreen() {
   const symbolParam = params.symbol;
   const symbol = useMemo(() => {
     const rawSymbol = Array.isArray(symbolParam) ? symbolParam[0] : symbolParam;
-    return rawSymbol ? decodeURIComponent(String(rawSymbol)) : '';
+    return rawSymbol ? decodeURIComponent(rawSymbol) : '';
   }, [symbolParam]);
   const market = useAppSelector((state) => selectAssetForSymbol(state, symbol));
   const isWaitingForPrices = !useAppSelector(selectMarketConnected);

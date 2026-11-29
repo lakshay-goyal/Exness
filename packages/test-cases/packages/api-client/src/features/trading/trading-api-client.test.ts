@@ -3,6 +3,7 @@ import type {
   Routes,
 } from '@repo/types/testing/packages/api-client/features/trading/trading-api-client';
 import { describe, expect, test } from 'bun:test';
+
 import { TradingApiClient } from '../../../../../../api-client/src/features/trading/trading-api-client';
 
 const envelope = (data: unknown): unknown => ({ success: true, data, message: 'Success' });

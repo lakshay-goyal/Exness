@@ -1,18 +1,19 @@
 import type { ReactElement } from 'react';
-import { Navbar } from '@/components/Navbar';
-import { HeroSection } from '@/components/landing/HeroSection';
-import { LogoStrip } from '@/components/landing/LogoStrip';
-import { WhyChooseSection } from '@/components/landing/WhyChooseSection';
-import { BentoSection } from '@/components/landing/BentoSection';
-import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
-import { OfferingsSection } from '@/components/landing/OfferingsSection';
-import { MarketsSection } from '@/components/landing/MarketsSection';
-import { PerformanceSection } from '@/components/landing/PerformanceSection';
+
 import { ArchitectureShowcase } from '@/components/landing/ArchitectureShowcase';
-import { PricingSection } from '@/components/landing/PricingSection';
-import { TestimonialsSection } from '@/components/landing/TestimonialsSection';
+import { BentoSection } from '@/components/landing/BentoSection';
 import { FaqSection } from '@/components/landing/FaqSection';
+import { HeroSection } from '@/components/landing/HeroSection';
+import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
+import { LogoStrip } from '@/components/landing/LogoStrip';
+import { MarketsSection } from '@/components/landing/MarketsSection';
+import { OfferingsSection } from '@/components/landing/OfferingsSection';
+import { PerformanceSection } from '@/components/landing/PerformanceSection';
+import { PricingSection } from '@/components/landing/PricingSection';
 import { SiteFooter } from '@/components/landing/SiteFooter';
+import { TestimonialsSection } from '@/components/landing/TestimonialsSection';
+import { WhyChooseSection } from '@/components/landing/WhyChooseSection';
+import { Navbar } from '@/components/Navbar';
 
 export default function Page(): ReactElement {
   return (

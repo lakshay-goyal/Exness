@@ -82,32 +82,33 @@ console.info(`\nAPI smoke tests → ${BASE_URL}\n`);
 
 await test('GET /api/health', async () => {
   const res = await request('GET', '/api/health');
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 
 await test('GET /api/v1/supportedAssets', async () => {
   const res = await request('GET', '/api/v1/supportedAssets');
-  const body = await res.json();
-  const ok = res.ok && Array.isArray(body?.data);
-  return { ok, status: res.status, detail: ok ? `${body.data.length} assets` : undefined };
+  const body: unknown = await res.json();
+  const data = body && typeof body === 'object' && 'data' in body ? body.data : undefined;
+  const ok = res.ok && Array.isArray(data);
+  return { ok, status: res.status, detail: ok ? `${data.length} assets` : undefined };
 });
 
 await test('GET /api/v1/candles', async () => {
   const res = await request('GET', '/api/v1/candles?symbol=BTCUSDT&interval=1m&limit=10');
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 
 await test('GET /api/v1/candles/diagnostics', async () => {
   const res = await request('GET', '/api/v1/candles/diagnostics');
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 
 await test('GET /api/v1/trade', async () => {
   const res = await request('GET', '/api/v1/trade');
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 
@@ -115,7 +116,7 @@ await test('POST /api/v1/auth/login', async () => {
   const res = await request('POST', '/api/v1/auth/login', {
     body: { email: testEmail },
   });
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 
@@ -136,7 +137,7 @@ await test('GET /api/v1/auth/verify', async () => {
 await test('POST /api/v1/auth/verify-user', async () => {
   for (let attempt = 0; attempt < 5; attempt++) {
     const res = await request('POST', '/api/v1/auth/verify-user', { token: authToken });
-    const body = await res.json();
+    const body: unknown = await res.json();
     if (res.ok) {
       return jsonOk(res.status, body);
     }
@@ -151,7 +152,7 @@ await test('POST /api/v1/auth/verify-user', async () => {
 
 await test('POST /api/v1/auth/ensure-user', async () => {
   const res = await request('POST', '/api/v1/auth/ensure-user', { token: authToken });
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 
@@ -163,7 +164,7 @@ await test('GET /api/auth/get-session', async () => {
 
 await test('GET /api/v1/balance', async () => {
   const res = await request('GET', '/api/v1/balance', { token: authToken });
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 
@@ -179,21 +180,20 @@ await test('POST /api/v1/trade/create', async () => {
       ask: 64001,
     },
   });
-  const body = await res.json();
-  if (res.ok && body?.data?.orderId) {
-    createdOrderId = body.data.orderId;
-  } else if (res.ok && body?.data?.id) {
-    createdOrderId = body.data.id;
-  } else if (res.ok && typeof body?.data === 'object') {
-    const data = body.data as Record<string, unknown>;
-    createdOrderId = String(data.orderId ?? data.id ?? '');
+  const body: unknown = await res.json();
+  if (res.ok && body && typeof body === 'object' && 'data' in body) {
+    const data = body.data;
+    if (data && typeof data === 'object') {
+      const id = 'orderId' in data ? data.orderId : 'id' in data ? data.id : undefined;
+      if (typeof id === 'string') createdOrderId = id;
+    }
   }
   return jsonOk(res.status, body);
 });
 
 await test('GET /api/v1/trade/open', async () => {
   const res = await request('GET', '/api/v1/trade/open', { token: authToken });
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 
@@ -203,7 +203,7 @@ if (createdOrderId) {
       token: authToken,
       body: { orderId: createdOrderId },
     });
-    const body = await res.json();
+    const body: unknown = await res.json();
     return jsonOk(res.status, body);
   });
 } else {
@@ -217,7 +217,7 @@ if (createdOrderId) {
 
 await test('GET /api/v1/trade/close', async () => {
   const res = await request('GET', '/api/v1/trade/close', { token: authToken });
-  const body = await res.json();
+  const body: unknown = await res.json();
   return jsonOk(res.status, body);
 });
 

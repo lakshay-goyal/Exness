@@ -1,45 +1,54 @@
 import type { PaginationLinkProps } from '@repo/types/ui/components/pagination';
-import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react';
-import * as React from 'react';
-
 import { buttonVariants } from '@repo/ui/components/button';
 import { cn } from '@repo/ui/lib/utils';
+import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react';
+import type * as React from 'react';
 
 const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>): React.ReactElement => (
-    <nav
-      role="navigation"
-      aria-label="pagination"
-      data-slot="pagination"
-      className={cn('mx-auto flex w-full justify-center', className)}
-      {...props}
-    />
-  )
+  <nav
+    role="navigation"
+    aria-label="pagination"
+    data-slot="pagination"
+    className={cn('mx-auto flex w-full justify-center', className)}
+    {...props}
+  />
+);
 
-const PaginationContent = ({ className, ...props }: React.ComponentProps<'ul'>): React.ReactElement => (
-    <ul
-      data-slot="pagination-content"
-      className={cn('flex flex-row items-center gap-1', className)}
-      {...props}
-    />
-  )
+const PaginationContent = ({
+  className,
+  ...props
+}: React.ComponentProps<'ul'>): React.ReactElement => (
+  <ul
+    data-slot="pagination-content"
+    className={cn('flex flex-row items-center gap-1', className)}
+    {...props}
+  />
+);
 
-const PaginationItem = ({ ...props }: React.ComponentProps<'li'>): React.ReactElement => <li data-slot="pagination-item" {...props} />
+const PaginationItem = ({ ...props }: React.ComponentProps<'li'>): React.ReactElement => (
+  <li data-slot="pagination-item" {...props} />
+);
 
-const PaginationLink = ({ className, isActive, size = 'icon', ...props }: PaginationLinkProps): React.ReactElement => (
-    <a
-      aria-current={isActive ? 'page' : undefined}
-      data-slot="pagination-link"
-      data-active={isActive}
-      className={cn(
-        buttonVariants({
-          variant: isActive ? 'outline' : 'ghost',
-          size,
-        }),
-        className,
-      )}
-      {...props}
-    />
-  )
+const PaginationLink = ({
+  className,
+  isActive,
+  size = 'icon',
+  ...props
+}: PaginationLinkProps): React.ReactElement => (
+  <a
+    aria-current={isActive ? 'page' : undefined}
+    data-slot="pagination-link"
+    data-active={isActive}
+    className={cn(
+      buttonVariants({
+        variant: isActive ? 'outline' : 'ghost',
+        size,
+      }),
+      className,
+    )}
+    {...props}
+  />
+);
 
 const PaginationPrevious = ({
   className,

@@ -1,10 +1,10 @@
 'use client';
 
 import type { Trade } from '@repo/types/web/components/dashboard/TradeDetails';
-
 import { X } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect } from 'react';
+
 import {
   cx,
   formatCloseReason,

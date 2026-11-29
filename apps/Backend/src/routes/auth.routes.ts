@@ -7,6 +7,7 @@ import {
 } from '@repo/validation/schemas/auth.schemas';
 import { BearerAuthHeaderSchema } from '@repo/validation/schemas/common.schemas';
 import express from 'express';
+
 import { authController } from '../features/auth/controllers/auth.controller.js';
 
 const authRouter = express.Router();

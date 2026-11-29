@@ -1,7 +1,8 @@
 import type { Dot, Layout, LonLat } from '@repo/types/web/components/landing/isometric/IsoGlobe';
 import { type ReactElement, useId } from 'react';
-import { type CSSVars, Chip, Cylinder, Floor, IsoSvg, LOSS, PROFIT } from './IsoKit';
-import { type Vec2, type Vec3, cleanId, COS30, iso } from './isometric';
+
+import { Chip, type CSSVars, Cylinder, Floor, IsoSvg, LOSS, PROFIT } from './IsoKit';
+import { cleanId, COS30, iso, type Vec2, type Vec3 } from './isometric';
 
 /* ------------------------------------------------------------------
  * A desk globe on a stand, drawn as a physical sphere:
@@ -75,29 +76,175 @@ function visibleRuns(samples: { p: Vec2; vis: boolean }[], closed: boolean): str
 // Coarse continent outlines (lon, lat). Plenty for a 4.5° dot matrix.
 const LAND: readonly (readonly LonLat[])[] = [
   // North America
-  [[-168, 66], [-140, 70], [-95, 72], [-80, 63], [-62, 56], [-53, 47], [-70, 43], [-76, 35], [-81, 25], [-97, 26], [-97, 18], [-87, 15], [-79, 8], [-105, 21], [-117, 32], [-124, 42], [-125, 50], [-140, 60], [-158, 57]],
+  [
+    [-168, 66],
+    [-140, 70],
+    [-95, 72],
+    [-80, 63],
+    [-62, 56],
+    [-53, 47],
+    [-70, 43],
+    [-76, 35],
+    [-81, 25],
+    [-97, 26],
+    [-97, 18],
+    [-87, 15],
+    [-79, 8],
+    [-105, 21],
+    [-117, 32],
+    [-124, 42],
+    [-125, 50],
+    [-140, 60],
+    [-158, 57],
+  ],
   // Greenland
-  [[-52, 60], [-42, 60], [-21, 70], [-20, 80], [-60, 82], [-72, 78], [-56, 68]],
+  [
+    [-52, 60],
+    [-42, 60],
+    [-21, 70],
+    [-20, 80],
+    [-60, 82],
+    [-72, 78],
+    [-56, 68],
+  ],
   // South America
-  [[-79, 8], [-60, 10], [-50, 0], [-35, -6], [-40, -22], [-48, -28], [-58, -38], [-66, -55], [-74, -50], [-72, -30], [-70, -18], [-81, -6]],
+  [
+    [-79, 8],
+    [-60, 10],
+    [-50, 0],
+    [-35, -6],
+    [-40, -22],
+    [-48, -28],
+    [-58, -38],
+    [-66, -55],
+    [-74, -50],
+    [-72, -30],
+    [-70, -18],
+    [-81, -6],
+  ],
   // Europe
-  [[-10, 36], [-9, 44], [-2, 48], [-5, 58], [5, 62], [10, 71], [30, 71], [42, 67], [42, 45], [28, 41], [22, 37], [12, 44], [3, 43]],
+  [
+    [-10, 36],
+    [-9, 44],
+    [-2, 48],
+    [-5, 58],
+    [5, 62],
+    [10, 71],
+    [30, 71],
+    [42, 67],
+    [42, 45],
+    [28, 41],
+    [22, 37],
+    [12, 44],
+    [3, 43],
+  ],
   // British Isles
-  [[-6, 50], [2, 51], [-1, 56], [-5, 59], [-10, 54]],
+  [
+    [-6, 50],
+    [2, 51],
+    [-1, 56],
+    [-5, 59],
+    [-10, 54],
+  ],
   // Africa
-  [[-17, 15], [-17, 21], [-10, 30], [-5, 36], [10, 37], [32, 31], [34, 28], [43, 12], [51, 12], [40, -5], [40, -15], [33, -26], [20, -35], [15, -28], [12, -6], [9, 4], [-8, 5]],
+  [
+    [-17, 15],
+    [-17, 21],
+    [-10, 30],
+    [-5, 36],
+    [10, 37],
+    [32, 31],
+    [34, 28],
+    [43, 12],
+    [51, 12],
+    [40, -5],
+    [40, -15],
+    [33, -26],
+    [20, -35],
+    [15, -28],
+    [12, -6],
+    [9, 4],
+    [-8, 5],
+  ],
   // Madagascar
-  [[44, -13], [50, -15], [47, -25], [43, -22]],
+  [
+    [44, -13],
+    [50, -15],
+    [47, -25],
+    [43, -22],
+  ],
   // Asia
-  [[36, 37], [40, 45], [42, 67], [60, 70], [80, 73], [110, 77], [140, 72], [180, 68], [170, 60], [160, 55], [140, 50], [129, 38], [122, 30], [118, 22], [108, 20], [105, 9], [101, 2], [98, 15], [92, 21], [80, 15], [77, 8], [72, 20], [66, 25], [57, 26], [50, 30], [56, 24], [52, 17], [44, 13], [35, 30]],
+  [
+    [36, 37],
+    [40, 45],
+    [42, 67],
+    [60, 70],
+    [80, 73],
+    [110, 77],
+    [140, 72],
+    [180, 68],
+    [170, 60],
+    [160, 55],
+    [140, 50],
+    [129, 38],
+    [122, 30],
+    [118, 22],
+    [108, 20],
+    [105, 9],
+    [101, 2],
+    [98, 15],
+    [92, 21],
+    [80, 15],
+    [77, 8],
+    [72, 20],
+    [66, 25],
+    [57, 26],
+    [50, 30],
+    [56, 24],
+    [52, 17],
+    [44, 13],
+    [35, 30],
+  ],
   // Arabian peninsula
-  [[35, 30], [44, 13], [52, 17], [56, 24], [50, 30]],
+  [
+    [35, 30],
+    [44, 13],
+    [52, 17],
+    [56, 24],
+    [50, 30],
+  ],
   // Japan
-  [[130, 31], [136, 34], [141, 37], [142, 45], [139, 41], [133, 35]],
+  [
+    [130, 31],
+    [136, 34],
+    [141, 37],
+    [142, 45],
+    [139, 41],
+    [133, 35],
+  ],
   // Indonesia / Borneo
-  [[95, 5], [106, -6], [116, -8], [119, -2], [118, 6], [110, 2], [100, -1]],
+  [
+    [95, 5],
+    [106, -6],
+    [116, -8],
+    [119, -2],
+    [118, 6],
+    [110, 2],
+    [100, -1],
+  ],
   // Australia
-  [[114, -22], [115, -34], [130, -32], [140, -38], [150, -37], [153, -28], [145, -15], [136, -12], [130, -12], [122, -17]],
+  [
+    [114, -22],
+    [115, -34],
+    [130, -32],
+    [140, -38],
+    [150, -37],
+    [153, -28],
+    [145, -15],
+    [136, -12],
+    [130, -12],
+    [122, -17],
+  ],
 ];
 
 function inPoly(lon: number, lat: number, poly: readonly LonLat[]): boolean {
@@ -106,7 +253,8 @@ function inPoly(lon: number, lat: number, poly: readonly LonLat[]): boolean {
     const a = poly[i];
     const b = poly[j];
     if (!a || !b) continue;
-    if (a[1] > lat !== b[1] > lat && lon < ((b[0] - a[0]) * (lat - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+    if (a[1] > lat !== b[1] > lat && lon < ((b[0] - a[0]) * (lat - a[1])) / (b[1] - a[1]) + a[0])
+      inside = !inside;
   }
   return inside;
 }
@@ -249,14 +397,28 @@ function Defs({ u }: { u: string }): ReactElement {
         <stop offset="0.55" stopColor="#fff" />
         <stop offset="1" stopColor="#fff" stopOpacity="0.2" />
       </radialGradient>
-      <mask id={`${u}-limb`} maskUnits="userSpaceOnUse" x={GX - SR - 2} y={GY - SR - 2} width={SR * 2 + 4} height={SR * 2 + 4}>
+      <mask
+        id={`${u}-limb`}
+        maskUnits="userSpaceOnUse"
+        x={GX - SR - 2}
+        y={GY - SR - 2}
+        width={SR * 2 + 4}
+        height={SR * 2 + 4}
+      >
         <circle cx={GX} cy={GY} r={SR} fill={`url(#${u}-limbfade)`} />
       </mask>
       <clipPath id={`${u}-ball`}>
         <circle cx={GX} cy={GY} r={SR} />
       </clipPath>
       {/* polished meridian ring: lit on the left, falling off to the right */}
-      <linearGradient id={`${u}-brass`} gradientUnits="userSpaceOnUse" x1={GX - SR} y1={GY - SR} x2={GX + SR} y2={GY + SR}>
+      <linearGradient
+        id={`${u}-brass`}
+        gradientUnits="userSpaceOnUse"
+        x1={GX - SR}
+        y1={GY - SR}
+        x2={GX + SR}
+        y2={GY + SR}
+      >
         <stop offset="0" stopColor="#d4d4d8" />
         <stop offset="0.35" stopColor="#8b8b96" />
         <stop offset="0.7" stopColor="#4a4a53" />
@@ -271,7 +433,12 @@ function Ring({ u, d }: { u: string; d: string }): ReactElement {
     <g fill="none" strokeLinecap="round">
       <path d={d} stroke="#0b0b0e" strokeWidth={4.2} />
       <path d={d} stroke={`url(#${u}-brass)`} strokeWidth={2.8} />
-      <path d={d} stroke="rgba(255,255,255,0.4)" strokeWidth={0.6} transform="translate(-0.7 -0.7)" />
+      <path
+        d={d}
+        stroke="rgba(255,255,255,0.4)"
+        strokeWidth={0.6}
+        transform="translate(-0.7 -0.7)"
+      />
     </g>
   );
 }
@@ -341,9 +508,25 @@ function Scene({ u, layout }: { u: string; layout: Layout }): ReactElement {
           filter={`url(#${u}-tight)`}
         />
         {/* bounce light hugging the lower-right limb */}
-        <circle cx={GX + 3} cy={GY + 3} r={SR} fill="none" stroke="#fff" strokeOpacity={0.05} strokeWidth={6} filter={`url(#${u}-tight)`} />
+        <circle
+          cx={GX + 3}
+          cy={GY + 3}
+          r={SR}
+          fill="none"
+          stroke="#fff"
+          strokeOpacity={0.05}
+          strokeWidth={6}
+          filter={`url(#${u}-tight)`}
+        />
       </g>
-      <circle cx={GX} cy={GY} r={SR - 0.4} fill="none" stroke={`url(#${u}-rim)`} strokeWidth={0.9} />
+      <circle
+        cx={GX}
+        cy={GY}
+        r={SR - 0.4}
+        fill="none"
+        stroke={`url(#${u}-rim)`}
+        strokeWidth={0.9}
+      />
 
       {/* live routes: faint great-circle arcs with ticks racing along them */}
       <g fill="none" strokeLinecap="round">
@@ -357,7 +540,14 @@ function Scene({ u, layout }: { u: string; layout: Layout }): ReactElement {
               strokeWidth={1.4}
               className="iso-comet"
               filter={`url(#${u}-bloom)`}
-              style={{ '--seg': 14, '--gap': 120, '--dur': `${3.2 + i * 0.7}s`, '--delay': `${-i * 1.1}s` } as CSSVars}
+              style={
+                {
+                  '--seg': 14,
+                  '--gap': 120,
+                  '--dur': `${3.2 + i * 0.7}s`,
+                  '--delay': `${-i * 1.1}s`,
+                } as CSSVars
+              }
             />
           </g>
         ))}
@@ -365,7 +555,14 @@ function Scene({ u, layout }: { u: string; layout: Layout }): ReactElement {
       {hubs.map(([x, y], i) => (
         <g key={i}>
           <g opacity={0.35}>
-            <circle cx={x} cy={y} r={3.2} fill={PROFIT} className="iso-pulse" style={{ '--lo': 0.25, '--dur': '3.6s', '--delay': `${i * 0.6}s` } as CSSVars} />
+            <circle
+              cx={x}
+              cy={y}
+              r={3.2}
+              fill={PROFIT}
+              className="iso-pulse"
+              style={{ '--lo': 0.25, '--dur': '3.6s', '--delay': `${i * 0.6}s` } as CSSVars}
+            />
           </g>
           <circle cx={x} cy={y} r={1.15} fill="#ecfdf5" />
         </g>
@@ -378,13 +575,31 @@ function Scene({ u, layout }: { u: string; layout: Layout }): ReactElement {
       <circle cx={north[0] - 1} cy={north[1] - 2.2} r={0.9} fill="#fff" opacity={0.7} />
 
       {/* floating ticks */}
-      <Chip u={u} at={c.btc} accent={PROFIT} className="iso-float" style={{ '--lift': '-4px', '--dur': '7s' }}>
+      <Chip
+        u={u}
+        at={c.btc}
+        accent={PROFIT}
+        className="iso-float"
+        style={{ '--lift': '-4px', '--dur': '7s' }}
+      >
         BTC 97,412.5
       </Chip>
-      <Chip u={u} at={c.eth} accent={LOSS} className="iso-float" style={{ '--delay': '1.3s', '--lift': '-4px', '--dur': '7s' }}>
+      <Chip
+        u={u}
+        at={c.eth}
+        accent={LOSS}
+        className="iso-float"
+        style={{ '--delay': '1.3s', '--lift': '-4px', '--dur': '7s' }}
+      >
         ETH 3,612.08
       </Chip>
-      <Chip u={u} at={c.sol} accent={PROFIT} className="iso-float" style={{ '--delay': '2.5s', '--lift': '-4px', '--dur': '7s' }}>
+      <Chip
+        u={u}
+        at={c.sol}
+        accent={PROFIT}
+        className="iso-float"
+        style={{ '--delay': '2.5s', '--lift': '-4px', '--dur': '7s' }}
+      >
         SOL 241.30
       </Chip>
     </>
@@ -399,11 +614,21 @@ export function IsoGlobe({ className }: { className?: string }): ReactElement {
   return (
     <>
       {/* tall bento cell (lg) */}
-      <IsoSvg u={a} viewBox="-150 -296 300 400" className={`${base} hidden lg:block`} extraDefs={<Defs u={a} />}>
+      <IsoSvg
+        u={a}
+        viewBox="-150 -296 300 400"
+        className={`${base} hidden lg:block`}
+        extraDefs={<Defs u={a} />}
+      >
         <Scene u={a} layout="tall" />
       </IsoSvg>
       {/* wide card (mobile / tablet) */}
-      <IsoSvg u={b} viewBox="-210 -220 420 248" className={`${base} lg:hidden`} extraDefs={<Defs u={b} />}>
+      <IsoSvg
+        u={b}
+        viewBox="-210 -220 420 248"
+        className={`${base} lg:hidden`}
+        extraDefs={<Defs u={b} />}
+      >
         <Scene u={b} layout="wide" />
       </IsoSvg>
     </>

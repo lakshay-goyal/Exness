@@ -1,4 +1,5 @@
 import { v } from 'convex/values';
+
 import { mutation, query } from './_generated/server';
 import { findByEmail, findByUserId, toAccount, type TradingAccount } from './lib/accounts';
 import { assertServerSecret, INITIAL_USER_BALANCE, serverSecret } from './lib/server';

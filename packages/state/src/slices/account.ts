@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
 import type { AccountState } from '@repo/types/state/slices/account';
+
 import { describeError, isCanceledError } from '../errors';
 import type { TradingThunkConfig } from '../types';
 import { accountDataInvalidated } from './actions';

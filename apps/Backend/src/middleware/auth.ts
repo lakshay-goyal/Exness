@@ -1,9 +1,10 @@
-import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { HTTP_HEADERS, MESSAGES } from '@repo/config';
 import { api, getDb } from '@repo/db';
-import ResponseWriter from '../utils/response-writer.js';
+import type { NextFunction, RequestHandler, Response } from 'express';
+
 import { decodeAccessToken } from '../features/auth/services/jwt-payload.js';
 import type { AuthenticatedRequest } from '../features/auth/types/auth-request.js';
+import ResponseWriter from '../utils/response-writer.js';
 
 const authMiddlewareFunc = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {

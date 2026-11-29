@@ -1,8 +1,7 @@
 'use client';
 
-import * as React from 'react';
-
 import { cn } from '@repo/ui/lib/utils';
+import type * as React from 'react';
 
 const Table = ({ className, ...props }: React.ComponentProps<'table'>): React.ReactElement => (
   <div data-slot="table-container" className="relative w-full overflow-x-auto">
@@ -14,7 +13,10 @@ const Table = ({ className, ...props }: React.ComponentProps<'table'>): React.Re
   </div>
 );
 
-const TableHeader = ({ className, ...props }: React.ComponentProps<'thead'>): React.ReactElement => (
+const TableHeader = ({
+  className,
+  ...props
+}: React.ComponentProps<'thead'>): React.ReactElement => (
   <thead data-slot="table-header" className={cn('[&_tr]:border-b', className)} {...props} />
 );
 
@@ -26,7 +28,10 @@ const TableBody = ({ className, ...props }: React.ComponentProps<'tbody'>): Reac
   />
 );
 
-const TableFooter = ({ className, ...props }: React.ComponentProps<'tfoot'>): React.ReactElement => (
+const TableFooter = ({
+  className,
+  ...props
+}: React.ComponentProps<'tfoot'>): React.ReactElement => (
   <tfoot
     data-slot="table-footer"
     className={cn('bg-muted/50 border-t font-medium [&>tr]:last:border-b-0', className)}
@@ -49,7 +54,7 @@ const TableHead = ({ className, ...props }: React.ComponentProps<'th'>): React.R
   <th
     data-slot="table-head"
     className={cn(
-      'text-foreground h-10 whitespace-nowrap px-2 text-left align-middle font-medium [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+      'text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
       className,
     )}
     {...props}
@@ -60,14 +65,17 @@ const TableCell = ({ className, ...props }: React.ComponentProps<'td'>): React.R
   <td
     data-slot="table-cell"
     className={cn(
-      'whitespace-nowrap p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+      'p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
       className,
     )}
     {...props}
   />
 );
 
-const TableCaption = ({ className, ...props }: React.ComponentProps<'caption'>): React.ReactElement => (
+const TableCaption = ({
+  className,
+  ...props
+}: React.ComponentProps<'caption'>): React.ReactElement => (
   <caption
     data-slot="table-caption"
     className={cn('text-muted-foreground mt-4 text-sm', className)}
@@ -75,4 +83,4 @@ const TableCaption = ({ className, ...props }: React.ComponentProps<'caption'>):
   />
 );
 
-export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };
+export { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow };

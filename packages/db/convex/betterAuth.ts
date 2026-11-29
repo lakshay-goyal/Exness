@@ -6,7 +6,8 @@ import type {
   WhereClause,
 } from '@repo/types/db/convex/betterAuth';
 import { v } from 'convex/values';
-import { type QueryCtx, mutation, query } from './_generated/server';
+
+import { mutation, query, type QueryCtx } from './_generated/server';
 import { assertServerSecret, serverSecret } from './lib/server';
 
 // Storage functions behind the better-auth Convex adapter
@@ -36,7 +37,8 @@ const where = v.array(
   }),
 );
 
-const lower = (value: unknown): unknown => (typeof value === 'string' ? value.toLowerCase() : value);
+const lower = (value: unknown): unknown =>
+  typeof value === 'string' ? value.toLowerCase() : value;
 
 const matches = (row: AuthRow, clause: WhereClause): boolean => {
   const insensitive = clause.mode === 'insensitive';
@@ -52,11 +54,17 @@ const matches = (row: AuthRow, clause: WhereClause): boolean => {
     case 'not_in':
       return !list.includes(actual);
     case 'contains':
-      return typeof actual === 'string' && typeof expected === 'string' && actual.includes(expected);
+      return (
+        typeof actual === 'string' && typeof expected === 'string' && actual.includes(expected)
+      );
     case 'starts_with':
-      return typeof actual === 'string' && typeof expected === 'string' && actual.startsWith(expected);
+      return (
+        typeof actual === 'string' && typeof expected === 'string' && actual.startsWith(expected)
+      );
     case 'ends_with':
-      return typeof actual === 'string' && typeof expected === 'string' && actual.endsWith(expected);
+      return (
+        typeof actual === 'string' && typeof expected === 'string' && actual.endsWith(expected)
+      );
     case 'ne':
       return actual !== expected;
     case 'gt':
@@ -79,7 +87,8 @@ const matchesAll = (row: AuthRow, clauses: WhereClause[]): boolean => {
     return true;
   }
   return rest.reduce(
-    (result, clause) => (clause.connector === 'OR' ? result || matches(row, clause) : result && matches(row, clause)),
+    (result, clause) =>
+      clause.connector === 'OR' ? result || matches(row, clause) : result && matches(row, clause),
     matches(row, first),
   );
 };
@@ -97,7 +106,11 @@ const indexableClause = (table: AuthModel, clauses: WhereClause[]): WhereClause 
   );
 };
 
-const findRows = async (ctx: QueryCtx, table: AuthModel, clauses: WhereClause[]): Promise<AuthRow[]> => {
+const findRows = async (
+  ctx: QueryCtx,
+  table: AuthModel,
+  clauses: WhereClause[],
+): Promise<AuthRow[]> => {
   const source = ctx.db.query(table) as unknown as LooseQuery;
   const indexed = indexableClause(table, clauses);
   const indexName = indexed === undefined ? undefined : INDEXES[table][indexed.field];
@@ -156,7 +169,9 @@ export const findMany = query({
       rows = rows.sort((a, b) => direction * compare(a[sortBy.field], b[sortBy.field]));
     }
     const start = offset ?? 0;
-    return rows.slice(start, limit === undefined ? undefined : start + limit).map(stripSystemFields);
+    return rows
+      .slice(start, limit === undefined ? undefined : start + limit)
+      .map(stripSystemFields);
   },
 });
 
@@ -183,7 +198,10 @@ export const update = mutation({
 
 export const updateMany = mutation({
   args: { ...serverSecret, model, where, update: v.any() },
-  handler: async (ctx, { secret, model: table, where: clauses, update: changes }): Promise<number> => {
+  handler: async (
+    ctx,
+    { secret, model: table, where: clauses, update: changes },
+  ): Promise<number> => {
     assertServerSecret(secret);
     const rows = await findRows(ctx, table, clauses);
     await Promise.all(

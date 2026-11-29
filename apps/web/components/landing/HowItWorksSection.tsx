@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
 import { ArrowDownLeft, Check, Gift, Inbox, Mail, Search } from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
+import { useState } from 'react';
+
 import { Container, SectionHeading } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
 
@@ -100,10 +101,7 @@ function StepCard({
             {Array.from({ length: TOTAL_STEPS }, (_, i) => (
               <span
                 key={i}
-                className={cn(
-                  'h-1 w-5 rounded-full',
-                  i < step ? 'bg-white/70' : 'bg-white/[0.08]',
-                )}
+                className={cn('h-1 w-5 rounded-full', i < step ? 'bg-white/70' : 'bg-white/[0.08]')}
               />
             ))}
           </span>
@@ -318,7 +316,10 @@ function PickMarketMock(): ReactElement {
               </span>
               <svg
                 viewBox="0 0 64 22"
-                className={cn('hidden h-6 w-full @md:block', m.up ? 'stroke-profit' : 'stroke-loss')}
+                className={cn(
+                  'hidden h-6 w-full @md:block',
+                  m.up ? 'stroke-profit' : 'stroke-loss',
+                )}
                 preserveAspectRatio="none"
               >
                 <path
@@ -430,8 +431,8 @@ function PlaceTradeMock(): ReactElement {
           {'\n  '}
           <span className="text-zinc-300">&quot;leverage&quot;</span>: 20,
           {'\n  '}
-          <span className="text-zinc-300">&quot;takeProfit&quot;</span>: {isBuy ? '99800' : '95000'},
-          {'\n  '}
+          <span className="text-zinc-300">&quot;takeProfit&quot;</span>: {isBuy ? '99800' : '95000'}
+          ,{'\n  '}
           <span className="text-zinc-300">&quot;stopLoss&quot;</span>: {isBuy ? '95000' : '99800'}
           {'\n'}
           <span className="text-zinc-600">{'}'}</span>
