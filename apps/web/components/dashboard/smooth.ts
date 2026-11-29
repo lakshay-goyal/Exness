@@ -1,4 +1,4 @@
-export type Point = { x: number; y: number };
+import type { Point } from '@repo/types/web/components/dashboard/smooth';
 
 /**
  * Monotone cubic interpolation (Fritsch–Carlson) expressed as SVG cubic
@@ -88,3 +88,5 @@ export function sparklinePaths(
     last: pts[pts.length - 1] ?? null,
   };
 }
+
+export type { Point } from '@repo/types/web/components/dashboard/smooth';

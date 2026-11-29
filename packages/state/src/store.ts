@@ -1,12 +1,11 @@
 import {
+  type Reducer,
+  type UnknownAction,
   combineReducers,
   configureStore,
-  type Reducer,
-  type Store,
-  type ThunkDispatch,
-  type UnknownAction,
 } from '@reduxjs/toolkit';
-import type { TradingGateway, ThunkExtra } from './gateway';
+import type { TradingStore } from '@repo/types/state/store';
+import type { ThunkExtra, TradingGateway } from './gateway';
 import account from './slices/account';
 import market from './slices/market';
 import session from './slices/session';
@@ -19,11 +18,6 @@ export const tradingReducers = { session, account, market, trades, ticket };
 
 /** Root reducer for an app with no slices of its own (mobile, tests). */
 export const tradingRootReducer = combineReducers(tradingReducers);
-
-/** A configured store whose dispatch runs the shared thunks. */
-export type TradingStore<S extends TradingState = TradingState> = Store<S> & {
-  dispatch: ThunkDispatch<S, ThunkExtra, UnknownAction>;
-};
 
 /**
  * One configured store for any client. Thunks reach the backend only through
@@ -48,3 +42,5 @@ export const createTradingStore = <S extends TradingState>(
       }),
   });
 };
+
+export type { TradingStore } from '@repo/types/state/store';

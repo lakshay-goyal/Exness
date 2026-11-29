@@ -1,8 +1,5 @@
+import type { TradingValueIconProps } from '@repo/types/mobile/components/TradingValueIcon';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
-
-type TradingValueIconProps = {
-  name: 'setup' | 'security' | 'sync';
-};
 
 export function TradingValueIcon({ name }: TradingValueIconProps) {
   if (name === 'security') {

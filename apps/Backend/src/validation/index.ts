@@ -3,15 +3,20 @@
 
 // Validation middleware
 export {
-  validateRequest,
   validateBody,
-  validateQuery,
-  validateParams,
   validateHeaders,
-} from './middleware.js';
+  validateParams,
+  validateQuery,
+  validateRequest,
+} from '@repo/validation/middleware';
 
 // Error handling utilities
-export { ApiError, asyncHandler, globalErrorHandler, notFoundHandler } from './error-handler.js';
+export {
+  ApiError,
+  asyncHandler,
+  globalErrorHandler,
+  notFoundHandler,
+} from '@repo/validation/error-handler';
 
 // Validation schemas
-export * from './schemas/index.js';
+export * from '@repo/validation';

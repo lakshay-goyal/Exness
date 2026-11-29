@@ -1,11 +1,8 @@
 import { orderCalculator } from '@repo/trading-core';
-import type { CreateTradePayload, OrderSide } from '@repo/types';
+import type { OrderSide } from '@repo/types';
+import type { TicketEstimate, TicketValidation } from '@repo/types/state/ticket-rules';
 import type { CryptoAsset } from './model';
 import type { TicketState } from './slices/ticket';
-
-export type TicketValidation =
-  | { ok: true; body: CreateTradePayload }
-  | { ok: false; error: string };
 
 /** Positive finite number from a typed field, else undefined (empty or invalid). */
 export const parseDraftPrice = (value: string): number | undefined => {
@@ -92,15 +89,6 @@ export const validateTicket = (
   };
 };
 
-export interface TicketEstimate {
-  volume: number;
-  leverage: number | null;
-  /** Balance the engine will reserve for this order (full notional at the mid price). */
-  marginRequired: number | null;
-  /** Free margin left after the order fills. */
-  freeMarginAfter: number | null;
-}
-
 export const estimateTicket = (
   ticket: TicketState,
   asset: Pick<CryptoAsset, 'price'> | null | undefined,
@@ -116,3 +104,5 @@ export const estimateTicket = (
     freeMargin !== null && marginRequired !== null ? freeMargin - marginRequired : null;
   return { volume, leverage, marginRequired, freeMarginAfter };
 };
+
+export type { TicketEstimate, TicketValidation } from '@repo/types/state/ticket-rules';

@@ -1,23 +1,6 @@
+import type { ArgsWithoutSecret, DatabaseOptions, ServerFunction } from '@repo/types/db/client';
 import { ConvexHttpClient } from 'convex/browser';
-import type { FunctionArgs, FunctionReference, FunctionReturnType } from 'convex/server';
-
-// Thin server-side Convex client: every deployment function takes a shared
-// `secret` argument (see convex/lib/server.ts), injected here so callers only
-// pass business arguments.
-
-type ServerFunction<Kind extends 'query' | 'mutation'> = FunctionReference<
-  Kind,
-  'public',
-  { secret: string }
->;
-
-type ArgsWithoutSecret<Fn extends FunctionReference<'query' | 'mutation'>> = Omit<FunctionArgs<Fn>, 'secret'>;
-
-export interface DatabaseOptions {
-  url: string;
-  secret: string;
-  fetch?: typeof globalThis.fetch;
-}
+import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
 export class Database {
   private readonly client: ConvexHttpClient;
@@ -76,3 +59,5 @@ export const getDb = (): Database => {
   shared ??= new Database({ url: readEnv('CONVEX_URL'), secret: readEnv('CONVEX_SERVER_SECRET') });
   return shared;
 };
+
+export type { DatabaseOptions } from '@repo/types/db/client';

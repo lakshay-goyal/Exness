@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import type { AppScreen } from '@repo/types/mobile/app/index';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { AuthBottomSheet } from '@/components/AuthBottomSheet';
 import { BiometricSetupScreen } from '@/components/BiometricSetupScreen';
 import { CreatePinScreen } from '@/components/CreatePinScreen';
@@ -15,9 +17,6 @@ import { TradingValueIcon } from '@/components/TradingValueIcon';
 import { WalletLoadingScreen } from '@/components/WalletLoadingScreen';
 import { logAuthEvent } from '@/lib/auth-logger';
 import { restoreMobileSession } from '@/lib/mobile-auth-api';
-import { AnimatedSplash } from '@/components/AnimatedSplash';
-
-type AppScreen = 'booting' | 'onboarding' | 'setup' | 'pin' | 'walletLoading' | 'biometric';
 
 export default function App() {
   const router = useRouter();

@@ -1,15 +1,7 @@
+import type { SecureStoreModule } from '@repo/types/mobile/lib/auth-storage';
 declare const require: (moduleName: string) => unknown;
 
 import { logAuthEvent } from './auth-logger';
-
-type SecureStoreModule = {
-  deleteItem?: (key: string) => void;
-  deleteItemAsync?: (key: string) => Promise<void>;
-  getItem?: (key: string) => string | null;
-  getItemAsync?: (key: string) => Promise<string | null>;
-  setItem?: (key: string, value: string) => void;
-  setItemAsync?: (key: string, value: string) => Promise<void>;
-};
 
 const memoryStore = new Map<string, string>();
 

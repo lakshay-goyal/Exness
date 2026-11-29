@@ -1,14 +1,8 @@
-import type { ReactElement } from 'react';
-import { Star } from 'lucide-react';
 import { Container, SectionHeading } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
-
-interface Testimonial {
-  name: string;
-  handle: string;
-  quote: string;
-  rating: number;
-}
+import type { Testimonial } from '@repo/types/web/components/landing/TestimonialsSection';
+import { Star } from 'lucide-react';
+import type { ReactElement } from 'react';
 
 const ROW_A: Testimonial[] = [
   {

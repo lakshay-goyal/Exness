@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { cylinder, iso, isoEllipse, prism, pts, type PrismSpec, type Vec2 } from './isometric';
+import type { CSSVars, Tone } from '@repo/types/web/components/landing/isometric/IsoKit';
+import type { ReactElement, ReactNode } from 'react';
+import { type PrismSpec, type Vec2, cylinder, iso, isoEllipse, prism, pts } from './isometric';
 
 /* ------------------------------------------------------------------
  * Shared SVG building blocks for the isometric illustrations.
@@ -12,8 +13,6 @@ export const EDGE_LIT = 'rgba(255,255,255,0.3)';
 export const PROFIT = '#34d399';
 export const LOSS = '#f43f5e';
 export const VIOLET = '#a78bfa';
-
-type CSSVars = CSSProperties & Record<`--${string}`, string | number>;
 
 /** Keyframes for all iso illustrations. Hoisted + de-duplicated by React 19. */
 export function IsoStyles(): ReactElement {
@@ -205,8 +204,6 @@ export function IsoSvg({
     </svg>
   );
 }
-
-export type Tone = 'default' | 'lit' | 'dark';
 
 /**
  * Soft shadow a box of height `h` casts on the plane it rests on (z), plus
@@ -574,3 +571,5 @@ export function Chip({
 }
 
 export type { CSSVars };
+
+export type { Tone } from '@repo/types/web/components/landing/isometric/IsoKit';

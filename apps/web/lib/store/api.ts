@@ -1,5 +1,4 @@
-import axios from 'axios';
-import type { CandlestickData, UTCTimestamp } from 'lightweight-charts';
+import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
 import type { TradingGateway } from '@repo/state';
 import type {
   BackendClosedTrade,
@@ -8,7 +7,9 @@ import type {
   CandleInterval,
   CreateTradePayload,
 } from '@repo/types';
-import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
+import type { Envelope, VerifyResult } from '@repo/types/web/lib/store/api';
+import axios from 'axios';
+import type { CandlestickData, UTCTimestamp } from 'lightweight-charts';
 
 /**
  * Every web call to the backend lives here. Components and slices never call
@@ -26,9 +27,6 @@ const requireToken = (token: string | null): string => {
   if (!token) throw new Error('You need to sign in.');
   return token;
 };
-
-/** `{ success, data, message }` envelope from `ResponseWriter`; older payloads were flat. */
-type Envelope<T> = { success?: boolean; data?: T; message?: unknown };
 
 const payloadOf = <T>(body: Envelope<T> | T | undefined): T | undefined => {
   if (body && typeof body === 'object' && 'data' in body && 'success' in body) {
@@ -130,12 +128,6 @@ export async function requestLoginLink(email: string): Promise<void> {
   );
 }
 
-export type VerifyResult =
-  | { status: 'valid'; userId?: string }
-  | { status: 'invalid' }
-  | { status: 'not-ready' }
-  | { status: 'error' };
-
 /**
  * Asks the backend whether the token's user exists. 401/403 mean the token is
  * bad; 404 means the user row is not created yet (retry); anything else is a
@@ -173,3 +165,5 @@ export async function requestEnsureUser(token: string): Promise<void> {
     console.error('Error ensuring user:', error);
   }
 }
+
+export type { VerifyResult } from '@repo/types/web/lib/store/api';

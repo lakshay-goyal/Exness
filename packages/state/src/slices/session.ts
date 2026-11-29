@@ -1,14 +1,6 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
+import type { SessionState } from '@repo/types/state/slices/session';
 import type { SessionUser } from '../model';
-
-/** `unknown` until the app has restored (or failed to restore) a stored session. */
-export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous';
-
-export interface SessionState {
-  status: SessionStatus;
-  token: string | null;
-  user: SessionUser | null;
-}
 
 const initialState: SessionState = { status: 'unknown', token: null, user: null };
 
@@ -33,3 +25,5 @@ const sessionSlice = createSlice({
 
 export const { sessionStarted, sessionEnded, sessionUserUpdated } = sessionSlice.actions;
 export default sessionSlice.reducer;
+
+export type { SessionState, SessionStatus } from '@repo/types/state/slices/session';

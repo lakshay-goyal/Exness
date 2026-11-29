@@ -1,7 +1,12 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
-import { sessionEnded, sessionStarted, type SessionUser, type ThunkExtra } from '@repo/state';
-import { requestEnsureUser, requestVerifyUser, type VerifyResult } from './api';
-import type { AppDispatch, RootState } from './index';
+import { type SessionUser, sessionEnded, sessionStarted } from '@repo/state';
+import type {
+  AuthThunkConfig,
+  SessionCheck,
+  StorageLike,
+  VerifyDeps,
+} from '@repo/types/web/lib/store/auth-session';
+import { requestEnsureUser, requestVerifyUser } from './api';
 
 export const TOKEN_STORAGE_KEY = 'token';
 
@@ -24,15 +29,6 @@ export const decodeTokenUser = (token: string): SessionUser | null => {
     return null;
   }
 };
-
-export type SessionCheck = { status: 'valid'; user: SessionUser } | { status: 'invalid' | 'error' };
-
-export interface VerifyDeps {
-  verify?: (token: string) => Promise<VerifyResult>;
-  ensureUser?: (token: string) => Promise<void>;
-  wait?: (ms: number) => Promise<void>;
-  maxAttempts?: number;
-}
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -62,14 +58,6 @@ export async function verifySession(token: string, deps: VerifyDeps = {}): Promi
   }
   return { status: 'invalid' };
 }
-
-interface StorageLike {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem: (key: string) => void;
-}
-
-type AuthThunkConfig = { state: RootState; dispatch: AppDispatch; extra: ThunkExtra };
 
 const storage = (): StorageLike | null =>
   typeof window === 'undefined' ? null : window.localStorage;
@@ -138,3 +126,5 @@ export const createSessionThunks = (deps: VerifyDeps = {}) => {
 };
 
 export const { restoreSession, revalidateSession, signOut } = createSessionThunks();
+
+export type { SessionCheck, VerifyDeps } from '@repo/types/web/lib/store/auth-session';

@@ -1,6 +1,12 @@
+import type {
+  AuthModel,
+  AuthRow,
+  FieldValue,
+  LooseQuery,
+  WhereClause,
+} from '@repo/types/db/convex/betterAuth';
 import { v } from 'convex/values';
-import { mutation, query, type QueryCtx } from './_generated/server';
-import type { Id } from './_generated/dataModel';
+import { type QueryCtx, mutation, query } from './_generated/server';
 import { assertServerSecret, serverSecret } from './lib/server';
 
 // Storage functions behind the better-auth Convex adapter
@@ -10,7 +16,6 @@ import { assertServerSecret, serverSecret } from './lib/server';
 // for the common equality lookups (id, email, token, userId, identifier).
 
 const AUTH_MODELS = ['authUser', 'authSession', 'authAccount', 'authVerification'] as const;
-type AuthModel = (typeof AUTH_MODELS)[number];
 
 // field -> index name (see schema.ts; Convex reserves the name `by_id`).
 const INDEXES: Record<AuthModel, Readonly<Record<string, string>>> = {
@@ -19,17 +24,6 @@ const INDEXES: Record<AuthModel, Readonly<Record<string, string>>> = {
   authAccount: { id: 'by_auth_id', userId: 'by_userId' },
   authVerification: { id: 'by_auth_id', identifier: 'by_identifier' },
 };
-
-type FieldValue = string | number | boolean | null | string[] | number[] | undefined;
-type AuthRow = Record<string, FieldValue> & { _id: Id<AuthModel>; _creationTime: number };
-
-interface WhereClause {
-  field: string;
-  operator: string;
-  value: FieldValue;
-  connector: string;
-  mode?: string;
-}
 
 const model = v.union(...AUTH_MODELS.map((name) => v.literal(name)));
 const where = v.array(
@@ -41,16 +35,6 @@ const where = v.array(
     mode: v.optional(v.string()),
   }),
 );
-
-// The generated reader is typed per table; the auth tables are addressed by a
-// runtime model name, so they are read through this structural view instead.
-interface LooseQuery {
-  withIndex: (
-    name: string,
-    range: (q: { eq: (field: string, value: unknown) => unknown }) => unknown,
-  ) => { collect: () => Promise<AuthRow[]> };
-  collect: () => Promise<AuthRow[]>;
-}
 
 const lower = (value: unknown): unknown => (typeof value === 'string' ? value.toLowerCase() : value);
 

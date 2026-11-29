@@ -1,33 +1,12 @@
-import { z } from 'zod';
 import { ENGINE_CONFIG } from '@repo/config';
 import type { EngineResponse } from '@repo/types';
-
-// The engine is another process: its reply is parsed, not cast.
-export const EngineResponseSchema = z.looseObject({
-  function: z.string().min(1),
-  message: z.unknown().optional(),
-  requestId: z.string().optional(),
-  correlationId: z.string().optional(),
-}) satisfies z.ZodType<EngineResponse>;
-
-export class EngineResponseError extends Error {
-  constructor() {
-    super('Engine returned a malformed response');
-    this.name = 'EngineResponseError';
-  }
-}
-
-// How the backend reaches the engine's HTTP RPC port:
-//   Cloudflare Worker -> EngineContainer Durable Object -> container :8080
-//   Bun / Docker Compose -> plain fetch to ENGINE_URL
-export type EngineFetch = (path: string, init: RequestInit) => Promise<Response>;
-
-export class EngineTimeoutError extends Error {
-  constructor(timeoutMs: number) {
-    super(`Engine request timed out after ${timeoutMs}ms`);
-    this.name = 'EngineTimeoutError';
-  }
-}
+import type {
+  EngineFetch,
+  RequestWithApp,
+} from '@repo/types/backend/infrastructure/engine/engine-client';
+import { EngineResponseError, EngineTimeoutError } from '@repo/types/errors/engine-errors';
+import { EngineResponseSchema } from '@repo/validation/engine-response';
+export { EngineResponseError, EngineTimeoutError } from '@repo/types/errors/engine-errors';
 
 export class EngineClient {
   constructor(private readonly engineFetch: EngineFetch) {}
@@ -72,10 +51,6 @@ export class EngineClient {
   }
 }
 
-interface RequestWithApp {
-  app: { locals: Record<string, unknown> };
-}
-
 export const getEngineClient = (req: RequestWithApp): EngineClient => {
   const client = req.app.locals.engineClient;
   if (!(client instanceof EngineClient)) {
@@ -83,3 +58,5 @@ export const getEngineClient = (req: RequestWithApp): EngineClient => {
   }
   return client;
 };
+
+export type { EngineFetch } from '@repo/types/backend/infrastructure/engine/engine-client';

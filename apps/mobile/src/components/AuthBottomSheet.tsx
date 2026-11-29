@@ -1,14 +1,9 @@
+import type { AuthBottomSheetProps } from '@repo/types/mobile/components/AuthBottomSheet';
 import { Modal, Pressable, Text, View } from 'react-native';
 
 import { PressableScaleMotion } from '@/components/PressMotion';
 import { logAuthEvent } from '@/lib/auth-logger';
 import { playSubtleTapHaptic } from '@/lib/trade-haptics';
-
-type AuthBottomSheetProps = {
-  visible: boolean;
-  onClose: () => void;
-  onGoogleSelected: (mode: 'login' | 'create') => void;
-};
 
 export function AuthBottomSheet({ visible, onClose, onGoogleSelected }: AuthBottomSheetProps) {
   return (

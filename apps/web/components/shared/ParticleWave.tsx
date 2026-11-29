@@ -1,45 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import type { ReactElement } from 'react';
+import type { Particle, ParticleWaveProps } from '@repo/types/web/components/shared/ParticleWave';
+
 import { cn } from '@/lib/utils';
-
-/**
- * Particle "data wave" on a <canvas>.
- *
- * A few twisting ribbons of fine dots flow across the canvas like a price
- * series drawn as a point cloud. Each ribbon has a width that follows
- * cos(twist), so it visibly turns over in 3D: where it faces the viewer the
- * dots spread out and glow, where it is edge-on they compress into a bright
- * seam. Behind it sit evenly spaced vertical dotted guides with end caps,
- * like the time axis of a chart.
- */
-
-interface ParticleWaveProps {
-  className?: string;
-  /** Screen y (0..1) of the wave's centre line. */
-  center?: number;
-  /** Vertical amplitude as a fraction of height. */
-  amplitude?: number;
-  /** Particle density multiplier. */
-  density?: number;
-  /** Draw the vertical dotted guides. */
-  guides?: boolean;
-  /** Overall opacity multiplier. */
-  intensity?: number;
-}
-
-interface Particle {
-  /** position along the wave, 0..1 */
-  u: number;
-  /** position across the ribbon, -1..1 */
-  w: number;
-  /** which ribbon */
-  band: number;
-  /** per-particle jitter + twinkle phase */
-  j: number;
-  ph: number;
-}
+import type { ReactElement } from 'react';
+import { useEffect, useRef } from 'react';
 
 const BANDS = [
   { amp: 1, freq: 1.15, speed: 0.16, phase: 0, width: 0.09, twist: 2.3, weight: 1 },

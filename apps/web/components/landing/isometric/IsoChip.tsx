@@ -1,6 +1,18 @@
-import { useId, type ReactElement } from 'react';
-import { cleanId, iso, isoEllipse, pathOf, planeMatrix, prism, pts, type PrismSpec, type Vec2, type Vec3 } from './isometric';
-import { CastShadow, Chip, Floor, IsoSvg, Prism, PROFIT, VIOLET, type CSSVars } from './IsoKit';
+import type { Layout } from '@repo/types/web/components/landing/isometric/IsoChip';
+import { type ReactElement, useId } from 'react';
+import { type CSSVars, CastShadow, Chip, Floor, IsoSvg, Prism, PROFIT, VIOLET } from './IsoKit';
+import {
+  type PrismSpec,
+  type Vec2,
+  type Vec3,
+  cleanId,
+  iso,
+  isoEllipse,
+  pathOf,
+  planeMatrix,
+  prism,
+  pts,
+} from './isometric';
 
 /* ------------------------------------------------------------------
  * Secure auth: a QFP security chip soldered to a PCB section, with an
@@ -100,7 +112,6 @@ function Box({
   );
 }
 
-
 /** 0402-style SMD capacitor: tinned end caps + ceramic body. */
 function Cap({ u, x, y, along }: { u: string; x: number; y: number; along: 'x' | 'y' }): ReactElement {
   const z = BOARD_H;
@@ -133,10 +144,6 @@ function Cap({ u, x, y, along }: { u: string; x: number; y: number; along: 'x' |
     </g>
   );
 }
-
-/* ------------------------------ scene ------------------------------ */
-
-type Layout = 'tall' | 'wide';
 
 const CHIPS: Record<Layout, { session: Vec2; oauth: Vec2; pin: Vec2 }> = {
   tall: { session: [-62, -216], oauth: [80, -180], pin: [-94, -140] },

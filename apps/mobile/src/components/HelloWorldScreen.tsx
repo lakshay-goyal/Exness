@@ -1,4 +1,51 @@
 import {
+  type AccountMetrics,
+  type CloseOrder,
+  type CryptoAsset,
+  type OpenOrder,
+  type SessionUser,
+  type TicketField,
+  type TradeSelection,
+  closeOrder,
+  createOrder,
+  estimateTicket,
+  findAssetForSymbol,
+  getOrderMargin,
+  refreshAccount,
+  selectAccountError,
+  selectAccountMetrics,
+  selectAssetForSymbol,
+  selectAssetsMap,
+  selectClosedCount,
+  selectClosedError,
+  selectClosedLoading,
+  selectClosedOrders,
+  selectClosingIds,
+  selectCreatingSide,
+  selectFreeMargin,
+  selectLiveOpenOrders,
+  selectMarket,
+  selectMarketConnected,
+  selectOpenError,
+  selectOpenLoading,
+  selectSessionUser,
+  selectSortedAssets,
+  selectTicket,
+  ticketFieldChanged,
+} from '@repo/state';
+import { useMarketFeed, useTradeSync } from '@repo/state/react';
+import { marketSymbolMapper } from '@repo/trading-core';
+import type {
+  ChartPoint,
+  DashboardActions,
+  IconName,
+  SelectedTradeDetails,
+  TradeKind,
+} from '@repo/types/mobile/components/HelloWorldScreen';
+import { Link, router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { cssInterop } from 'nativewind';
+import {
   createContext,
   ReactNode,
   useCallback,
@@ -25,50 +72,10 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Link, Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { cssInterop } from 'nativewind';
+import { type EaseViewProps, EaseView } from 'react-native-ease';
 import { LineChart } from 'react-native-gifted-charts';
-import { marketSymbolMapper } from '@repo/trading-core';
-import {
-  closeOrder,
-  createOrder,
-  estimateTicket,
-  getOrderMargin,
-  refreshAccount,
-  selectMarket,
-  selectAccountError,
-  selectAccountMetrics,
-  selectAssetForSymbol,
-  selectAssetsMap,
-  selectClosedCount,
-  selectClosedError,
-  selectClosedLoading,
-  selectClosedOrders,
-  selectClosingIds,
-  selectCreatingSide,
-  selectFreeMargin,
-  selectLiveOpenOrders,
-  selectMarketConnected,
-  selectOpenError,
-  selectOpenLoading,
-  selectSessionUser,
-  selectSortedAssets,
-  selectTicket,
-  ticketFieldChanged,
-  findAssetForSymbol,
-  type AccountMetrics,
-  type CloseOrder,
-  type CryptoAsset,
-  type OpenOrder,
-  type SessionUser,
-  type TicketField,
-  type TradeSelection,
-} from '@repo/state';
-import { useMarketFeed, useTradeSync } from '@repo/state/react';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { EaseView, type EaseViewProps } from 'react-native-ease';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { PressableScaleMotion } from '@/components/PressMotion';
 import { getKeyboardControllerPackage } from '@/lib/keyboard-controller';
@@ -80,47 +87,6 @@ import {
 } from '@/lib/trade-haptics';
 import { CandleInterval, fetchCandles } from '@/lib/trading-api';
 import { useAppActive } from '@/lib/use-app-active';
-
-type IconName =
-  | 'apps'
-  | 'arrowDown'
-  | 'arrowUp'
-  | 'buy'
-  | 'check'
-  | 'clock'
-  | 'compass'
-  | 'expand'
-  | 'home'
-  | 'profile'
-  | 'search'
-  | 'swap';
-
-/**
- * Account, quotes, trades and the order ticket live in the Redux store
- * (`@repo/state`); each screen selects only what it renders. This context only
- * carries the logout callback owned by the dashboard layout.
- */
-type DashboardActions = {
-  onLogout: () => void;
-};
-
-type ChartPoint = {
-  value: number;
-  dataPointText: string;
-  date: string;
-  label?: string;
-  labelTextStyle?: {
-    color: string;
-    fontSize: number;
-    width: number;
-  };
-};
-
-type TradeKind = 'open' | 'closed';
-
-type SelectedTradeDetails =
-  | { status: 'open'; trade: OpenOrder; asset: CryptoAsset | null }
-  | { status: 'closed'; trade: CloseOrder };
 
 const candleIntervals: { label: string; value: CandleInterval }[] = [
   { label: '1m', value: '1m' },

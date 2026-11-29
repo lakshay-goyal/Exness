@@ -1,8 +1,8 @@
+import { asyncHandler } from '@repo/validation/error-handler';
 import type { Request, Response } from 'express';
-import ResponseWriter from '../../../utils/response-writer.js';
 import RequestReader from '../../../utils/request-reader.js';
+import ResponseWriter from '../../../utils/response-writer.js';
 import { authService } from '../services/auth.service.js';
-import { asyncHandler } from '../../../validation/error-handler.js';
 
 class AuthController {
   getMobileSessionToken = asyncHandler(async (req: Request, res: Response) => {

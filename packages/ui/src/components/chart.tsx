@@ -1,5 +1,7 @@
 'use client';
 
+import type { ChartConfig, ChartContextProps } from '@repo/types/ui/components/chart';
+
 import * as React from 'react';
 import * as RechartsPrimitive from 'recharts';
 
@@ -7,18 +9,6 @@ import { cn } from '@repo/ui/lib/utils';
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: '', dark: '.dark' } as const;
-
-export type ChartConfig = Record<string, {
-    label?: React.ReactNode;
-    icon?: React.ComponentType;
-  } & (
-    | { color?: string; theme?: never }
-    | { color?: never; theme: Record<keyof typeof THEMES, string> }
-  )>;
-
-interface ChartContextProps {
-  config: ChartConfig;
-}
 
 const ChartContext = React.createContext<ChartContextProps | null>(null);
 
@@ -316,9 +306,11 @@ function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key:
 
 export {
   ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
+  ChartTooltip,
+  ChartTooltipContent,
 };
+
+export type { ChartConfig } from '@repo/types/ui/components/chart';

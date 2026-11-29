@@ -1,18 +1,8 @@
-import { createSlice, isAnyOf, type PayloadAction } from '@reduxjs/toolkit';
 import type { NavKey } from '@/components/dashboard/Sidebar';
-import { sessionEnded, sessionStarted, type TradeSelection } from '@repo/state';
 import type { Timeframe } from '@/components/dashboard/types';
-
-export type OrdersTab = 'open' | 'closed';
-
-type UiState = {
-  timeframe: Timeframe;
-  sidebarCollapsed: boolean;
-  mobileNavOpen: boolean;
-  activeNav: NavKey;
-  ordersTab: OrdersTab;
-  selectedTrade: TradeSelection | null;
-};
+import { type PayloadAction, createSlice, isAnyOf } from '@reduxjs/toolkit';
+import { type TradeSelection, sessionEnded, sessionStarted } from '@repo/state';
+import type { OrdersTab, UiState } from '@repo/types/web/lib/store/slices/uiSlice';
 
 const initialState: UiState = {
   timeframe: '1m',
@@ -63,3 +53,5 @@ export const {
   tradeSelected,
 } = uiSlice.actions;
 export default uiSlice.reducer;
+
+export type { OrdersTab } from '@repo/types/web/lib/store/slices/uiSlice';

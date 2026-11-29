@@ -1,14 +1,11 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import { DashboardSkeleton } from '@/components/dashboard/LoadingSkeletons';
+import type { ProtectedRouteProps } from '@repo/types/web/components/ProtectedRoute';
 
-interface ProtectedRouteProps {
-  children: React.ReactNode;
-  redirectTo?: string;
-}
+import { DashboardSkeleton } from '@/components/dashboard/LoadingSkeletons';
+import { useAuth } from '@/context/AuthContext';
+import { useRouter } from 'next/navigation';
+import React, { useEffect } from 'react';
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,

@@ -84,17 +84,53 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 
 ### Shared packages
 
-| Package                                                                   | Purpose                                                                                |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `@repo/config`                                                            | Lazy env config, constants; Redis streams at `@repo/config/streams`                    |
-| `@repo/types`                                                             | Shared DTOs, engine command/response and persistence-event shapes, symbols & intervals |
-| `@repo/trading-core`                                                      | Trading domain logic — margin, P/L, TP/SL math, validation                             |
-| `@repo/api-client`                                                        | Platform-neutral backend client shared by web and mobile                               |
-| `@repo/state`                                                             | Redux Toolkit state shared by web and mobile: session, quotes, trades, ticket, feeds   |
-| `@repo/db`                                                                | Convex schema + functions (`convex/`) and the server-side Convex client                |
-| `@repo/ui`                                                                | Shared React components (Tailwind)                                                     |
-| `@repo/utils`                                                             | Email notifications (Nodemailer), helpers                                              |
-| `@repo/eslint-config`, `@repo/typescript-config`, `@repo/tailwind-config` | Shared tooling configs                                                                 |
+| Package                                                                   | Purpose                                                                                                                              |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `@repo/config`                                                            | Lazy env config, constants; Redis streams at `@repo/config/streams`                                                                  |
+| `@repo/types`                                                             | Hand-written interfaces and type aliases for every app and package, shared DTOs, constants, and reusable error/response classes      |
+| `@repo/validation`                                                        | All Zod schemas: auth, requests, environment, engine RPC, storage events, and Binance data; Express middleware at dedicated subpaths |
+| `@repo/test-cases`                                                        | All unit and integration suites, fixtures, package boundary checks, and the API smoke script                                         |
+| `@repo/trading-core`                                                      | Trading domain logic — margin, P/L, TP/SL math, validation                                                                           |
+| `@repo/api-client`                                                        | Platform-neutral backend client shared by web and mobile                                                                             |
+| `@repo/state`                                                             | Redux Toolkit state shared by web and mobile: session, quotes, trades, ticket, feeds                                                 |
+| `@repo/db`                                                                | Convex schema + functions (`convex/`) and the server-side Convex client                                                              |
+| `@repo/ui`                                                                | Shared React components (Tailwind)                                                                                                   |
+| `@repo/utils`                                                             | Email notifications (Nodemailer), helpers                                                                                            |
+| `@repo/eslint-config`, `@repo/typescript-config`, `@repo/tailwind-config` | Shared tooling configs                                                                                                               |
+
+### Package boundaries and testing
+
+App directories contain executable application logic and views. Hand-written named
+interfaces and type aliases live in `packages/types/src`, grouped by their owning
+app or package. Import contracts with `import type` from `@repo/types` or a subpath
+such as `@repo/types/state`, `@repo/types/validation`, or
+`@repo/types/web/components/dashboard/PriceChart`. Existing public type exports
+remain available for compatibility. Framework-generated declarations stay with
+their generators. Controllers, services, stores, and workers retain their runtime
+implementations alongside their logic; shared error and response classes are
+available through explicit `@repo/types/errors/*` and `@repo/types/http/*` subpaths.
+
+Zod schemas live in `packages/validation/src`. Import schemas from
+`@repo/validation` or a schema subpath. Express adapters use
+`@repo/validation/middleware` and `@repo/validation/error-handler` so schema-only
+consumers do not load Express helpers. Configuration constants are exposed from
+`@repo/types/constants`, allowing environment config to depend on validation
+without circular package dependencies. Schema output contracts are checked with
+`satisfies z.ZodType<...>` against the shared types.
+
+All tests live under `packages/test-cases`, with `apps/` and `packages/` folders
+preserving their original ownership. Shared state fixtures live beside those
+tests. From the repository root:
+
+```bash
+bun run test          # All unit/integration suites and package boundary checks
+bun run check-types   # Includes both new packages, mobile, and Worker types
+bun run test:api      # API smoke tests; requires the running stack and JWT_SECRET
+```
+
+The API smoke script still reads the root `.env` and supports `API_BASE_URL`.
+Package boundary tests prevent new suites, named type declarations, and Zod
+schemas from drifting back into application code.
 
 ## 🚀 Getting Started
 

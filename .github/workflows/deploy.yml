@@ -39,6 +39,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Test all packages and application logic
+        run: bun run test
+
       # Separate runs: `next build` wipes .next/ while web's tsc reads .next/types.
       - name: Type-check (skip mobile)
         run: bunx turbo run check-types --filter='!mobile'

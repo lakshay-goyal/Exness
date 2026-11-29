@@ -1,17 +1,11 @@
-import { setStoredAuthItem } from './auth-storage';
+import type {
+  BiometricAvailability,
+  LocalAuthenticationModule,
+} from '@repo/types/mobile/lib/biometric-auth';
 import { logAuthEvent } from './auth-logger';
+import { setStoredAuthItem } from './auth-storage';
 
 declare const require: (moduleName: string) => unknown;
-
-type BiometricKind = 'face' | 'fingerprint' | 'iris' | 'biometric';
-
-export type BiometricAvailability = {
-  isAvailable: boolean;
-  kind: BiometricKind;
-  title: string;
-  subtitle: string;
-  prompt: string;
-};
 
 const BIOMETRIC_ENABLED_KEY = 'exness_biometric_enabled';
 
@@ -20,23 +14,6 @@ const AuthenticationType = {
   FACIAL_RECOGNITION: 2,
   IRIS: 3,
 } as const;
-
-type LocalAuthenticationResult = { success: true } | { success: false; error?: string };
-
-type LocalAuthenticationModule = {
-  hasHardwareAsync: () => Promise<boolean>;
-  isEnrolledAsync: () => Promise<boolean>;
-  supportedAuthenticationTypesAsync: () => Promise<number[]>;
-  authenticateAsync: (options: {
-    promptMessage?: string;
-    promptSubtitle?: string;
-    promptDescription?: string;
-    cancelLabel?: string;
-    fallbackLabel?: string;
-    disableDeviceFallback?: boolean;
-    biometricsSecurityLevel?: 'weak' | 'strong';
-  }) => Promise<LocalAuthenticationResult>;
-};
 
 let localAuthentication: LocalAuthenticationModule | null | undefined;
 let didLogMissingModule = false;
@@ -187,3 +164,5 @@ export async function enableBiometricAuthentication(availability: BiometricAvail
 
   return result;
 }
+
+export type { BiometricAvailability } from '@repo/types/mobile/lib/biometric-auth';

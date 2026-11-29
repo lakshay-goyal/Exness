@@ -8,6 +8,4 @@ const rootReducer = combineReducers({ ...tradingReducers, ui });
 
 export const makeStore = () => createTradingStore(webTradingGateway, rootReducer);
 
-export type AppStore = ReturnType<typeof makeStore>;
-export type RootState = ReturnType<typeof rootReducer>;
-export type AppDispatch = AppStore['dispatch'];
+export type { AppDispatch, AppStore, RootState } from '@repo/types/web/lib/store/index';

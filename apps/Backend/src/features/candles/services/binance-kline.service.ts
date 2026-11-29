@@ -1,15 +1,10 @@
-import { z } from 'zod';
 import { CANDLE_INTERVALS } from '@repo/config';
-
-interface Candle {
-  time: string;
-  open: string | number;
-  high: string | number;
-  low: string | number;
-  close: string | number;
-  volume?: string | number;
-  tradeCount?: string | number;
-}
+import type {
+  Candle,
+  KlineResult,
+} from '@repo/types/backend/features/candles/services/binance-kline.service';
+import type { BinanceKlineItem } from '@repo/types/validation';
+import { BinanceKlinesResponseSchema } from '@repo/validation/binance';
 
 const allowedIntervals: string[] = [...CANDLE_INTERVALS];
 
@@ -37,49 +32,9 @@ const symbolMapping: Record<string, string> = {
   SOL_USDC_PERP: 'SOLUSDT',
 };
 
-interface BinanceKlineResponse {
-  ok: true;
-  data: {
-    symbol: string;
-    interval: string;
-    from: string;
-    to: string;
-    count: number;
-    data: Candle[];
-  };
-}
-
-interface BinanceKlineError {
-  ok: false;
-  error: string;
-  allowedIntervals: string[];
-}
-
-type KlineResult = BinanceKlineResponse | BinanceKlineError;
-
 // Binance Kline API response item
 // [openTime, open, high, low, close, volume, closeTime, quoteVolume, trades, takerBuyBase, takerBuyQuote, ignore]
 // Binance is an external system: its payload is parsed, not trusted.
-const decimalString = z.string().regex(/^-?\d+(\.\d+)?$/);
-export const BinanceKlineItemSchema = z.tuple(
-  [
-    z.number().int().nonnegative(), // openTime
-    decimalString, // open
-    decimalString, // high
-    decimalString, // low
-    decimalString, // close
-    decimalString, // volume
-    z.number().int().nonnegative(), // closeTime
-    z.string(), // quoteAssetVolume
-    z.number().int().nonnegative(), // numberOfTrades
-    z.string(), // takerBuyBaseAssetVolume
-    z.string(), // takerBuyQuoteAssetVolume
-  ],
-  z.unknown(), // trailing "ignore" field (and any future additions)
-);
-export const BinanceKlinesResponseSchema = z.array(BinanceKlineItemSchema);
-type BinanceKlineItem = z.infer<typeof BinanceKlineItemSchema>;
-
 class BinanceKlineService {
   private readonly baseUrl = 'https://fapi.binance.com';
 

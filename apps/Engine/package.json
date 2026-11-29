@@ -14,7 +14,7 @@
     "@repo/trading-core": "workspace:*",
     "@repo/types": "workspace:*",
     "ws": "^8.18.3",
-    "zod": "^4.4.3"
+    "@repo/validation": "workspace:*"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
