@@ -1,0 +1,29 @@
+{
+  "name": "@repo/runtime-validation",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/bun": "latest",
+    "typescript": "^5.9.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "module": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@repo/shared-contracts": "workspace:*",
+    "zod": "^4.4.3",
+    "@types/express": "^5.0.3"
+  },
+  "description": "Zod schemas and parsers for HTTP requests, environment configuration, engine RPC, persistence events, and Binance data."
+}

@@ -13,5 +13,6 @@
   },
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "description": "Compiler presets for Bun services/packages, Next.js, Expo, and React libraries."
 }

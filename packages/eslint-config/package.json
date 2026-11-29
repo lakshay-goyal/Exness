@@ -23,5 +23,6 @@
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0"
-  }
+  },
+  "description": "ESLint presets for TypeScript, React, and Next.js workspaces."
 }

@@ -12,9 +12,9 @@ services:
       - ./bun.lock:/app/bun.lock
       - ./turbo.json:/app/turbo.json
       - ./packages:/app/packages
-      - ./apps/Backend:/app/apps/Backend
+      - ./apps/trading-api:/app/apps/trading-api
       - /app/node_modules
-      - /app/apps/Backend/node_modules
+      - /app/apps/trading-api/node_modules
     command: bun run dev
 
   engine:
@@ -25,9 +25,9 @@ services:
       - ./bun.lock:/app/bun.lock
       - ./turbo.json:/app/turbo.json
       - ./packages:/app/packages
-      - ./apps/Engine:/app/apps/Engine
+      - ./apps/order-execution-engine:/app/apps/order-execution-engine
       - /app/node_modules
-      - /app/apps/Engine/node_modules
+      - /app/apps/order-execution-engine/node_modules
     command: bun run dev
 
   dbstorage:
@@ -38,9 +38,9 @@ services:
       - ./bun.lock:/app/bun.lock
       - ./turbo.json:/app/turbo.json
       - ./packages:/app/packages
-      - ./apps/DBstorage:/app/apps/DBstorage
+      - ./apps/trade-persistence-worker:/app/apps/trade-persistence-worker
       - /app/node_modules
-      - /app/apps/DBstorage/node_modules
+      - /app/apps/trade-persistence-worker/node_modules
     command: bun run dev
 
   web:
@@ -53,10 +53,10 @@ services:
       - ./bun.lock:/app/bun.lock
       - ./turbo.json:/app/turbo.json
       - ./packages:/app/packages
-      - ./apps/web:/app/apps/web
+      - ./apps/web-trading-client:/app/apps/web-trading-client
       - /app/node_modules
-      - /app/apps/web/node_modules
-      - /app/apps/web/.next
+      - /app/apps/web-trading-client/node_modules
+      - /app/apps/web-trading-client/.next
     command: bun run dev
     environment:
       NEXT_PUBLIC_BACKEND_URL: http://localhost:8000
