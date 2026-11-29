@@ -2,7 +2,7 @@
 
 A real-time cryptocurrency trading platform built as a Turborepo monorepo — web and mobile clients, an in-memory matching engine, Redis-stream-driven services, and a cost-first Cloudflare deployment (Workers + Containers, Convex, Upstash) managed by Terraform and GitHub Actions.
 
-For package responsibilities and descriptive naming rules, see the [naming guide](docs/NAMING_CONVENTIONS.md) and the [source reference](docs/CODEBASE_REFERENCE.md). Each workspace also has its own README. The standalone [architecture review](trading-platform-architecture-review.html) records design findings and recommendations.
+For package responsibilities and descriptive naming rules, see the [naming guide](docs/NAMING_CONVENTIONS.md). Each workspace also has its own README.
 
 ## 🏗️ System Architecture
 
@@ -73,7 +73,8 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 
 ### Web pages
 
-- `/` — landing page (includes the system architecture and the interactive OpenAPI reference for unauthenticated visitors)
+- `/` — landing page with the system architecture overview
+- `/docs` — public architecture, infrastructure, and API documentation powered by `public/openapi.json`
 - `/login` — authentication (email + Google OAuth)
 - `/dashboard` — trading dashboard: live charts, bid/ask, open/closed orders, balance
 
