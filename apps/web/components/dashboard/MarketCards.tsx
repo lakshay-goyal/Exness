@@ -5,6 +5,7 @@ import { cx, formatMarketPrice, formatSignedPercent, getMarketCode } from './for
 import { sessionChangePct } from './TickerStrip';
 import type { CryptoAsset, PriceHistory } from './types';
 import { CoinGlyph, DeltaPill, Sparkline } from './ui';
+import { MarketCardsSkeleton } from './LoadingSkeletons';
 
 const accent: Record<string, string> = {
   BTC: 'bg-[#f7931a]',
@@ -23,15 +24,7 @@ export function MarketCards({
   selectedSymbol?: string;
   onSelect: (asset: CryptoAsset) => void;
 }): ReactElement {
-  if (assets.length === 0) {
-    return (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="surface h-[184px] animate-pulse rounded-2xl opacity-60" />
-        ))}
-      </div>
-    );
-  }
+  if (assets.length === 0) return <MarketCardsSkeleton />;
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
