@@ -1,6 +1,6 @@
 import type { Response as ExpressResponse } from 'express';
 
-import { HTTP_STATUS, MESSAGES } from '../constants';
+import { HTTP_STATUS, MESSAGES } from '../constants/index';
 
 export default class ResponseWriter {
   static success<T>(

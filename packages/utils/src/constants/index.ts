@@ -13,6 +13,7 @@ export const HTTP_STATUS = {
 // HTTP Headers
 // ============================================
 export const HTTP_HEADERS = {
+  CONTENT_TYPE: 'content-type',
   AUTHORIZATION: 'Authorization',
   BEARER_PREFIX: 'Bearer ',
 } as const;

@@ -8,12 +8,12 @@ import {
   QueryIntegerSchema,
   SymbolSchema,
 } from '@repo/runtime-validation/schemas/common.schemas';
-import { ERROR_MESSAGES, VALIDATION } from '@repo/shared-contracts/constants';
 import type {
   CloseOrderInput,
   CreateOrderInput,
   GetOrdersQueryInput,
 } from '@repo/shared-contracts/runtime-validation';
+import { ERROR_MESSAGES, VALIDATION } from '@repo/utils/constants';
 import { z } from 'zod';
 
 /**

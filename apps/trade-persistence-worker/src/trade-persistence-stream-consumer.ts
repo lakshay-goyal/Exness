@@ -1,5 +1,6 @@
-import { config, DB_STORAGE_CONFIG, REDIS_STREAMS } from '@repo/platform-config';
-import { createRedisStreamsClient, type StreamEntry } from '@repo/platform-config/redis-streams';
+import { DB_STORAGE_CONFIG, REDIS_STREAMS } from '@repo/utils';
+import { config } from '@repo/utils/env';
+import { createRedisStreamsClient, type StreamEntry } from '@repo/utils/redis-streams';
 
 import { persistValidatedTradingEvent } from './features/persistence/persist-trading-event.handler.js';
 

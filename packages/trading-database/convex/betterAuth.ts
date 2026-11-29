@@ -5,6 +5,7 @@ import type {
   LooseQuery,
   WhereClause,
 } from '@repo/shared-contracts/trading-database/convex/betterAuth';
+import { AUTH_MODELS } from '@repo/utils/constants';
 import { v } from 'convex/values';
 
 import { mutation, query, type QueryCtx } from './_generated/server';
@@ -15,8 +16,6 @@ import { assertServerSecret, serverSecret } from './lib/server';
 // factory already maps model/field names and serialises dates to ISO strings;
 // these functions only evaluate better-auth `where` clauses — using an index
 // for the common equality lookups (id, email, token, userId, identifier).
-
-const AUTH_MODELS = ['authUser', 'authSession', 'authAccount', 'authVerification'] as const;
 
 // field -> index name (see schema.ts; Convex reserves the name `by_id`).
 const INDEXES: Record<AuthModel, Readonly<Record<string, string>>> = {

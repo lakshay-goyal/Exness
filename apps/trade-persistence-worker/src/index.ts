@@ -1,4 +1,4 @@
-import '@repo/platform-config/load-environment';
+import '@repo/utils/load-environment';
 
 import { TradePersistenceStreamConsumer } from './trade-persistence-stream-consumer.js';
 

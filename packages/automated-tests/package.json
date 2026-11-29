@@ -21,11 +21,10 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@repo/platform-config": "workspace:*",
+    "@repo/utils": "workspace:*",
     "@repo/trading-client-state": "workspace:*",
     "@repo/shared-contracts": "workspace:*",
     "@repo/runtime-validation": "workspace:*",
-    "dotenv": "^17.2.3",
     "jsonwebtoken": "^9.0.2",
     "uuid": "^13.0.0",
     "zod": "^4.4.3"

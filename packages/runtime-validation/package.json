@@ -22,7 +22,8 @@
   "dependencies": {
     "@repo/shared-contracts": "workspace:*",
     "zod": "^4.4.3",
-    "@types/express": "^5.0.3"
+    "@types/express": "^5.0.3",
+    "@repo/utils": "workspace:*"
   },
-  "description": "Zod schemas and parsers for HTTP requests, environment configuration, engine RPC, persistence events, and Binance data."
+  "description": "Zod schemas and parsers for HTTP requests, engine RPC, persistence events, and Binance data."
 }

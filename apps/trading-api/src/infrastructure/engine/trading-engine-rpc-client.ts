@@ -1,4 +1,3 @@
-import { ENGINE_CONFIG } from '@repo/platform-config';
 import { EngineResponseSchema } from '@repo/runtime-validation/engine-response';
 import type { EngineResponse } from '@repo/shared-contracts';
 import {
@@ -9,6 +8,7 @@ import type {
   EngineFetch,
   RequestWithApp,
 } from '@repo/shared-contracts/trading-api/infrastructure/engine/trading-engine-rpc-client';
+import { ENGINE_CONFIG } from '@repo/utils';
 export {
   EngineResponseError,
   EngineTimeoutError,

@@ -15,6 +15,7 @@ import type {
   ErrorResponse,
   TradingApiClientOptions,
 } from '@repo/shared-contracts/trading-api-client/features/trading/trading-api-client';
+import { HTTP_HEADERS } from '@repo/utils/constants';
 
 import { parseArrayResponsePayload } from '../../shared/parsing/parse-array-response-payload';
 
@@ -23,7 +24,7 @@ import { parseArrayResponsePayload } from '../../shared/parsing/parse-array-resp
  * (`apps/trading-api/src/http/api-response-writer.ts`). Callers read the payload, so
  * the envelope is removed here; an unwrapped body passes through unchanged.
  */
-const CONTENT_TYPE = 'content-type';
+const CONTENT_TYPE = HTTP_HEADERS.CONTENT_TYPE;
 
 const unwrapEnvelope = (body: unknown): unknown => {
   if (body !== null && typeof body === 'object' && 'success' in body && 'data' in body) {

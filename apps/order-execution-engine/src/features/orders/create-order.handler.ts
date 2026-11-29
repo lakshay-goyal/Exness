@@ -1,4 +1,3 @@
-import { DEFAULTS, ENGINE_CONFIG } from '@repo/platform-config';
 import type {
   CreateOrderCommand,
   EngineResponse,
@@ -12,6 +11,7 @@ import {
   priceNormalizer,
   tradeInputValidator,
 } from '@repo/trading-domain';
+import { DEFAULTS, ENGINE_CONFIG } from '@repo/utils';
 
 import { prices } from '../engine-state/live-execution-prices.js';
 import { openOrders } from '../engine-state/open-and-closed-orders.js';

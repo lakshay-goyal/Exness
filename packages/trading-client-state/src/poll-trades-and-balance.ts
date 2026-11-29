@@ -1,4 +1,5 @@
 import type { TradeAndBalancePollingOptions } from '@repo/shared-contracts/trading-client-state/poll-trades-and-balance';
+import { CLIENT_MARKET_CONFIG } from '@repo/utils/constants';
 
 import { fetchBalance } from './slices/account-balance-slice';
 import { fetchClosedOrders, fetchOpenOrders } from './slices/trade-orders-slice';
@@ -11,7 +12,7 @@ import type { TradingDispatch } from './trading-store-contracts';
  */
 export const startTradeAndBalancePolling = (
   dispatch: TradingDispatch,
-  { pollMs = 3000, initialDelayMs = 0 }: TradeAndBalancePollingOptions = {},
+  { pollMs = CLIENT_MARKET_CONFIG.POLL_MS, initialDelayMs = 0 }: TradeAndBalancePollingOptions = {},
 ): (() => void) => {
   const inflight = new Set<{ abort: () => void }>();
   const track = (request: { abort: () => void } & Promise<unknown>): void => {

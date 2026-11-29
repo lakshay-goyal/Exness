@@ -1,6 +1,7 @@
 import { sendEmailVerificationLink } from '@repo/email-notifications';
-import { config } from '@repo/platform-config';
 import { api, getTradingDatabase } from '@repo/trading-database';
+import { ACCESS_TOKEN_ERRORS } from '@repo/utils/constants';
+import { config } from '@repo/utils/env';
 import type { Request } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -18,12 +19,6 @@ import {
 import { ensureTradingUser } from './trading-user.js';
 
 const jwtSecret = config.JWT_SECRET;
-
-const ACCESS_TOKEN_ERRORS = {
-  wrong_type: 'Invalid token type.',
-  bad_payload: 'Invalid token payload.',
-  invalid: 'Invalid or expired token.',
-} as const;
 
 class AuthService {
   async getTradingUserForEmail(email: string) {
@@ -184,7 +179,7 @@ class AuthService {
       // exchanges it for a normal expiring access token.
       const token = createLoginLinkToken({ id: userId, email });
 
-      if (process.env.NODE_ENV === 'production') {
+      if (config.NODE_ENV === 'production') {
         try {
           await sendEmailVerificationLink(email, token);
         } catch (emailError: unknown) {

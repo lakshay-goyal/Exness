@@ -1,11 +1,12 @@
-import type { TradingPersistenceEvent } from '@repo/shared-contracts';
+import { supportedSymbols, type TradingPersistenceEvent } from '@repo/shared-contracts';
 import type { PersistenceResult } from '@repo/shared-contracts/trading-database/apply-trading-persistence-event';
+import { ORDER_SIDES } from '@repo/utils/constants';
 
 import { api } from '../convex/_generated/api';
 import type { ConvexServerClient } from './convex-server-client';
 
-const SYMBOLS = ['btc', 'sol', 'eth'] as const;
-const SIDES = ['buy', 'sell'] as const;
+const SYMBOLS = supportedSymbols;
+const SIDES = ORDER_SIDES;
 
 const isSymbol = (value: string): value is (typeof SYMBOLS)[number] =>
   (SYMBOLS as readonly string[]).includes(value);

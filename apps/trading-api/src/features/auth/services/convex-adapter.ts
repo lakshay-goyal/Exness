@@ -1,16 +1,10 @@
 import type { AuthModel } from '@repo/shared-contracts/trading-api/features/auth/services/convex-adapter';
 import { api, getTradingDatabase } from '@repo/trading-database';
+import { AUTH_MODELS } from '@repo/utils/constants';
 import { type CleanedWhere, createAdapterFactory } from 'better-auth/adapters';
 
-const AUTH_MODELS: readonly string[] = [
-  'authUser',
-  'authSession',
-  'authAccount',
-  'authVerification',
-];
-
 const toModel = (model: string): AuthModel => {
-  if (!AUTH_MODELS.includes(model)) {
+  if (!(AUTH_MODELS as readonly string[]).includes(model)) {
     throw new Error(`Convex adapter: unsupported better-auth model "${model}"`);
   }
   return model as AuthModel;

@@ -1,7 +1,7 @@
-import { ENGINE_CONFIG } from '@repo/platform-config';
 import { parseEngineCommand } from '@repo/runtime-validation/engine-command';
 import { ENGINE_COMMAND_NAMES } from '@repo/shared-contracts';
 import type { EngineHealth } from '@repo/shared-contracts/order-execution-engine/rpc/engine-command-http-server';
+import { ENGINE_CONFIG } from '@repo/utils';
 
 import { dispatchEngineCommand } from '../features/command-dispatch/engine-command-dispatcher.js';
 import { prices } from '../features/engine-state/live-execution-prices.js';

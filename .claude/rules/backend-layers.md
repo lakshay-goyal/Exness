@@ -13,5 +13,5 @@ paths:
 - Services receive what the flow already holds (the user row, the order) instead of an id they would re-fetch. Lists are fetched in one query, never inside a loop.
 - Engine handlers stay synchronous over in-memory state where they can; every state change emits exactly one persistence event; DBstorage applies each event idempotently.
 - Money, price and quantity math lives in `@repo/trading-domain` with the precision rules already there; handlers call it, they do not re-implement it.
-- Config and env values are read through `@repo/platform-config`, not `process.env` in feature code.
+- Config and env values are read through `@repo/utils/env`, not `process.env` in feature code.
 - Logs carry ids (userId, orderId, correlationId), never tokens, secrets or full request bodies.

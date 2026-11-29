@@ -1,10 +1,10 @@
 import { api, getTradingDatabase } from '@repo/trading-database';
+import { ENGINE_RESTORE_CONFIG } from '@repo/utils/constants';
 
 import { openOrders } from './open-and-closed-orders.js';
 import { users } from './trading-users.js';
 
-const MAX_ATTEMPTS = 10;
-const RETRY_DELAY_MS = 3000;
+const { MAX_ATTEMPTS, RETRY_DELAY_MS } = ENGINE_RESTORE_CONFIG;
 
 // Hydrates in-memory engine state from Convex. Open positions are written in
 // the same transaction as their margin (convex/engine.ts), so this restores

@@ -1,10 +1,10 @@
 import type { ParsedLivePrice } from '@repo/shared-contracts/trading-domain/domain/binance-market-data';
+import { BINANCE_CONFIG } from '@repo/utils/constants';
 
 import { marketSymbolMapper } from './market-symbol-mapping';
 
-const BINANCE_SPOT_WS_BASE = 'wss://stream.binance.com:9443';
-
-const SUPPORTED_BINANCE_SYMBOLS = ['btcusdt', 'ethusdt', 'solusdt'] as const;
+const BINANCE_SPOT_WS_BASE = BINANCE_CONFIG.SPOT_WS_BASE;
+const SUPPORTED_BINANCE_SYMBOLS = BINANCE_CONFIG.SYMBOLS;
 
 export const getBinanceCombinedBookTickerUrl = (): string => {
   const streams = SUPPORTED_BINANCE_SYMBOLS.map((symbol) => `${symbol}@bookTicker`).join('/');

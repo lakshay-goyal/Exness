@@ -25,8 +25,8 @@ All package imports use the matching workspace name. Tooling packages already ha
 | `@repo/state`             | `@repo/trading-client-state`  | Shared Redux stores, account/trade state, quote feeds, selectors, and ticket drafts      |
 | `@repo/trading-core`      | `@repo/trading-domain`        | Order math, execution quote rules, symbol mapping, input parsing, and engine collections |
 | `@repo/db`                | `@repo/trading-database`      | Authenticated Convex server access, schema/functions, and idempotent persistence         |
-| `@repo/config`            | `@repo/platform-config`       | Environment settings and platform constants; Redis is an explicit subpath                |
-| `@repo/types`             | `@repo/shared-contracts`      | Named interfaces/types, wire messages, constants, and shared response/error classes      |
+| `@repo/config`            | `@repo/utils`                 | Environment settings and platform constants; Redis is an explicit subpath                |
+| `@repo/types`             | `@repo/shared-contracts`      | Named interfaces/types, wire messages, contract literals, and error classes              |
 | `@repo/validation`        | `@repo/runtime-validation`    | Zod schemas, external payload parsers, and Express validation adapters                   |
 | `@repo/api-client`        | `@repo/trading-api-client`    | Platform-neutral trading HTTP calls                                                      |
 | `@repo/utils`             | `@repo/email-notifications`   | Email verification link delivery                                                         |
@@ -108,11 +108,11 @@ import { createTradingStore } from '@repo/trading-client-state';
 import { useTradeAndBalancePolling } from '@repo/trading-client-state/trading-state-hooks';
 import { orderCalculator } from '@repo/trading-domain/order-calculations';
 import { getTradingDatabase } from '@repo/trading-database';
-import { createRedisStreamsClient } from '@repo/platform-config/redis-streams';
+import { createRedisStreamsClient } from '@repo/utils/redis-streams';
 import type { TradingApiGateway } from '@repo/shared-contracts/trading-client-state/trading-api-gateway';
 ```
 
-Use `import type` for contracts. Keep React hooks in their explicit subpath and Redis connections out of the platform-config root export so consumers load only the runtime they need.
+Use `import type` for contracts. Keep React hooks in their explicit subpath and Redis connections out of the utils root export so consumers load only the runtime they need.
 
 ## Compatibility and verification
 

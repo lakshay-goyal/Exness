@@ -1,4 +1,5 @@
 import type { KeyboardControllerPackage } from '@repo/shared-contracts/mobile-trading-client/lib/keyboard-controller';
+import { isProduction } from '@repo/utils/env/runtime';
 import { Platform, TurboModuleRegistry } from 'react-native';
 
 declare const require: (moduleName: string) => KeyboardControllerPackage;
@@ -17,7 +18,7 @@ export function getKeyboardControllerPackage() {
   if (!isNativeModuleAvailable) {
     cachedKeyboardController = null;
 
-    if (process.env.NODE_ENV !== 'production' && !didWarnKeyboardControllerUnavailable) {
+    if (!isProduction() && !didWarnKeyboardControllerUnavailable) {
       didWarnKeyboardControllerUnavailable = true;
       console.warn(
         'Keyboard controller native module is not available in this app binary. Rebuild the native app after installing react-native-keyboard-controller.',
@@ -32,7 +33,7 @@ export function getKeyboardControllerPackage() {
   } catch (error) {
     cachedKeyboardController = null;
 
-    if (process.env.NODE_ENV !== 'production' && !didWarnKeyboardControllerUnavailable) {
+    if (!isProduction() && !didWarnKeyboardControllerUnavailable) {
       didWarnKeyboardControllerUnavailable = true;
       console.warn('Unable to load keyboard controller.', error);
     }

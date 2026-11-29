@@ -17,7 +17,8 @@
     "./binance-market-data": "./src/domain/binance-market-data.ts"
   },
   "dependencies": {
-    "@repo/shared-contracts": "workspace:*"
+    "@repo/shared-contracts": "workspace:*",
+    "@repo/utils": "workspace:*"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

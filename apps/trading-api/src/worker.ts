@@ -1,5 +1,5 @@
 import { getContainer } from '@cloudflare/containers';
-import { ENGINE_CONFIG } from '@repo/platform-config';
+import { ENGINE_CONFIG, WORKER_CONFIG } from '@repo/utils';
 import { httpServerHandler } from 'cloudflare:node';
 import { env } from 'cloudflare:workers';
 
@@ -11,13 +11,13 @@ export { EngineContainer } from './engine-container.js';
 // (wrangler.jsonc `assets`); only /api/* reaches this code, where the Express
 // app runs unchanged through workerd's node:http compatibility.
 
-const PORT = 8080;
-const ENGINE_INSTANCE = 'singleton';
+const PORT = WORKER_CONFIG.PORT;
+const ENGINE_INSTANCE = WORKER_CONFIG.ENGINE_INSTANCE;
 
 const engine = () => getContainer(env.ENGINE, ENGINE_INSTANCE);
 
 const engineFetch = (path: string, init: RequestInit): Promise<Response> =>
-  engine().fetch(new Request(`http://engine${path}`, init));
+  engine().fetch(new Request(`${WORKER_CONFIG.ENGINE_ORIGIN}${path}`, init));
 
 new TradingApiApplication(engineFetch).configure().start(PORT);
 

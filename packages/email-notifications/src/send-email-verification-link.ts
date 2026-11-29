@@ -1,4 +1,5 @@
-import { config } from '@repo/platform-config';
+import { API_ROUTES, EMAIL_CONFIG } from '@repo/utils/constants';
+import { config } from '@repo/utils/env';
 import nodemailer from 'nodemailer';
 
 /** Sends a token-based verification link through Gmail SMTP using the configured sender credentials. */
@@ -8,19 +9,19 @@ export const sendEmailVerificationLink = async (email: string, token: string): P
   }
 
   const transporter = nodemailer.createTransport({
-    service: 'gmail',
+    service: EMAIL_CONFIG.SERVICE,
     auth: {
       user: config.USER_EMAIL,
       pass: config.USER_PASSWORD,
     },
   });
 
-  const verificationUrl = `${config.BACKEND_URL}/api/v1/auth/verify?token=${token}`;
+  const verificationUrl = `${config.BACKEND_URL}${API_ROUTES.AUTH}/verify?token=${token}`;
 
   await transporter.sendMail({
-    from: `"Exness Contest" <${config.USER_EMAIL}>`,
+    from: `"${EMAIL_CONFIG.SENDER_NAME}" <${config.USER_EMAIL}>`,
     to: email,
-    subject: 'Exness Contest Verification Link',
+    subject: EMAIL_CONFIG.VERIFICATION_SUBJECT,
     text: `Your verification link is: ${verificationUrl}`,
     html: `<p>The verification link is:</p>
            <a href="${verificationUrl}">${verificationUrl}</a>`,

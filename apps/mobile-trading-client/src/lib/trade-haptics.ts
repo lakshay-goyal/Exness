@@ -1,4 +1,5 @@
 import type { PulsarPresets } from '@repo/shared-contracts/mobile-trading-client/lib/trade-haptics';
+import { isProduction } from '@repo/utils/env/runtime';
 import { Platform, TurboModuleRegistry, Vibration } from 'react-native';
 
 declare const require: (moduleName: string) => {
@@ -21,7 +22,7 @@ function getPulsarPresets() {
   if (!TurboModuleRegistry.get('RNPulsar')) {
     cachedPresets = null;
 
-    if (process.env.NODE_ENV !== 'production' && !didWarnUnavailable) {
+    if (!isProduction() && !didWarnUnavailable) {
       didWarnUnavailable = true;
       console.warn(
         'Pulsar native module is not available in this app binary. Rebuild the native app after installing react-native-pulsar.',
@@ -36,7 +37,7 @@ function getPulsarPresets() {
   } catch (error) {
     cachedPresets = null;
 
-    if (process.env.NODE_ENV !== 'production' && !didWarnUnavailable) {
+    if (!isProduction() && !didWarnUnavailable) {
       didWarnUnavailable = true;
       console.warn('Unable to load Pulsar haptics.', error);
     }
@@ -56,7 +57,7 @@ function playFallbackVibration(androidPattern: number[]) {
     Vibration.vibrate(androidPattern);
   }
 
-  if (process.env.NODE_ENV !== 'production' && !didWarnFallback) {
+  if (!isProduction() && !didWarnFallback) {
     didWarnFallback = true;
     console.warn(
       'Using React Native vibration fallback until Pulsar is available in the native app binary.',
@@ -77,7 +78,7 @@ function playHaptic(effect: (presets: PulsarPresets) => void, fallbackPattern: n
   } catch (error) {
     playFallbackVibration(fallbackPattern);
 
-    if (process.env.NODE_ENV !== 'production') {
+    if (!isProduction()) {
       console.warn('Unable to play Pulsar haptic feedback.', error);
     }
   }

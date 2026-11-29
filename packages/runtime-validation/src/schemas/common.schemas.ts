@@ -1,9 +1,4 @@
-import {
-  CANDLE_INTERVALS,
-  ERROR_MESSAGES,
-  ORDER_SIDES,
-  VALIDATION,
-} from '@repo/shared-contracts/constants';
+import { CANDLE_INTERVALS, ERROR_MESSAGES, ORDER_SIDES, VALIDATION } from '@repo/utils/constants';
 import { z } from 'zod';
 
 /**

@@ -1,4 +1,5 @@
 import { Container } from '@cloudflare/containers';
+import { WORKER_CONFIG } from '@repo/utils/constants';
 
 // The engine + DBstorage container (apps/docker/trading-services.Dockerfile). Exactly one
 // instance (getContainer(env.ENGINE) -> name "singleton") because matching
@@ -7,15 +8,15 @@ import { Container } from '@cloudflare/containers';
 //   - the Worker cron pings /health every minute, which also (re)starts it after
 //     deploys, host maintenance or a crash.
 export class EngineContainer extends Container<Env> {
-  override defaultPort = 8080;
-  override sleepAfter = '1h';
+  override defaultPort = WORKER_CONFIG.ENGINE_PORT;
+  override sleepAfter = WORKER_CONFIG.ENGINE_SLEEP_AFTER;
   override enableInternet = true; // Binance WebSocket, Convex, Upstash
 
   constructor(ctx: ConstructorParameters<typeof Container<Env>>[0], env: Env) {
     super(ctx, env);
     this.envVars = {
       NODE_ENV: 'production',
-      ENGINE_PORT: '8080',
+      ENGINE_PORT: String(WORKER_CONFIG.ENGINE_PORT),
       CONVEX_URL: env.CONVEX_URL,
       CONVEX_SERVER_SECRET: env.CONVEX_SERVER_SECRET,
       REDIS_URL: env.REDIS_URL,

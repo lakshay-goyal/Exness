@@ -6,10 +6,11 @@ import type {
   VerifyDeps,
 } from '@repo/shared-contracts/web-trading-client/lib/store/auth-session';
 import { sessionEnded, sessionStarted, type SessionUser } from '@repo/trading-client-state';
+import { STORAGE_KEYS } from '@repo/utils/constants';
 
 import { requestEnsureUser, requestVerifyUser } from './api';
 
-export const TOKEN_STORAGE_KEY = 'token';
+export const TOKEN_STORAGE_KEY = STORAGE_KEYS.WEB_TOKEN;
 
 /** Reads `{ userId | id, email }` from a JWT payload without verifying it (the backend does that). */
 export const decodeTokenUser = (token: string): SessionUser | null => {

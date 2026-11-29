@@ -119,3 +119,7 @@ set them. CI passes them straight to `convex env set` and `wrangler deploy
   read, which is about 90K commands/month when idle, plus one XADD per trade event.
 - **Mobile** (`apps/mobile-trading-client`) ships with EAS. Point its backend URL at the
   Worker domain.
+
+## Shared configuration reference
+
+See [`packages/utils/env`](../packages/utils/env/README.md) for the full environment variable inventory, service requirements, and canonical env examples. Edit examples there and run `bun run env:sync` to refresh their framework copies.

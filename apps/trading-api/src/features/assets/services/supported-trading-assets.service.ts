@@ -1,4 +1,4 @@
-import { SUPPORTED_ASSETS } from '@repo/platform-config';
+import { SUPPORTED_ASSETS } from '@repo/utils';
 
 class SupportedTradingAssetsService {
   getSupportedAssets() {
