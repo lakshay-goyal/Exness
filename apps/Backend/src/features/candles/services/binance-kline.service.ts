@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { CANDLE_INTERVALS } from '@repo/config';
+
 interface Candle {
   time: string;
   open: string | number;
@@ -8,7 +11,7 @@ interface Candle {
   tradeCount?: string | number;
 }
 
-const allowedIntervals = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'];
+const allowedIntervals: string[] = [...CANDLE_INTERVALS];
 
 // Binance Kline interval mapping
 const intervalMapping: Record<string, string> = {
@@ -56,20 +59,26 @@ type KlineResult = BinanceKlineResponse | BinanceKlineError;
 
 // Binance Kline API response item
 // [openTime, open, high, low, close, volume, closeTime, quoteVolume, trades, takerBuyBase, takerBuyQuote, ignore]
-type BinanceKlineItem = [
-  number, // openTime
-  string, // open
-  string, // high
-  string, // low
-  string, // close
-  string, // volume
-  number, // closeTime
-  string, // quoteAssetVolume
-  number, // numberOfTrades
-  string, // takerBuyBaseAssetVolume
-  string, // takerBuyQuoteAssetVolume
-  string, // ignore
-];
+// Binance is an external system: its payload is parsed, not trusted.
+const decimalString = z.string().regex(/^-?\d+(\.\d+)?$/);
+export const BinanceKlineItemSchema = z.tuple(
+  [
+    z.number().int().nonnegative(), // openTime
+    decimalString, // open
+    decimalString, // high
+    decimalString, // low
+    decimalString, // close
+    decimalString, // volume
+    z.number().int().nonnegative(), // closeTime
+    z.string(), // quoteAssetVolume
+    z.number().int().nonnegative(), // numberOfTrades
+    z.string(), // takerBuyBaseAssetVolume
+    z.string(), // takerBuyQuoteAssetVolume
+  ],
+  z.unknown(), // trailing "ignore" field (and any future additions)
+);
+export const BinanceKlinesResponseSchema = z.array(BinanceKlineItemSchema);
+type BinanceKlineItem = z.infer<typeof BinanceKlineItemSchema>;
 
 class BinanceKlineService {
   private readonly baseUrl = 'https://fapi.binance.com';
@@ -145,8 +154,8 @@ class BinanceKlineService {
       low,
       close,
       volume,
-      , // closeTime (unused)
-      , // quoteAssetVolume (unused)
+      _closeTime,
+      _quoteAssetVolume,
       numberOfTrades,
     ] = kline;
 
@@ -190,7 +199,11 @@ class BinanceKlineService {
         throw new Error(`Binance API error: ${response.status} - ${errorText}`);
       }
 
-      const klines = (await response.json()) as BinanceKlineItem[];
+      const parsedKlines = BinanceKlinesResponseSchema.safeParse(await response.json());
+      if (!parsedKlines.success) {
+        throw new Error('Binance API returned an unexpected kline payload');
+      }
+      const klines = parsedKlines.data;
       const candles = klines.map((kline) => this.transformKlineData(kline));
 
       return {

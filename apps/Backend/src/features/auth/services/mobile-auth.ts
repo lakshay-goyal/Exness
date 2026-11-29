@@ -2,11 +2,13 @@ import { createHmac } from 'crypto';
 import jwt from 'jsonwebtoken';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
-import { config } from '@repo/config';
+import { config, TOKEN_TTL, TOKEN_TYPES } from '@repo/config';
 import { api, getDb } from '@repo/db';
 
 import { auth } from './better-auth.js';
 import { ensureTradingUser } from './trading-user.js';
+import { verifyRefreshTokenPayload } from './jwt-payload.js';
+import { PINSchema } from '../../../validation/schemas/common.schemas.js';
 
 export async function getMobileAuthUser(req: Request) {
   const session = await auth.api.getSession({
@@ -37,11 +39,25 @@ export function createLegacyJwt(user: { id: string; email: string }) {
     {
       userId: user.id,
       email: user.email,
-      type: 'access',
+      type: TOKEN_TYPES.ACCESS,
     },
     config.JWT_SECRET,
     {
-      expiresIn: '7d',
+      expiresIn: TOKEN_TTL.ACCESS,
+    },
+  );
+}
+
+export function createLoginLinkToken(user: { id: string; email: string }) {
+  return jwt.sign(
+    {
+      userId: user.id,
+      email: user.email,
+      type: TOKEN_TYPES.LOGIN_LINK,
+    },
+    config.JWT_SECRET,
+    {
+      expiresIn: TOKEN_TTL.LOGIN_LINK,
     },
   );
 }
@@ -51,23 +67,18 @@ export function createMobileRefreshToken(user: { id: string; email: string }) {
     {
       userId: user.id,
       email: user.email,
-      type: 'refresh',
+      type: TOKEN_TYPES.REFRESH,
     },
     config.JWT_SECRET,
     {
-      expiresIn: '30d',
+      expiresIn: TOKEN_TTL.REFRESH,
     },
   );
 }
 
 export function verifyMobileRefreshToken(token: string) {
-  const payload = jwt.verify(token, config.JWT_SECRET) as jwt.JwtPayload;
-
-  if (
-    payload.type !== 'refresh' ||
-    typeof payload.userId !== 'string' ||
-    typeof payload.email !== 'string'
-  ) {
+  const payload = verifyRefreshTokenPayload(token);
+  if (!payload) {
     return null;
   }
 
@@ -82,5 +93,5 @@ export function hashMobilePin(pin: string) {
 }
 
 export function isValidPin(pin: unknown) {
-  return typeof pin === 'string' && /^\d{4,6}$/.test(pin);
+  return PINSchema.safeParse(pin).success;
 }

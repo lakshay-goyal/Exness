@@ -1,31 +1,40 @@
 import { ENGINE_CONFIG } from '@repo/config';
-import { streamFunctions, type EngineCommand } from '@repo/types';
+import { streamFunctions } from '@repo/types';
 import { tradeFunction } from '../features/dispatcher/trade-dispatcher.js';
 import { openOrders } from '../features/state/orders.js';
 import { prices } from '../features/state/prices.js';
 import { users } from '../features/state/users.js';
+import { parseEngineCommand } from './engine-command.schema.js';
 
 // Backend -> engine request/reply. In Cloudflare the only caller is the
 // EngineContainer Durable Object (the container has no public address); in
 // Docker Compose it is the backend container on the internal network.
 
-const isEngineCommand = (body: unknown): body is EngineCommand =>
+const hasKnownFunction = (body: unknown): boolean =>
   typeof body === 'object' &&
   body !== null &&
-  streamFunctions.includes((body as { function?: unknown }).function as (typeof streamFunctions)[number]);
+  streamFunctions.includes(
+    (body as { function?: unknown }).function as (typeof streamFunctions)[number],
+  );
 
 export interface EngineHealth {
   marketDataConnected: () => boolean;
 }
 
-export const startEngineServer = (port: number, health: EngineHealth): ReturnType<typeof Bun.serve> =>
+export const startEngineServer = (
+  port: number,
+  health: EngineHealth,
+): ReturnType<typeof Bun.serve> =>
   Bun.serve({
     port,
     hostname: '0.0.0.0',
     fetch: async (request) => {
       const { pathname } = new URL(request.url);
 
-      if (request.method === 'GET' && (pathname === ENGINE_CONFIG.HEALTH_PATH || pathname === '/' || pathname === '/ping')) {
+      if (
+        request.method === 'GET' &&
+        (pathname === ENGINE_CONFIG.HEALTH_PATH || pathname === '/' || pathname === '/ping')
+      ) {
         return Response.json({
           status: 'ok',
           users: users.length,
@@ -42,11 +51,15 @@ export const startEngineServer = (port: number, health: EngineHealth): ReturnTyp
         } catch {
           return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
         }
-        if (!isEngineCommand(body)) {
+        if (!hasKnownFunction(body)) {
           return Response.json({ error: 'Unknown engine function' }, { status: 400 });
         }
+        const parsed = parseEngineCommand(body);
+        if (!parsed.ok) {
+          return Response.json({ error: parsed.error }, { status: 400 });
+        }
         try {
-          return Response.json(await tradeFunction(body));
+          return Response.json(await tradeFunction(parsed.command));
         } catch (error) {
           console.error('Engine RPC failed:', error);
           return Response.json({ error: 'Engine error' }, { status: 500 });

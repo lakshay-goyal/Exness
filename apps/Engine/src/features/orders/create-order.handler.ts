@@ -1,4 +1,5 @@
 import type { CreateOrderCommand, EngineResponse, OpenOrder, TradingUser } from '@repo/types';
+import { DEFAULTS, ENGINE_CONFIG } from '@repo/config';
 import { api, getDb } from '@repo/db';
 import { users } from '../state/users.js';
 import { openOrders } from '../state/orders.js';
@@ -23,7 +24,8 @@ const reply = (command: CreateOrderCommand, message: Record<string, unknown>): E
 const failure = (command: CreateOrderCommand, error: string): EngineResponse =>
   reply(command, { error, success: false });
 
-const isProvided = (value: unknown): boolean => value !== undefined && value !== null && value !== '';
+const isProvided = (value: unknown): boolean =>
+  value !== undefined && value !== null && value !== '';
 
 export const createOrderFunction = async (command: CreateOrderCommand): Promise<EngineResponse> => {
   try {
@@ -68,36 +70,55 @@ export const createOrderFunction = async (command: CreateOrderCommand): Promise<
     const stopLoss = tradeInputValidator.parseOptionalPositiveNumber(command.stopLoss);
     const slippage = tradeInputValidator.parseOptionalNonNegativeNumber(command.slippage);
 
-    if ((isProvided(command.takeProfit) && takeProfit === undefined) || (isProvided(command.stopLoss) && stopLoss === undefined)) {
+    if (
+      (isProvided(command.takeProfit) && takeProfit === undefined) ||
+      (isProvided(command.stopLoss) && stopLoss === undefined)
+    ) {
       return failure(command, 'Take profit and stop loss must be positive numbers');
     }
     if (isProvided(command.slippage) && slippage === undefined) {
       return failure(command, 'Slippage must be zero or a positive number');
     }
 
-    const priceData = {
-      asset: marketSymbolMapper.getPriceAssetName(symbol),
-      price: (bidValue + askValue) / 2,
-      bidValue,
-      askValue,
-      decimal: 8,
-    };
-    const executionPrice = priceNormalizer.getEntryPrice(orderType, priceData);
+    // The client's bid/ask is only the quote the user saw. Execution uses the
+    // engine's own live market price; the quote just bounds slippage.
+    const livePrice = priceNormalizer.findPriceForSymbol(prices, symbol);
+    if (
+      !livePrice ||
+      !priceNormalizer.isFresh(livePrice, Date.now(), ENGINE_CONFIG.MAX_PRICE_AGE_MS)
+    ) {
+      console.error('No fresh market price for order', { userId: command.userId, symbol });
+      return failure(command, 'Market price unavailable. Please try again in a moment.');
+    }
+
+    const executionPrice = priceNormalizer.getEntryPrice(orderType, livePrice);
+    const quotedPrice = priceNormalizer.getEntryPrice(orderType, { bidValue, askValue });
+    const slippageTolerance = slippage ?? DEFAULTS.SLIPPAGE_PERCENT;
+    if (
+      !priceNormalizer.isWithinSlippage(orderType, quotedPrice, executionPrice, slippageTolerance)
+    ) {
+      return failure(
+        command,
+        `Price moved beyond your ${slippageTolerance}% slippage tolerance. Quoted $${quotedPrice.toFixed(2)}, market $${executionPrice.toFixed(2)}.`,
+      );
+    }
 
     const invalidTakeProfit =
-      takeProfit !== undefined && (orderType === 'buy' ? takeProfit <= executionPrice : takeProfit >= executionPrice);
+      takeProfit !== undefined &&
+      (orderType === 'buy' ? takeProfit <= executionPrice : takeProfit >= executionPrice);
     const invalidStopLoss =
-      stopLoss !== undefined && (orderType === 'buy' ? stopLoss >= executionPrice : stopLoss <= executionPrice);
+      stopLoss !== undefined &&
+      (orderType === 'buy' ? stopLoss >= executionPrice : stopLoss <= executionPrice);
     if (invalidTakeProfit || invalidStopLoss) {
       const expectedDirection =
         orderType === 'buy'
           ? 'For buy orders, take profit must be above the open price and stop loss must be below it.'
           : 'For sell orders, take profit must be below the open price and stop loss must be above it.';
-      return failure(command, `${expectedDirection} Current execution price: $${executionPrice.toFixed(2)}`);
+      return failure(
+        command,
+        `${expectedDirection} Current execution price: $${executionPrice.toFixed(2)}`,
+      );
     }
-
-    // The client-provided quote doubles as the engine's latest price for the asset.
-    prices.splice(0, prices.length, ...priceNormalizer.upsertPrice(prices, priceData));
 
     const margin = orderCalculator.getMargin(quantity, executionPrice, leverage);
     const order: OpenOrder = {

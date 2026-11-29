@@ -1,15 +1,11 @@
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
-import jwt from 'jsonwebtoken';
-import { config, HTTP_HEADERS, TOKEN_TYPES, MESSAGES } from '@repo/config';
+import { HTTP_HEADERS, MESSAGES } from '@repo/config';
 import { api, getDb } from '@repo/db';
 import ResponseWriter from '../utils/response-writer.js';
+import { decodeAccessToken } from '../features/auth/services/jwt-payload.js';
 import type { AuthenticatedRequest } from '../features/auth/types/auth-request.js';
 
-const authMiddlewareFunc = async (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction,
-) => {
+const authMiddlewareFunc = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     const authHeader = req.header(HTTP_HEADERS.AUTHORIZATION);
     const token = authHeader?.replace(HTTP_HEADERS.BEARER_PREFIX, '');
@@ -18,26 +14,23 @@ const authMiddlewareFunc = async (
       return ResponseWriter.unauthorized(res, MESSAGES.ACCESS_DENIED_NO_TOKEN);
     }
 
-    const decoded = jwt.verify(token, config.JWT_SECRET) as {
-      userId: string;
-      email: string;
-      type?: string;
-      firstName?: string;
-      lastName?: string;
-    };
+    const decoded = decodeAccessToken(token);
 
-    if (decoded.type === TOKEN_TYPES.REFRESH) {
-      return ResponseWriter.unauthorized(res, MESSAGES.INVALID_TOKEN_TYPE);
+    if (!decoded.ok) {
+      if (decoded.reason === 'wrong_type') {
+        return ResponseWriter.unauthorized(res, MESSAGES.INVALID_TOKEN_TYPE);
+      }
+      if (decoded.reason === 'bad_payload') {
+        return ResponseWriter.unauthorized(res, MESSAGES.INVALID_TOKEN_NO_USER_ID);
+      }
+      return ResponseWriter.unauthorized(res, MESSAGES.INVALID_TOKEN);
     }
 
-    const userId = decoded.userId;
-    if (!userId) {
-      return ResponseWriter.unauthorized(res, MESSAGES.INVALID_TOKEN_NO_USER_ID);
-    }
+    const { userId, email, firstName, lastName } = decoded.payload;
 
     const user = await getDb().query(api.users.getByUserIdOrEmail, {
       userId,
-      email: decoded.email,
+      email,
     });
 
     if (!user) {
@@ -47,8 +40,8 @@ const authMiddlewareFunc = async (
     req.user = {
       id: user.userID,
       email: user.email,
-      firstName: decoded.firstName,
-      lastName: decoded.lastName,
+      firstName,
+      lastName,
     };
     next();
   } catch (error) {
