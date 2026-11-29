@@ -9,7 +9,7 @@ import type { CryptoAsset, OpenOrder, TradeSide } from './trading-view-models';
  * PnL in every client use the exact rule the engine applies.
  */
 
-export const toOrderSide = (side: TradeSide): OrderSide => (side === 'Buy' ? 'buy' : 'sell');
+const toOrderSide = (side: TradeSide): OrderSide => (side === 'Buy' ? 'buy' : 'sell');
 
 export const toTradeSide = (side: OrderSide): TradeSide => (side === 'buy' ? 'Buy' : 'Sell');
 

@@ -1,10 +1,9 @@
 import { fileURLToPath } from 'node:url';
 
+import { config as baseConfig } from '@repo/eslint-config/base';
+import { nextPlugin, nextRules } from '@repo/eslint-config/next-js';
+import { reactRules } from '@repo/eslint-config/react-internal';
 import { defineConfig } from 'eslint/config';
-
-import { config as baseConfig } from './packages/eslint-config/base.js';
-import { nextPlugin, nextRules } from './packages/eslint-config/next.js';
-import { reactRules } from './packages/eslint-config/react-internal.js';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 

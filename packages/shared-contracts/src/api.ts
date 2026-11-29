@@ -5,16 +5,7 @@ import type {
   CandleInterval,
   ClosedOrderResponse,
   CreateTradePayload,
-  LatestPrice,
 } from './trading';
-
-export interface AuthenticatedUser {
-  id: string;
-  email: string;
-  name?: string;
-  image?: string | null;
-  hasMobilePin?: boolean;
-}
 
 export interface MobileSessionResponse {
   token: string;
@@ -48,10 +39,6 @@ export interface CandlesResponse {
   data?: Candle[];
 }
 
-export interface LatestPricesResponse {
-  data?: LatestPrice[];
-}
-
 export interface CreateTradeResponse {
   message?: string;
   orderId?: string;
@@ -62,12 +49,4 @@ export interface CloseTradeResponse {
   order?: ClosedOrderResponse;
 }
 
-export type {
-  BackendClosedTrade,
-  BackendOpenTrade,
-  Candle,
-  CandleInterval,
-  ClosedOrderResponse,
-  CreateTradePayload,
-  LatestPrice,
-};
+export type { BackendClosedTrade, BackendOpenTrade, Candle, CandleInterval, CreateTradePayload };

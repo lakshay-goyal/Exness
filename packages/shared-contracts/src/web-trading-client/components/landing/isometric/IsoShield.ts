@@ -2,7 +2,7 @@ export type V3 = readonly [number, number, number];
 
 export type P2 = readonly [number, number];
 
-export type RGB = readonly [number, number, number];
+type RGB = readonly [number, number, number];
 
 export interface Mat {
   c: RGB;

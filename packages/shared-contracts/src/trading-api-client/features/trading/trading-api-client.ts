@@ -1,4 +1,4 @@
-export type AccessTokenProvider = () => string | null | Promise<string | null>;
+type AccessTokenProvider = () => string | null | Promise<string | null>;
 
 export interface TradingApiClientOptions {
   baseUrl: string;

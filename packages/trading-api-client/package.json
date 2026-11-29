@@ -14,7 +14,6 @@
     "@repo/shared-contracts": "workspace:*"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "typescript": "^5.9.2",
     "@types/bun": "latest"

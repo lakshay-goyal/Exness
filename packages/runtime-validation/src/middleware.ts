@@ -47,9 +47,6 @@ const assignValidatedRequestData = (
         configurable: true,
       });
       break;
-    case 'params':
-      req.params = parsedData as Request['params'];
-      break;
     case 'headers':
       // Headers are not replaced, just validated
       break;
@@ -62,22 +59,18 @@ const getDataToValidate = (req: Request, source: ValidationSource): unknown => {
       return req.body;
     case 'query':
       return req.query;
-    case 'params':
-      return req.params;
     case 'headers':
       return req.headers;
-    default:
-      return undefined;
   }
 };
 
 /**
  * Creates a validation middleware for Express routes
  * @param schema - Zod schema to validate against
- * @param source - Where to get the data from: 'body', 'query', 'params', or 'headers'
+ * @param source - Where to get the data from: 'body', 'query', or 'headers'
  * @returns Express middleware function
  */
-export const validateRequest = (schema: ZodType, source: ValidationSource = 'body') => {
+const validateRequest = (schema: ZodType, source: ValidationSource = 'body') => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const dataToValidate = getDataToValidate(req, source);
@@ -113,11 +106,6 @@ export const validateBody = (schema: ZodType) => validateRequest(schema, 'body')
  * Shorthand for validating query parameters
  */
 export const validateQuery = (schema: ZodType) => validateRequest(schema, 'query');
-
-/**
- * Shorthand for validating URL parameters
- */
-export const validateParams = (schema: ZodType) => validateRequest(schema, 'params');
 
 /**
  * Shorthand for validating request headers (not replaced, only checked).

@@ -8,7 +8,7 @@ export interface Candle {
   tradeCount?: string | number;
 }
 
-export interface BinanceKlineResponse {
+interface BinanceKlineResponse {
   ok: true;
   data: {
     symbol: string;
@@ -20,7 +20,7 @@ export interface BinanceKlineResponse {
   };
 }
 
-export interface BinanceKlineError {
+interface BinanceKlineError {
   ok: false;
   error: string;
   allowedIntervals: string[];

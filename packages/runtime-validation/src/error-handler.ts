@@ -1,13 +1,6 @@
-import { ApiError } from '@repo/shared-contracts/errors/api-error';
 import ResponseWriter from '@repo/shared-contracts/http/response-writer';
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
-export { ApiError } from '@repo/shared-contracts/errors/api-error';
-
-/**
- * Custom API Error class for structured error handling
- * Extends the native Error class with HTTP status codes and additional metadata
- */
 
 /**
  * Async handler wrapper - eliminates need for try-catch in controllers
@@ -31,16 +24,6 @@ export const globalErrorHandler = (
   res: Response,
   _next: NextFunction,
 ): void => {
-  // Handle known operational errors
-  if (err instanceof ApiError) {
-    if (err.statusCode >= 500) {
-      console.error('Operational error:', err);
-    }
-
-    ResponseWriter.error(res, err.statusCode, err.message);
-    return;
-  }
-
   // Handle Zod validation errors (should be caught by validation middleware, but just in case)
   if (err instanceof ZodError) {
     const firstIssue = err.issues[0];

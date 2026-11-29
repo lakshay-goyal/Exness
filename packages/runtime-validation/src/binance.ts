@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const decimalString = z.string().regex(/^-?\d+(\.\d+)?$/);
 
-export const BinanceKlineItemSchema = z.tuple(
+const BinanceKlineItemSchema = z.tuple(
   [
     z.number().int().nonnegative(), // openTime
     decimalString, // open

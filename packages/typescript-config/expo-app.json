@@ -14,6 +14,8 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "ESNext",
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   }
 }

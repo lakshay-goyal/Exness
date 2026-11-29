@@ -66,7 +66,6 @@ const getLiveAssetCandidates = (symbol: string): string[] => {
 
 export const marketSymbolMapper = {
   normalizeSymbol,
-  isSupportedSymbol,
   toSupportedSymbol,
   getPriceAssetName,
   getMarketCode,

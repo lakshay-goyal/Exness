@@ -15,6 +15,6 @@ Hand-written interfaces, type aliases, wire messages, constants, and reusable AP
 | `src/trading-api, src/order-execution-engine, src/web-trading-client, and src/mobile-trading-client`    | Application-owned contracts mirror the owning source responsibility.                                                          |
 | `src/trading-database, src/platform-config, src/trading-domain, src/trading-api-client, and src/web-ui` | Package-owned contracts mirror the owning package.                                                                            |
 | `src/automated-tests`                                                                                   | Fixtures, fakes, and smoke-test contracts owned by the centralized test package.                                              |
-| `src/errors and src/http`                                                                               | Shared runtime ApiError/engine errors and API response envelope writer.                                                       |
+| `src/errors and src/http`                                                                               | Engine errors and API response envelope writer.                                                                               |
 
 See [the naming conventions](../../docs/NAMING_CONVENTIONS.md) for naming rules and the migration map.

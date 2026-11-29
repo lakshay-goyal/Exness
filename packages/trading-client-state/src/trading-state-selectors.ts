@@ -9,7 +9,6 @@ import {
   isSameMarket,
 } from './client-order-calculations';
 import { parsePositiveOrderTicketPrice } from './order-ticket-validation';
-import type { SessionStatus } from './slices/authenticated-session-slice';
 import type { TicketState } from './slices/order-ticket-draft-slice';
 import type { TradingState } from './trading-store-contracts';
 import type {
@@ -19,10 +18,6 @@ import type {
   PriceHistory,
   SessionUser,
 } from './trading-view-models';
-
-/* --------------------------------------------------------------- session */
-
-export const selectSessionStatus = (state: TradingState): SessionStatus => state.session.status;
 export const selectSessionUser = (state: TradingState): SessionUser | null => state.session.user;
 export const selectSessionToken = (state: TradingState): string | null => state.session.token;
 export const selectIsAuthenticated = (state: TradingState): boolean =>
@@ -100,9 +95,6 @@ export const selectLiveOpenOrders = (() => {
 
 export const selectOpenCount = (state: TradingState): number => state.trades.open.items.length;
 export const selectClosedCount = (state: TradingState): number => state.trades.closed.items.length;
-export const selectOpenOrderIds = createSelector([selectOpenOrdersRaw], (orders) =>
-  orders.map((order) => order.id),
-);
 
 export const selectLiveOpenOrderById = (state: TradingState, id: string): OpenOrder | undefined =>
   selectLiveOpenOrders(state).find((order) => order.id === id);

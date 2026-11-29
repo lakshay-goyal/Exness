@@ -4,20 +4,6 @@ import type {
   OpenOrder,
 } from '@repo/shared-contracts/trading-client-state/trading-view-models';
 
-export type IconName =
-  | 'apps'
-  | 'arrowDown'
-  | 'arrowUp'
-  | 'buy'
-  | 'check'
-  | 'clock'
-  | 'compass'
-  | 'expand'
-  | 'home'
-  | 'profile'
-  | 'search'
-  | 'swap';
-
 export interface DashboardActions {
   onLogout: () => void;
 }

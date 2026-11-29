@@ -634,7 +634,7 @@ const LEGEND: Array<{ label: string; swatch: string }> = [
   { label: 'Snapshot', swatch: 'border-rose-400/55 bg-rose-400/10 rotate-45 rounded-[2px]' },
 ];
 
-export function TopologyLegend({ className }: { className?: string }): ReactElement {
+function TopologyLegend({ className }: { className?: string }): ReactElement {
   return (
     <ul
       className={cn(

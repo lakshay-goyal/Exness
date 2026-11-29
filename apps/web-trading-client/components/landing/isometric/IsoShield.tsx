@@ -35,11 +35,11 @@ const HALF = vnorm([LIGHT[0] + VIEW[0], LIGHT[1] + VIEW[1], LIGHT[2] + VIEW[2]])
 
 export const GRAPHITE: Mat = { c: [70, 70, 81], ks: 0.1, shin: 16 };
 export const METAL: Mat = { c: [120, 120, 134], amb: 0.24, kd: 0.68, ks: 0.6, shin: 26 };
-export const CHROME: Mat = { c: [176, 176, 188], amb: 0.2, kd: 0.6, ks: 0.95, shin: 40 };
-export const EMERALD_CLOTH: Mat = { c: [44, 196, 140], amb: 0.34, kd: 0.72, ks: 0.22, shin: 12 };
+const CHROME: Mat = { c: [176, 176, 188], amb: 0.2, kd: 0.6, ks: 0.95, shin: 40 };
+const EMERALD_CLOTH: Mat = { c: [44, 196, 140], amb: 0.34, kd: 0.72, ks: 0.22, shin: 12 };
 
 /** Colour of a facet with outward normal `n`. `k` scales the diffuse part (AO, reeding…). */
-export function shade(n: V3, m: Mat, k = 1): string {
+function shade(n: V3, m: Mat, k = 1): string {
   const amb = m.amb ?? 0.3;
   const kd = m.kd ?? 0.72;
   const ks = m.ks ?? 0.15;
@@ -74,7 +74,7 @@ export function MeshFaces({ faces, overlay }: { faces: Face[]; overlay?: string 
 const lin = (v: V3): Vec2 => [(v[0] - v[1]) * COS30, (v[0] + v[1]) * 0.5 - v[2]];
 
 /** SVG matrix mapping a flat (u, v) drawing onto an arbitrary plane spanned by e1, e2. */
-export function faceMatrix(at: V3, e1: V3, e2: V3): string {
+function faceMatrix(at: V3, e1: V3, e2: V3): string {
   const [ox, oy] = iso(at[0], at[1], at[2]);
   const a = lin(e1);
   const b = lin(e2);
@@ -223,7 +223,7 @@ export function lathe({
 }
 
 /** Rippled cloth sheet hanging from its left edge (u = 0). Two-sided. */
-export function cloth({
+function cloth({
   at,
   e1,
   e2,
@@ -339,7 +339,7 @@ export function FootShadow({
 }
 
 /** Ground grid that fades out radially (no hard-edged sheen polygon). */
-export function GridFloor({
+function GridFloor({
   u,
   rx,
   ry,
