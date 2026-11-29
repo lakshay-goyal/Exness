@@ -17,9 +17,9 @@ import {
   DashboardTradeDetails,
 } from '@/components/dashboard/connected';
 import { OrdersTable } from '@/components/dashboard/OrdersTable';
-import { useMarketFeed, useTradeSync } from '@/components/dashboard/useDashboardSync';
+import { closeOrder, createOrder } from '@repo/state';
+import { useMarketFeed, useTradeSync } from '@repo/state/react';
 import { useAppDispatch } from '@/lib/store/hooks';
-import { closeOrder, createOrder } from '@/lib/store/slices/tradesSlice';
 
 /**
  * Dashboard shell. All live state (quotes, positions, balance, ticket, UI) is
@@ -29,32 +29,32 @@ import { closeOrder, createOrder } from '@/lib/store/slices/tradesSlice';
 const Dashboard = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { token, isAuthenticated, user, logout } = useAuth();
-  const sessionToken = isAuthenticated ? token : null;
+  const { isAuthenticated, user, logout } = useAuth();
 
-  useMarketFeed(Boolean(sessionToken));
-  useTradeSync(sessionToken);
+  // Live quotes stream while signed in; trades + balance poll for the session.
+  useMarketFeed(isAuthenticated);
+  useTradeSync();
 
   const handleOrder = useCallback(
     async (side: 'buy' | 'sell') => {
-      if (!sessionToken) {
+      if (!isAuthenticated) {
         router.push('/login');
         return;
       }
       try {
-        await dispatch(createOrder(side)).unwrap();
+        await dispatch(createOrder({ side })).unwrap();
         alert('Order created successfully!');
       } catch (error) {
         // ConditionError = a submit is already in flight; nothing to report.
         if (typeof error === 'string') alert(error);
       }
     },
-    [dispatch, router, sessionToken],
+    [dispatch, router, isAuthenticated],
   );
 
   const handleCloseOrder = useCallback(
     async (orderId: string) => {
-      if (!sessionToken) {
+      if (!isAuthenticated) {
         router.push('/login');
         return;
       }
@@ -65,7 +65,7 @@ const Dashboard = () => {
         if (typeof error === 'string') alert(error);
       }
     },
-    [dispatch, router, sessionToken],
+    [dispatch, router, isAuthenticated],
   );
 
   return (

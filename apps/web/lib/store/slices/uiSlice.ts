@@ -1,7 +1,7 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, isAnyOf, type PayloadAction } from '@reduxjs/toolkit';
 import type { NavKey } from '@/components/dashboard/Sidebar';
-import type { Timeframe, TradeSelection } from '@/components/dashboard/types';
-import { sessionReset } from '../actions';
+import { sessionEnded, sessionStarted, type TradeSelection } from '@repo/state';
+import type { Timeframe } from '@/components/dashboard/types';
 
 export type OrdersTab = 'open' | 'closed';
 
@@ -47,7 +47,7 @@ const uiSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(sessionReset, (state) => {
+    builder.addMatcher(isAnyOf(sessionStarted, sessionEnded), (state) => {
       state.selectedTrade = null;
       state.mobileNavOpen = false;
     });

@@ -29,38 +29,57 @@ import { Link, Stack, router, useIsFocused, useLocalSearchParams } from 'expo-ro
 import { StatusBar } from 'expo-status-bar';
 import { cssInterop } from 'nativewind';
 import { LineChart } from 'react-native-gifted-charts';
+import { marketSymbolMapper } from '@repo/trading-core';
 import {
-  getBinanceCombinedBookTickerUrl,
-  marketSymbolMapper,
-  parseBinanceBookTickerMessage,
-  priceNormalizer,
-} from '@repo/trading-core';
+  closeOrder,
+  createOrder,
+  estimateTicket,
+  getOrderMargin,
+  refreshAccount,
+  selectMarket,
+  selectAccountError,
+  selectAccountMetrics,
+  selectAssetForSymbol,
+  selectAssetsMap,
+  selectClosedCount,
+  selectClosedError,
+  selectClosedLoading,
+  selectClosedOrders,
+  selectClosingIds,
+  selectCreatingSide,
+  selectFreeMargin,
+  selectLiveOpenOrders,
+  selectMarketConnected,
+  selectOpenError,
+  selectOpenLoading,
+  selectSessionUser,
+  selectSortedAssets,
+  selectTicket,
+  ticketFieldChanged,
+  findAssetForSymbol,
+  type AccountMetrics,
+  type CloseOrder,
+  type CryptoAsset,
+  type OpenOrder,
+  type SessionUser,
+  type TicketField,
+  type TradeSelection,
+} from '@repo/state';
+import { useMarketFeed, useTradeSync } from '@repo/state/react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EaseView, type EaseViewProps } from 'react-native-ease';
 
 import { PressableScaleMotion } from '@/components/PressMotion';
 import { getKeyboardControllerPackage } from '@/lib/keyboard-controller';
-import { MobileSessionResponse } from '@/lib/mobile-auth-api';
+import { useAppDispatch, useAppSelector } from '@/lib/store';
 import {
   playSubtleTapHaptic,
   playTradeClosedHaptic,
   playTradePlacedHaptic,
 } from '@/lib/trade-haptics';
-import {
-  BackendClosedTrade,
-  BackendOpenTrade,
-  CandleInterval,
-  closeTrade,
-  createTrade,
-  fetchCandles,
-  fetchTradingProfileData,
-} from '@/lib/trading-api';
-
-type HelloWorldScreenProps = {
-  onLogout: () => void;
-  user: MobileSessionResponse['user'] | null;
-};
+import { CandleInterval, fetchCandles } from '@/lib/trading-api';
+import { useAppActive } from '@/lib/use-app-active';
 
 type IconName =
   | 'apps'
@@ -76,42 +95,13 @@ type IconName =
   | 'search'
   | 'swap';
 
-type DashboardData = {
-  balance: number | null;
-  openTrades: BackendOpenTrade[];
-  closedTrades: BackendClosedTrade[];
-};
-
-type LiveMarketPrice = {
-  symbol: string;
-  marketPrice: number;
-  bid: number;
-  ask: number;
-  change: number;
-  changePercent: number;
-  lastUpdated: number;
-};
-
-type LivePricePayload = {
-  asset?: string;
-  symbol?: string;
-  price?: number | string;
-  bid?: number | string;
-  ask?: number | string;
-};
-
-type DashboardTabsContextValue = {
-  data: DashboardData;
-  errorMessage: string | null;
-  isClosingTrade: boolean;
-  isLoadingData: boolean;
-  isRefreshingData: boolean;
-  livePrices: Record<string, LiveMarketPrice>;
-  onCloseTrade: (orderId: string) => Promise<void>;
-  onTradeCreated: (orderId?: string) => Promise<void>;
+/**
+ * Account, quotes, trades and the order ticket live in the Redux store
+ * (`@repo/state`); each screen selects only what it renders. This context only
+ * carries the logout callback owned by the dashboard layout.
+ */
+type DashboardActions = {
   onLogout: () => void;
-  onRefresh: () => Promise<DashboardData | null>;
-  user: MobileSessionResponse['user'] | null;
 };
 
 type ChartPoint = {
@@ -126,9 +116,11 @@ type ChartPoint = {
   };
 };
 
-type SelectedTrade = { status: 'open'; orderId: string } | { status: 'closed'; orderId: string };
-
 type TradeKind = 'open' | 'closed';
+
+type SelectedTradeDetails =
+  | { status: 'open'; trade: OpenOrder; asset: CryptoAsset | null }
+  | { status: 'closed'; trade: CloseOrder };
 
 const candleIntervals: { label: string; value: CandleInterval }[] = [
   { label: '1m', value: '1m' },
@@ -139,12 +131,6 @@ const candleIntervals: { label: string; value: CandleInterval }[] = [
   { label: '4h', value: '4h' },
   { label: '1d', value: '1d' },
 ];
-
-const emptyDashboardData: DashboardData = {
-  balance: null,
-  openTrades: [],
-  closedTrades: [],
-};
 
 const tradeKeyboardToolbarTheme = {
   light: {
@@ -178,74 +164,9 @@ const hasNativeEaseView = () => {
   return Boolean(UIManager.getViewManagerConfig?.('EaseView'));
 };
 
-const normalizeMarketPrice = (value?: number | string | null) =>
-  priceNormalizer.normalizeStreamPriceValue(value);
-
 const getMarketCode = (symbol: string) => marketSymbolMapper.getMarketCode(symbol);
 
-const getCanonicalLiveAssetSymbol = (symbol: string) =>
-  marketSymbolMapper.getCanonicalLiveAssetSymbol(symbol);
-
 const getMarketName = (symbol: string) => marketSymbolMapper.getMarketName(symbol);
-
-const getLiveAssetCandidates = (symbol: string) =>
-  marketSymbolMapper.getLiveAssetCandidates(symbol);
-
-const mergeLivePricePayloads = (
-  previousPrices: Record<string, LiveMarketPrice>,
-  payloads: LivePricePayload[],
-) => {
-  let nextPrices = previousPrices;
-
-  payloads.forEach((payload) => {
-    const asset = payload.asset ?? payload.symbol;
-
-    if (!asset || payload.bid === undefined || payload.ask === undefined) {
-      return;
-    }
-
-    const bid = normalizeMarketPrice(payload.bid);
-    const ask = normalizeMarketPrice(payload.ask);
-
-    if (bid === null || ask === null) {
-      return;
-    }
-
-    const payloadPrice = normalizeMarketPrice(payload.price);
-    const marketPrice = payloadPrice ?? (bid + ask) / 2;
-    const symbol = getCanonicalLiveAssetSymbol(String(asset));
-    const previousPrice = nextPrices[symbol];
-    const change = previousPrice ? marketPrice - previousPrice.marketPrice : 0;
-    const changePercent =
-      previousPrice && previousPrice.marketPrice !== 0
-        ? (change / previousPrice.marketPrice) * 100
-        : 0;
-
-    if (nextPrices === previousPrices) {
-      nextPrices = { ...previousPrices };
-    }
-
-    nextPrices[symbol] = {
-      symbol,
-      bid,
-      ask,
-      marketPrice,
-      change,
-      changePercent,
-      lastUpdated: Date.now(),
-    };
-  });
-
-  return nextPrices;
-};
-
-const findLivePriceForTrade = (
-  trade: BackendOpenTrade,
-  livePrices: Record<string, LiveMarketPrice>,
-) => {
-  const candidates = getLiveAssetCandidates(trade.symbol);
-  return candidates.map((candidate) => livePrices[candidate]).find(Boolean);
-};
 
 const formatCurrency = (value?: number | null, digits = 2) => {
   if (value === null || value === undefined || Number.isNaN(value)) {
@@ -259,11 +180,6 @@ const formatCurrency = (value?: number | null, digits = 2) => {
     maximumFractionDigits: digits,
   }).format(value);
 };
-
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 const getPriceDigits = (value: number) => {
   if (value >= 100) return 2;
@@ -350,21 +266,6 @@ const formatCloseReason = (value?: string | null) => {
     .split('_')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
-};
-
-const getTradePnl = (trade: BackendOpenTrade) => {
-  const openPrice = normalizeMarketPrice(trade.openPrice) ?? 0;
-  const currentPrice = normalizeMarketPrice(trade.currentPrice) ?? openPrice;
-
-  return trade.type === 'buy'
-    ? (currentPrice - openPrice) * trade.quantity
-    : (openPrice - currentPrice) * trade.quantity;
-};
-
-const getTradeMargin = (trade: BackendOpenTrade) => {
-  const openPrice = normalizeMarketPrice(trade.openPrice) ?? 0;
-  const leverage = Number(trade.leverage) > 0 ? Number(trade.leverage) : 1;
-  return (trade.quantity * openPrice) / leverage;
 };
 
 function Icon({
@@ -496,11 +397,11 @@ function Icon({
   );
 }
 
-const DashboardTabsContext = createContext<DashboardTabsContextValue | null>(null);
+const DashboardActionsContext = createContext<DashboardActions | null>(null);
 const TabFocusAnimationContext = createContext(0);
 
-function useDashboardTabsContext() {
-  const context = useContext(DashboardTabsContext);
+function useDashboardActions() {
+  const context = useContext(DashboardActionsContext);
 
   if (!context) {
     throw new Error('Dashboard tab screens must be rendered inside DashboardTabsProvider.');
@@ -638,7 +539,7 @@ function TabEaseItem({
   );
 }
 
-function Avatar({ user }: { user: MobileSessionResponse['user'] | null }) {
+function Avatar({ user }: { user: SessionUser | null }) {
   const initials = useMemo(() => {
     const name = user?.name?.trim();
     if (!name) {
@@ -669,7 +570,7 @@ function Avatar({ user }: { user: MobileSessionResponse['user'] | null }) {
   );
 }
 
-function Header({ user }: { accountName?: string; user: MobileSessionResponse['user'] | null }) {
+function Header({ user }: { user: SessionUser | null }) {
   return (
     <View className="flex-row items-center justify-between px-6 pt-3">
       <View className="flex-row items-center justify-center gap-3">
@@ -736,9 +637,9 @@ function MarketLogo({ symbol }: { symbol: string }) {
   );
 }
 
-function LiveCryptoRow({ market }: { market: LiveMarketPrice }) {
+function LiveCryptoRow({ market }: { market: CryptoAsset }) {
   const isUp = market.change >= 0;
-  const priceDigits = getPriceDigits(market.marketPrice);
+  const priceDigits = getPriceDigits(market.price);
   const spread = Math.max(market.ask - market.bid, 0);
   const href = {
     pathname: '/crypto/[symbol]',
@@ -763,7 +664,7 @@ function LiveCryptoRow({ market }: { market: LiveMarketPrice }) {
             </View>
             <View className="items-end">
               <Text className="text-[18px] font-black text-white">
-                {formatCurrency(market.marketPrice, priceDigits)}
+                {formatCurrency(market.price, priceDigits)}
               </Text>
               <Text
                 className={`mt-1 text-[14px] font-black ${
@@ -777,19 +678,19 @@ function LiveCryptoRow({ market }: { market: LiveMarketPrice }) {
 
           <View className="mt-4 flex-row gap-3">
             <View className="flex-1 rounded-[14px] bg-[#222524] px-3 py-3">
-              <Text className="text-[11px] font-extrabold uppercase text-[#858585]">Bid</Text>
+              <Text className="text-[11px] font-extrabold text-[#858585] uppercase">Bid</Text>
               <Text className="mt-1 text-[14px] font-black text-white">
                 {formatCurrency(market.bid, priceDigits)}
               </Text>
             </View>
             <View className="flex-1 rounded-[14px] bg-[#222524] px-3 py-3">
-              <Text className="text-[11px] font-extrabold uppercase text-[#858585]">Ask</Text>
+              <Text className="text-[11px] font-extrabold text-[#858585] uppercase">Ask</Text>
               <Text className="mt-1 text-[14px] font-black text-white">
                 {formatCurrency(market.ask, priceDigits)}
               </Text>
             </View>
             <View className="flex-1 rounded-[14px] bg-[#222524] px-3 py-3">
-              <Text className="text-[11px] font-extrabold uppercase text-[#858585]">Spread</Text>
+              <Text className="text-[11px] font-extrabold text-[#858585] uppercase">Spread</Text>
               <Text className="mt-1 text-[14px] font-black text-white">
                 {formatCurrency(spread, priceDigits)}
               </Text>
@@ -807,7 +708,7 @@ function InfoCard({ label, tone, value }: { label: string; tone?: 'up' | 'down';
 
   return (
     <View className="min-h-[70px] flex-1 rounded-[16px] bg-[#292C2B] px-4 py-4">
-      <Text className="text-[12px] font-extrabold uppercase text-[#8D9290]">{label}</Text>
+      <Text className="text-[12px] font-extrabold text-[#8D9290] uppercase">{label}</Text>
       <Text className={`mt-2 text-[17px] font-black ${valueClass}`}>{value}</Text>
     </View>
   );
@@ -898,48 +799,34 @@ function ChartIntervalTabs({
   );
 }
 
-function MarketTradeDetailsView({
-  data,
-  market,
-  onClose,
-  onTradeCreated,
-}: {
-  data: DashboardData;
-  market: LiveMarketPrice | null;
-  onClose: () => void;
-  onTradeCreated: (orderId?: string) => void | Promise<void>;
-}) {
+function MarketTradeDetailsView({ market, onClose }: { market: CryptoAsset; onClose: () => void }) {
+  const dispatch = useAppDispatch();
   const { width } = useWindowDimensions();
   const [selectedInterval, setSelectedInterval] = useState<CandleInterval>('1m');
   const [chartData, setChartData] = useState<ChartPoint[]>([]);
   const [chartLoading, setChartLoading] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
   const [chartRetry, setChartRetry] = useState(0);
-  const [orderVolume, setOrderVolume] = useState('0.01');
-  const [leverage, setLeverage] = useState('100');
-  const [takeProfit, setTakeProfit] = useState('');
-  const [stopLoss, setStopLoss] = useState('');
-  const [slippage, setSlippage] = useState('0.5');
-  const [submitSide, setSubmitSide] = useState<'buy' | 'sell' | null>(null);
+  const ticket = useAppSelector(selectTicket);
+  const freeMargin = useAppSelector(selectFreeMargin);
+  const reservedMargin = useAppSelector((state) => selectAccountMetrics(state).reservedMargin);
+  const submitSide = useAppSelector(selectCreatingSide);
 
-  const marketSymbol = market?.symbol ?? null;
+  const marketSymbol = market.symbol;
   const sheetWidth = Math.min(width, 520);
   const chartWidth = Math.max(sheetWidth - 92, 250);
-  const orderVolumeNumber = Number.parseFloat(orderVolume) || 0;
-  const leverageNumber = Number.parseInt(leverage, 10);
-  const leverageIsValid = Number.isInteger(leverageNumber) && leverageNumber > 0;
-  const marginRequired = market
-    ? (market.marketPrice * orderVolumeNumber) / (leverageIsValid ? leverageNumber : 1)
-    : null;
-  const reservedMargin = data.openTrades.reduce((total, trade) => total + getTradeMargin(trade), 0);
-  const floatingPnl = data.openTrades.reduce((total, trade) => total + getTradePnl(trade), 0);
-  const accountFreeMargin = data.balance === null ? null : data.balance + floatingPnl;
-  const estimatedFreeMargin =
-    accountFreeMargin !== null && marginRequired !== null
-      ? accountFreeMargin - marginRequired
-      : null;
-  const priceDigits = market ? getPriceDigits(market.marketPrice) : 2;
-  const spread = market ? Math.max(market.ask - market.bid, 0) : 0;
+  // Margin is the full notional the engine reserves (`orderCalculator.getMargin`).
+  const estimate = estimateTicket(ticket, market, freeMargin);
+  const leverageNumber = estimate.leverage;
+  const leverageIsValid = leverageNumber !== null;
+  const marginRequired = estimate.marginRequired;
+  const estimatedFreeMargin = estimate.freeMarginAfter;
+  const setField = useCallback(
+    (field: TicketField, value: string) => dispatch(ticketFieldChanged({ field, value })),
+    [dispatch],
+  );
+  const priceDigits = getPriceDigits(market.price);
+  const spread = Math.max(market.ask - market.bid, 0);
   const chartValues = chartData.map((point) => point.value);
   const dataMax = chartValues.length ? Math.max(...chartValues) : 0;
   const dataMin = chartValues.length ? Math.min(...chartValues) : 0;
@@ -958,13 +845,9 @@ function MarketTradeDetailsView({
   );
 
   useEffect(() => {
-    if (!marketSymbol) return;
-
     let isCancelled = false;
 
     async function loadChart() {
-      if (!marketSymbol) return;
-
       setChartLoading(true);
       setChartError(null);
 
@@ -1025,8 +908,6 @@ function MarketTradeDetailsView({
     };
   }, [chartRetry, marketSymbol, selectedInterval]);
 
-  if (!market) return null;
-
   const updateNumericValue = (
     value: string,
     fallback: number,
@@ -1039,102 +920,19 @@ function MarketTradeDetailsView({
     return digits === 0 ? String(Math.round(next)) : next.toFixed(digits);
   };
 
+  /** Validation, placing and the follow-up refresh all happen in the `createOrder` thunk. */
   const submitOrder = async (type: 'buy' | 'sell') => {
-    const entryPrice = type === 'buy' ? market.ask : market.bid;
-    const takeProfitValue = takeProfit ? Number.parseFloat(takeProfit) : undefined;
-    const stopLossValue = stopLoss ? Number.parseFloat(stopLoss) : undefined;
-    const slippageValue = slippage ? Number.parseFloat(slippage) : undefined;
-
-    if (
-      !Number.isFinite(market.bid) ||
-      !Number.isFinite(market.ask) ||
-      market.bid <= 0 ||
-      market.ask <= 0
-    ) {
-      Alert.alert(
-        'Market data unavailable',
-        'Live bid and ask prices are not available yet. Please wait for market data.',
-      );
-      return;
-    }
-
-    if (!Number.isFinite(orderVolumeNumber) || orderVolumeNumber <= 0) {
-      Alert.alert('Invalid volume', 'Volume must be greater than 0.');
-      return;
-    }
-
-    if (!leverageIsValid) {
-      Alert.alert('Invalid leverage', 'Leverage must be a positive whole number.');
-      return;
-    }
-
-    if (slippageValue !== undefined && (!Number.isFinite(slippageValue) || slippageValue < 0)) {
-      Alert.alert('Invalid slippage', 'Slippage must be zero or a positive number.');
-      return;
-    }
-
-    if (
-      (takeProfitValue !== undefined &&
-        (!Number.isFinite(takeProfitValue) || takeProfitValue <= 0)) ||
-      (stopLossValue !== undefined && (!Number.isFinite(stopLossValue) || stopLossValue <= 0))
-    ) {
-      Alert.alert('Invalid protection', 'Take profit and stop loss must be positive numbers.');
-      return;
-    }
-
-    if (
-      takeProfitValue !== undefined &&
-      (type === 'buy' ? takeProfitValue <= entryPrice : takeProfitValue >= entryPrice)
-    ) {
-      Alert.alert(
-        'Invalid take profit',
-        type === 'buy'
-          ? 'For buy orders, take profit must be above the buy price.'
-          : 'For sell orders, take profit must be below the sell price.',
-      );
-      return;
-    }
-
-    if (
-      stopLossValue !== undefined &&
-      (type === 'buy' ? stopLossValue >= entryPrice : stopLossValue <= entryPrice)
-    ) {
-      Alert.alert(
-        'Invalid stop loss',
-        type === 'buy'
-          ? 'For buy orders, stop loss must be below the buy price.'
-          : 'For sell orders, stop loss must be above the sell price.',
-      );
-      return;
-    }
-
     try {
-      setSubmitSide(type);
-      const result = await createTrade({
-        symbol: market.symbol,
-        type,
-        quantity: orderVolumeNumber,
-        leverage: leverageNumber,
-        bid: market.bid,
-        ask: market.ask,
-        slippage: slippageValue,
-        takeProfit: takeProfitValue,
-        stopLoss: stopLossValue,
-      });
+      await dispatch(createOrder({ side: type, symbol: market.symbol })).unwrap();
       void playTradePlacedHaptic();
-      await onTradeCreated(result.orderId);
       Alert.alert(
         'Order created',
         `${type === 'buy' ? 'Buy' : 'Sell'} order created successfully.`,
       );
       onClose();
     } catch (error) {
-      Alert.alert(
-        'Unable to create order',
-        error instanceof Error ? error.message : 'Please try again.',
-      );
-    } finally {
-      setSubmitSide(null);
+      // A non-string rejection means a submit is already in flight: nothing to report.
+      if (typeof error === 'string') Alert.alert('Unable to create order', error);
     }
   };
 
@@ -1147,11 +945,11 @@ function MarketTradeDetailsView({
               <View collapsable={false} className="rounded-[22px] bg-[#292C2B] px-4 py-4">
                 <View className="flex-row items-center justify-between">
                   <View>
-                    <Text className="text-[12px] font-extrabold uppercase text-[#858585]">
+                    <Text className="text-[12px] font-extrabold text-[#858585] uppercase">
                       Market price
                     </Text>
                     <Text className="mt-1 text-[24px] font-black text-white">
-                      {formatCurrency(market.marketPrice, priceDigits)}
+                      {formatCurrency(market.price, priceDigits)}
                     </Text>
                   </View>
                   <View className="items-end">
@@ -1263,20 +1061,20 @@ function MarketTradeDetailsView({
                     disabled={submitSide !== null}
                     label="-"
                     onPress={() =>
-                      setOrderVolume((value) => updateNumericValue(value, 0.01, -0.01, 0.01, 2))
+                      setField('volume', updateNumericValue(ticket.volume, 0.01, -0.01, 0.01, 2))
                     }
                   />
                   <TradeTextInput
                     editable={submitSide === null}
                     keyboardType="decimal-pad"
-                    onChangeText={setOrderVolume}
-                    value={orderVolume}
+                    onChangeText={(value) => setField('volume', value)}
+                    value={ticket.volume}
                   />
                   <StepperButton
                     disabled={submitSide !== null}
                     label="+"
                     onPress={() =>
-                      setOrderVolume((value) => updateNumericValue(value, 0.01, 0.01, 0.01, 2))
+                      setField('volume', updateNumericValue(ticket.volume, 0.01, 0.01, 0.01, 2))
                     }
                   />
                 </TradeInputRow>
@@ -1285,18 +1083,22 @@ function MarketTradeDetailsView({
                   <StepperButton
                     disabled={submitSide !== null}
                     label="-"
-                    onPress={() => setLeverage((value) => updateNumericValue(value, 100, -1, 1, 0))}
+                    onPress={() =>
+                      setField('leverage', updateNumericValue(ticket.leverage, 100, -1, 1, 0))
+                    }
                   />
                   <TradeTextInput
                     editable={submitSide === null}
                     keyboardType="number-pad"
-                    onChangeText={setLeverage}
-                    value={leverage}
+                    onChangeText={(value) => setField('leverage', value)}
+                    value={ticket.leverage}
                   />
                   <StepperButton
                     disabled={submitSide !== null}
                     label="+"
-                    onPress={() => setLeverage((value) => updateNumericValue(value, 100, 1, 1, 0))}
+                    onPress={() =>
+                      setField('leverage', updateNumericValue(ticket.leverage, 100, 1, 1, 0))
+                    }
                   />
                 </TradeInputRow>
 
@@ -1304,9 +1106,9 @@ function MarketTradeDetailsView({
                   <TradeTextInput
                     editable={submitSide === null}
                     keyboardType="decimal-pad"
-                    onChangeText={setTakeProfit}
+                    onChangeText={(value) => setField('takeProfit', value)}
                     placeholder="Not set"
-                    value={takeProfit}
+                    value={ticket.takeProfit}
                   />
                 </TradeInputRow>
 
@@ -1314,9 +1116,9 @@ function MarketTradeDetailsView({
                   <TradeTextInput
                     editable={submitSide === null}
                     keyboardType="decimal-pad"
-                    onChangeText={setStopLoss}
+                    onChangeText={(value) => setField('stopLoss', value)}
                     placeholder="Not set"
-                    value={stopLoss}
+                    value={ticket.stopLoss}
                   />
                 </TradeInputRow>
 
@@ -1324,9 +1126,9 @@ function MarketTradeDetailsView({
                   <TradeTextInput
                     editable={submitSide === null}
                     keyboardType="decimal-pad"
-                    onChangeText={setSlippage}
+                    onChangeText={(value) => setField('slippage', value)}
                     placeholder="0.5"
-                    value={slippage}
+                    value={ticket.slippage}
                   />
                 </TradeInputRow>
               </View>
@@ -1421,7 +1223,7 @@ function TradeKeyboardToolbar() {
 function TradeInputRow({ children, label }: { children: ReactNode; label: string }) {
   return (
     <View>
-      <Text className="mb-2 text-[12px] font-extrabold uppercase text-[#858585]">{label}</Text>
+      <Text className="mb-2 text-[12px] font-extrabold text-[#858585] uppercase">{label}</Text>
       <View className="flex-row items-center gap-2">{children}</View>
     </View>
   );
@@ -1495,26 +1297,21 @@ function SummaryRow({
 }
 
 function WalletTab({
-  data,
   isRefreshing,
-  livePrices,
+  markets,
+  metrics,
   onRefresh,
   user,
 }: {
-  data: DashboardData;
   isRefreshing: boolean;
-  livePrices: Record<string, LiveMarketPrice>;
-  onRefresh: () => Promise<DashboardData | null>;
-  user: MobileSessionResponse['user'] | null;
+  markets: CryptoAsset[];
+  metrics: AccountMetrics;
+  onRefresh: () => void;
+  user: SessionUser | null;
 }) {
-  const openPnl = data.openTrades.reduce((total, trade) => total + getTradePnl(trade), 0);
-  const reservedMargin = data.openTrades.reduce((total, trade) => total + getTradeMargin(trade), 0);
-  const closedPnl = data.closedTrades.reduce(
-    (total, trade) => total + Number(trade.profitLoss || 0),
-    0,
-  );
-  const accountBalance = data.balance;
-  const accountEquity = accountBalance === null ? null : accountBalance + reservedMargin + openPnl;
+  const { balance: accountBalance, equity: accountEquity, reservedMargin } = metrics;
+  const openPnl = metrics.floatingPnl;
+  const closedPnl = metrics.realizedPnl;
   const accountStats = [
     { label: 'Available', value: formatCurrency(accountBalance) },
     { label: 'Reserved', value: formatCurrency(reservedMargin) },
@@ -1530,9 +1327,7 @@ function WalletTab({
     },
   ] as const;
   const openPct = accountBalance && accountBalance > 0 ? (openPnl / accountBalance) * 100 : 0;
-  const liveCryptoMarkets = Object.values(livePrices).sort((a, b) =>
-    getMarketCode(a.symbol).localeCompare(getMarketCode(b.symbol)),
-  );
+  const liveCryptoMarkets = markets;
 
   return (
     <ScrollView
@@ -1546,7 +1341,7 @@ function WalletTab({
           <Header user={user} />
         </TabEaseItem>
         <TabEaseItem className="items-center px-6 pt-8" delay={45}>
-          <Text className="text-[48px] font-black leading-[54px] tracking-normal text-white">
+          <Text className="text-[48px] leading-[54px] font-black tracking-normal text-white">
             {formatCurrency(accountEquity)}
           </Text>
           <View className="mt-1 flex-row items-center gap-3">
@@ -1601,25 +1396,25 @@ function WalletTab({
 }
 
 function TradeCard({
+  asset,
   isClosing,
   onClose,
   onPress,
   trade,
 }: {
+  asset: CryptoAsset | null;
   isClosing: boolean;
   onClose: () => void;
   onPress: () => void;
-  trade: BackendOpenTrade;
+  trade: OpenOrder;
 }) {
-  const openPrice = normalizeMarketPrice(trade.openPrice) ?? 0;
-  const currentPrice = normalizeMarketPrice(trade.currentPrice) ?? openPrice;
-  const bidPrice = normalizeMarketPrice(trade.bidPrice);
-  const askPrice = normalizeMarketPrice(trade.askPrice);
-  const marketPrice = normalizeMarketPrice(trade.marketPrice) ?? currentPrice;
-  const pnl = getTradePnl(trade);
-  const pnlPct = openPrice > 0 ? (pnl / (openPrice * trade.quantity)) * 100 : 0;
-  const side = trade.type === 'buy' ? 'Buy' : 'Sell';
-  const symbol = `${trade.symbol.toUpperCase()}/USD`;
+  const { openPrice, currentPrice, pnl } = trade;
+  const bidPrice = asset?.bid ?? null;
+  const askPrice = asset?.ask ?? null;
+  const marketPrice = asset?.price ?? currentPrice;
+  const pnlPct = openPrice > 0 ? (pnl / (openPrice * trade.volume)) * 100 : 0;
+  const side = trade.type;
+  const symbol = `${trade.symbol}/USD`;
 
   return (
     <PressableScaleMotion
@@ -1636,7 +1431,7 @@ function TradeCard({
             </View>
           </View>
           <Text className="mt-1 text-[14px] font-bold text-[#9A9A9A]">
-            {trade.quantity} {trade.symbol.toUpperCase()} | {Number(trade.leverage) || 1}x
+            {trade.volume} {trade.symbol} | {trade.leverage}x
           </Text>
         </View>
         <View className="items-end">
@@ -1673,7 +1468,7 @@ function TradeCard({
       <View className="mt-5 flex-row justify-between">
         <TradeMetric label="Entry" value={formatCurrency(openPrice)} />
         <TradeMetric label="Trade" value={formatCurrency(marketPrice)} />
-        <TradeMetric alignRight label="Margin" value={formatCurrency(getTradeMargin(trade))} />
+        <TradeMetric alignRight label="Margin" value={formatCurrency(getOrderMargin(trade))} />
       </View>
 
       <View className="mt-4 flex-row justify-between rounded-[14px] bg-[#222524] px-3 py-3">
@@ -1684,10 +1479,10 @@ function TradeCard({
   );
 }
 
-function ClosedTradeCard({ onPress, trade }: { onPress: () => void; trade: BackendClosedTrade }) {
-  const pnl = Number(trade.profitLoss || 0);
+function ClosedTradeCard({ onPress, trade }: { onPress: () => void; trade: CloseOrder }) {
+  const { pnl } = trade;
   const isPositive = pnl >= 0;
-  const symbol = `${trade.symbol.toUpperCase()}/USD`;
+  const symbol = `${trade.symbol}/USD`;
 
   return (
     <PressableScaleMotion
@@ -1700,13 +1495,11 @@ function ClosedTradeCard({ onPress, trade }: { onPress: () => void; trade: Backe
           <View className="flex-row items-center gap-2">
             <Text className="text-[20px] font-black text-white">{symbol}</Text>
             <View className="rounded-full bg-[#343635] px-3 py-1">
-              <Text className="text-[12px] font-black text-[#BDBDBD]">
-                {trade.type === 'buy' ? 'Buy' : 'Sell'}
-              </Text>
+              <Text className="text-[12px] font-black text-[#BDBDBD]">{trade.type}</Text>
             </View>
           </View>
           <Text className="mt-1 text-[14px] font-bold text-[#9A9A9A]">
-            {trade.quantity} {trade.symbol.toUpperCase()} | {formatDate(trade.closeTime)}
+            {trade.volume} {trade.symbol} | {formatDate(trade.closeTime)}
           </Text>
         </View>
         <Text
@@ -1719,12 +1512,8 @@ function ClosedTradeCard({ onPress, trade }: { onPress: () => void; trade: Backe
       <View className="mt-5 h-px bg-[#3A3E3C]" />
 
       <View className="mt-5 flex-row justify-between">
-        <TradeMetric label="Entry" value={formatCurrency(normalizeMarketPrice(trade.openPrice))} />
-        <TradeMetric
-          alignRight
-          label="Exit"
-          value={formatCurrency(normalizeMarketPrice(trade.closePrice))}
-        />
+        <TradeMetric label="Entry" value={formatCurrency(trade.openPrice)} />
+        <TradeMetric alignRight label="Exit" value={formatCurrency(trade.closePrice)} />
       </View>
     </PressableScaleMotion>
   );
@@ -1741,7 +1530,7 @@ function TradeMetric({
 }) {
   return (
     <View className={alignRight ? 'items-end' : undefined}>
-      <Text className="text-[12px] font-extrabold uppercase text-[#858585]">{label}</Text>
+      <Text className="text-[12px] font-extrabold text-[#858585] uppercase">{label}</Text>
       <Text className="mt-1 text-[16px] font-black text-white">{value}</Text>
     </View>
   );
@@ -1753,7 +1542,7 @@ function DetailRow({ label, tone, value }: { label: string; tone?: 'up' | 'down'
 
   return (
     <View className="border-b border-[#383B39] py-3">
-      <Text className="text-[12px] font-extrabold uppercase text-[#858585]">{label}</Text>
+      <Text className="text-[12px] font-extrabold text-[#858585] uppercase">{label}</Text>
       <Text className={`mt-1 text-[16px] font-black ${valueClass}`}>{value}</Text>
     </View>
   );
@@ -1768,31 +1557,27 @@ function TradeDetailsModal({
   isClosing: boolean;
   onCloseTrade: (orderId: string) => void;
   onDismiss: () => void;
-  selectedTrade:
-    | { status: 'open'; trade: BackendOpenTrade }
-    | { status: 'closed'; trade: BackendClosedTrade }
-    | null;
+  selectedTrade: SelectedTradeDetails | null;
 }) {
   if (!selectedTrade) return null;
 
-  const { status, trade } = selectedTrade;
-  const isOpen = status === 'open';
-  const openPrice = normalizeMarketPrice(trade.openPrice) ?? 0;
-  const leverage = Number(trade.leverage) > 0 ? Number(trade.leverage) : 1;
-  const margin = (trade.quantity * openPrice) / leverage;
-  const side = trade.type === 'buy' ? 'Buy' : 'Sell';
-  const symbol = `${trade.symbol.toUpperCase()}/USD`;
-  const slippage = trade.slippage ?? trade.stippage ?? null;
-  const pnl = isOpen ? getTradePnl(trade) : Number((trade as BackendClosedTrade).profitLoss || 0);
-  const currentOrClosePrice = isOpen
-    ? (normalizeMarketPrice(trade.currentPrice) ?? openPrice)
-    : (normalizeMarketPrice((trade as BackendClosedTrade).closePrice) ?? 0);
+  const { trade } = selectedTrade;
+  const isOpen = selectedTrade.status === 'open';
+  const { openPrice, leverage, pnl } = trade;
+  const margin = getOrderMargin(trade);
+  const side = trade.type;
+  const symbol = `${trade.symbol}/USD`;
+  const slippage = trade.slippage ?? null;
+  const currentOrClosePrice =
+    selectedTrade.status === 'open'
+      ? selectedTrade.trade.currentPrice
+      : selectedTrade.trade.closePrice;
 
   return (
     <Modal animationType="fade" transparent visible onRequestClose={onDismiss}>
       <View className="flex-1 justify-end bg-black/65">
         <Pressable className="flex-1" onPress={onDismiss} />
-        <View className="max-h-[84%] rounded-t-[28px] bg-[#1F2221] px-6 pb-8 pt-5">
+        <View className="max-h-[84%] rounded-t-[28px] bg-[#1F2221] px-6 pt-5 pb-8">
           <View className="mb-4 h-1.5 w-14 self-center rounded-full bg-[#444846]" />
           <View className="flex-row items-start justify-between gap-4">
             <View className="flex-1">
@@ -1811,7 +1596,7 @@ function TradeDetailsModal({
                 </View>
               </View>
               <Text className="mt-1 text-[14px] font-bold text-[#9A9A9A]">
-                {side} | {trade.quantity} {trade.symbol.toUpperCase()} | {leverage}x
+                {side} | {trade.volume} {trade.symbol} | {leverage}x
               </Text>
             </View>
             <PressableScaleMotion
@@ -1837,57 +1622,43 @@ function TradeDetailsModal({
 
           <ScrollView className="mt-5" showsVerticalScrollIndicator={false}>
             <View className="rounded-[20px] bg-[#292C2B] px-5">
-              <DetailRow label="Order ID" value={trade.orderId} />
+              <DetailRow label="Order ID" value={trade.id} />
               <DetailRow label="Side" value={side} />
               <DetailRow label="Open price" value={formatCurrency(openPrice)} />
-              {isOpen ? (
+              {selectedTrade.status === 'open' ? (
                 <>
                   <DetailRow
                     label="Current price"
-                    value={formatCurrency(normalizeMarketPrice(trade.currentPrice))}
+                    value={formatCurrency(selectedTrade.trade.currentPrice)}
                   />
                   <DetailRow
                     label="Market price"
-                    value={formatCurrency(normalizeMarketPrice(trade.marketPrice))}
+                    value={formatCurrency(selectedTrade.asset?.price)}
                   />
-                  <DetailRow
-                    label="Bid"
-                    value={formatCurrency(normalizeMarketPrice(trade.bidPrice))}
-                  />
-                  <DetailRow
-                    label="Ask"
-                    value={formatCurrency(normalizeMarketPrice(trade.askPrice))}
-                  />
+                  <DetailRow label="Bid" value={formatCurrency(selectedTrade.asset?.bid)} />
+                  <DetailRow label="Ask" value={formatCurrency(selectedTrade.asset?.ask)} />
                 </>
               ) : (
                 <>
                   <DetailRow
                     label="Close price"
-                    value={formatCurrency(
-                      normalizeMarketPrice((trade as BackendClosedTrade).closePrice),
-                    )}
+                    value={formatCurrency(selectedTrade.trade.closePrice)}
                   />
                   <DetailRow
                     label="Closed by"
-                    value={formatCloseReason((trade as BackendClosedTrade).closeReason)}
+                    value={formatCloseReason(selectedTrade.trade.closeReason)}
                   />
                 </>
               )}
-              <DetailRow
-                label="Take profit"
-                value={formatCurrency(normalizeMarketPrice(trade.takeProfit))}
-              />
-              <DetailRow
-                label="Stop loss"
-                value={formatCurrency(normalizeMarketPrice(trade.stopLoss))}
-              />
+              <DetailRow label="Take profit" value={formatCurrency(trade.takeProfit)} />
+              <DetailRow label="Stop loss" value={formatCurrency(trade.stopLoss)} />
               <DetailRow label="Slippage" value={slippage === null ? '--' : `${slippage}%`} />
               <DetailRow label="Margin" value={formatCurrency(margin)} />
               <DetailRow label="Open time" value={formatDateTime(trade.openTime)} />
-              {!isOpen ? (
+              {selectedTrade.status === 'closed' ? (
                 <DetailRow
                   label="Close time"
-                  value={formatDateTime((trade as BackendClosedTrade).closeTime)}
+                  value={formatDateTime(selectedTrade.trade.closeTime)}
                 />
               ) : null}
             </View>
@@ -1897,7 +1668,7 @@ function TradeDetailsModal({
                 accessibilityRole="button"
                 className="mt-5 h-14 items-center justify-center rounded-[18px] bg-[#4A242B]"
                 disabled={isClosing}
-                onPress={() => onCloseTrade(trade.orderId)}
+                onPress={() => onCloseTrade(trade.id)}
               >
                 <Text className="text-[15px] font-black text-[#FF8C99]">
                   {isClosing ? 'Closing trade...' : 'Close trade'}
@@ -1993,41 +1764,55 @@ function TradeKindTabs({
 }
 
 function TradesTab({
-  data,
-  isClosingTrade,
+  assets,
+  closedOrders,
+  closingIds,
+  closedError,
+  isLoading,
   isRefreshing,
+  metrics,
   onCloseTrade,
   onRefresh,
+  openError,
+  openOrders,
 }: {
-  data: DashboardData;
-  isClosingTrade: boolean;
+  assets: Record<string, CryptoAsset>;
+  closedOrders: CloseOrder[];
+  closingIds: string[];
+  closedError: string | null;
+  openError: string | null;
+  isLoading: boolean;
   isRefreshing: boolean;
+  metrics: AccountMetrics;
   onCloseTrade: (orderId: string) => void | Promise<void>;
-  onRefresh: () => Promise<DashboardData | null>;
+  onRefresh: () => void;
+  openOrders: OpenOrder[];
 }) {
   const [kind, setKind] = useState<TradeKind>('open');
-  const [selectedTrade, setSelectedTrade] = useState<SelectedTrade | null>(null);
+  const [selectedTrade, setSelectedTrade] = useState<TradeSelection | null>(null);
   const contentTransition = useRef(new Animated.Value(1)).current;
   const contentDirection = useRef(1);
   const scrollViewRef = useRef<ScrollView>(null);
   const isOpen = kind === 'open';
-  const openPnl = data.openTrades.reduce((total, trade) => total + getTradePnl(trade), 0);
-  const closedPnl = data.closedTrades.reduce(
-    (total, trade) => total + Number(trade.profitLoss || 0),
-    0,
-  );
-  const visibleTrades = isOpen ? data.openTrades : data.closedTrades;
-  const selectedTradeDetails = useMemo(() => {
+  const openPnl = metrics.floatingPnl;
+  const closedPnl = metrics.realizedPnl;
+  const visibleCount = isOpen ? openOrders.length : closedOrders.length;
+  const errorMessage = isOpen ? openError : closedError;
+  const selectedTradeDetails = useMemo((): SelectedTradeDetails | null => {
     if (!selectedTrade) return null;
 
     if (selectedTrade.status === 'open') {
-      const trade = data.openTrades.find((item) => item.orderId === selectedTrade.orderId);
-      return trade ? { status: 'open' as const, trade } : null;
+      const trade = openOrders.find((item) => item.id === selectedTrade.id);
+      return trade
+        ? { status: 'open', trade, asset: findAssetForSymbol(trade.symbol, assets) ?? null }
+        : null;
     }
 
-    const trade = data.closedTrades.find((item) => item.orderId === selectedTrade.orderId);
-    return trade ? { status: 'closed' as const, trade } : null;
-  }, [data.closedTrades, data.openTrades, selectedTrade]);
+    const trade = closedOrders.find((item) => item.id === selectedTrade.id);
+    return trade ? { status: 'closed', trade } : null;
+  }, [assets, closedOrders, openOrders, selectedTrade]);
+  const selectedIsClosing =
+    selectedTradeDetails?.status === 'open' && closingIds.includes(selectedTradeDetails.trade.id);
 
   const closeSelectedTrade = useCallback(
     (orderId: string) => {
@@ -2111,42 +1896,46 @@ function TradesTab({
               <InfoCard
                 label={isOpen ? 'Open Count' : 'Closed Count'}
                 tone="up"
-                value={`${visibleTrades.length}`}
+                value={`${visibleCount}`}
               />
             </View>
 
             <View className="mt-6 gap-4">
-              {visibleTrades.length === 0 ? (
+              {isLoading && visibleCount === 0 ? (
+                <View className="items-center rounded-[18px] bg-[#292C2B] px-5 py-8">
+                  <ActivityIndicator color="#A594F7" />
+                  <Text className="mt-3 text-center text-[14px] font-bold text-[#9A9A9A]">
+                    Loading trades
+                  </Text>
+                </View>
+              ) : errorMessage && visibleCount === 0 ? (
+                <View className="rounded-[18px] bg-[#3A2328] px-5 py-8">
+                  <Text className="text-center text-[14px] font-bold text-[#FF8C99]">
+                    {errorMessage}
+                  </Text>
+                </View>
+              ) : visibleCount === 0 ? (
                 <View className="rounded-[18px] bg-[#292C2B] px-5 py-8">
                   <Text className="text-center text-[15px] font-bold text-[#9A9A9A]">
                     {isOpen ? 'No open trades.' : 'No closed trades.'}
                   </Text>
                 </View>
               ) : isOpen ? (
-                data.openTrades.map((trade) => (
+                openOrders.map((trade) => (
                   <TradeCard
-                    key={trade.orderId}
-                    isClosing={isClosingTrade}
-                    onClose={() => onCloseTrade(trade.orderId)}
-                    onPress={() =>
-                      setSelectedTrade({
-                        status: 'open',
-                        orderId: trade.orderId,
-                      })
-                    }
+                    key={trade.id}
+                    asset={findAssetForSymbol(trade.symbol, assets) ?? null}
+                    isClosing={closingIds.includes(trade.id)}
+                    onClose={() => onCloseTrade(trade.id)}
+                    onPress={() => setSelectedTrade({ status: 'open', id: trade.id })}
                     trade={trade}
                   />
                 ))
               ) : (
-                data.closedTrades.map((trade) => (
+                closedOrders.map((trade) => (
                   <ClosedTradeCard
-                    key={trade.orderId}
-                    onPress={() =>
-                      setSelectedTrade({
-                        status: 'closed',
-                        orderId: trade.orderId,
-                      })
-                    }
+                    key={trade.id}
+                    onPress={() => setSelectedTrade({ status: 'closed', id: trade.id })}
                     trade={trade}
                   />
                 ))
@@ -2157,7 +1946,7 @@ function TradesTab({
       </ScrollView>
 
       <TradeDetailsModal
-        isClosing={isClosingTrade}
+        isClosing={selectedIsClosing}
         onCloseTrade={closeSelectedTrade}
         onDismiss={() => setSelectedTrade(null)}
         selectedTrade={selectedTradeDetails}
@@ -2169,36 +1958,34 @@ function TradesTab({
 function ProfileRow({ label, value }: { label: string; value: string }) {
   return (
     <View className="border-b border-[#383B39] py-4">
-      <Text className="text-[13px] font-extrabold uppercase text-[#858585]">{label}</Text>
+      <Text className="text-[13px] font-extrabold text-[#858585] uppercase">{label}</Text>
       <Text className="mt-2 text-[17px] font-black text-white">{value}</Text>
     </View>
   );
 }
 
 function ProfileTab({
-  data,
+  closedCount,
   errorMessage,
   isLoading,
   isRefreshing,
+  metrics,
   onLogout,
   onRefresh,
   user,
 }: {
-  data: DashboardData;
+  closedCount: number;
   errorMessage: string | null;
   isLoading: boolean;
   isRefreshing: boolean;
+  metrics: AccountMetrics;
   onLogout: () => void;
-  onRefresh: () => Promise<DashboardData | null>;
-  user: MobileSessionResponse['user'] | null;
+  onRefresh: () => void;
+  user: SessionUser | null;
 }) {
-  const openPnl = data.openTrades.reduce((total, trade) => total + getTradePnl(trade), 0);
-  const reservedMargin = data.openTrades.reduce((total, trade) => total + getTradeMargin(trade), 0);
-  const closedPnl = data.closedTrades.reduce(
-    (total, trade) => total + Number(trade.profitLoss || 0),
-    0,
-  );
-  const equity = data.balance === null ? null : data.balance + reservedMargin + openPnl;
+  const { equity, reservedMargin, openCount } = metrics;
+  const openPnl = metrics.floatingPnl;
+  const closedPnl = metrics.realizedPnl;
 
   return (
     <ScrollView
@@ -2232,14 +2019,14 @@ function ProfileTab({
       <TabEaseItem className="mt-5 rounded-[22px] bg-[#292C2B] px-5" delay={100}>
         <ProfileRow label="Email" value={user?.email || 'Unavailable'} />
         <ProfileRow label="Account Equity" value={formatCurrency(equity)} />
-        <ProfileRow label="Available Balance" value={formatCurrency(data.balance)} />
+        <ProfileRow label="Available Balance" value={formatCurrency(metrics.balance)} />
         <ProfileRow label="Reserved Margin" value={formatCurrency(reservedMargin)} />
         <ProfileRow label="Open P/L" value={formatSignedCurrency(openPnl)} />
         <ProfileRow label="Closed P/L" value={formatSignedCurrency(closedPnl)} />
-        <ProfileRow label="Open Trades" value={`${data.openTrades.length}`} />
+        <ProfileRow label="Open Trades" value={`${openCount}`} />
         <View className="py-4">
-          <Text className="text-[13px] font-extrabold uppercase text-[#858585]">Closed Trades</Text>
-          <Text className="mt-2 text-[17px] font-black text-white">{data.closedTrades.length}</Text>
+          <Text className="text-[13px] font-extrabold text-[#858585] uppercase">Closed Trades</Text>
+          <Text className="mt-2 text-[17px] font-black text-white">{closedCount}</Text>
         </View>
       </TabEaseItem>
 
@@ -2275,213 +2062,57 @@ function ProfileTab({
   );
 }
 
+/**
+ * Runs the live feeds for the dashboard while the app is in the foreground:
+ * the Binance quote stream and the trades + balance poll. All data lives in
+ * the store; screens subscribe to the slices they render.
+ */
 export function DashboardTabsProvider({
   children,
   onLogout,
-  user,
-}: HelloWorldScreenProps & { children: ReactNode }) {
-  const [dashboardData, setDashboardData] = useState<DashboardData>(emptyDashboardData);
-  const [livePrices, setLivePrices] = useState<Record<string, LiveMarketPrice>>({});
-  const livePricesRef = useRef(livePrices);
-  const [isLoadingData, setIsLoadingData] = useState(false);
-  const [isRefreshingData, setIsRefreshingData] = useState(false);
-  const [isClosingTrade, setIsClosingTrade] = useState(false);
-  const [dataError, setDataError] = useState<string | null>(null);
-  const enhancedDashboardData = useMemo<DashboardData>(
-    () => ({
-      ...dashboardData,
-      openTrades: dashboardData.openTrades.map((trade) => {
-        const livePrice = findLivePriceForTrade(trade, livePrices);
+}: {
+  children: ReactNode;
+  onLogout: () => void;
+}) {
+  const appActive = useAppActive();
+  useMarketFeed(appActive);
+  useTradeSync({ paused: !appActive });
 
-        if (!livePrice) {
-          return trade;
-        }
-
-        const currentPrice = trade.type === 'buy' ? livePrice.bid : livePrice.ask;
-
-        return {
-          ...trade,
-          currentPrice,
-          marketPrice: livePrice.marketPrice,
-          bidPrice: livePrice.bid,
-          askPrice: livePrice.ask,
-        };
-      }),
-    }),
-    [dashboardData, livePrices],
-  );
-  const loadDashboardData = useCallback(async (refreshing = false) => {
-    if (refreshing) {
-      setIsRefreshingData(true);
-    } else {
-      setIsLoadingData(true);
-    }
-
-    try {
-      const data = await fetchTradingProfileData();
-      setDashboardData({
-        balance: data.balance,
-        openTrades: data.openTrades,
-        closedTrades: data.closedTrades,
-      });
-      setDataError(null);
-      return {
-        balance: data.balance,
-        openTrades: data.openTrades,
-        closedTrades: data.closedTrades,
-      };
-    } catch (error) {
-      setDataError(error instanceof Error ? error.message : 'Unable to load account data');
-      return null;
-    } finally {
-      setIsLoadingData(false);
-      setIsRefreshingData(false);
-    }
-  }, []);
-  const refreshDashboardData = useCallback(() => {
-    return loadDashboardData(true);
-  }, [loadDashboardData]);
-  const refreshDashboardDataUntil = useCallback(
-    async (
-      isComplete: (data: DashboardData) => boolean,
-      options?: { maxAttempts?: number; delayMs?: number },
-    ) => {
-      const maxAttempts = options?.maxAttempts ?? 6;
-      const delayMs = options?.delayMs ?? 350;
-      let latestData: DashboardData | null = null;
-
-      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-        if (attempt > 0) {
-          await wait(delayMs);
-        }
-
-        latestData = await loadDashboardData(true);
-
-        if (latestData && isComplete(latestData)) {
-          return latestData;
-        }
-      }
-
-      return latestData;
-    },
-    [loadDashboardData],
-  );
-  const handleTradeCreated = useCallback(
-    async (orderId?: string) => {
-      if (!orderId) {
-        await loadDashboardData(true);
-        return;
-      }
-
-      await refreshDashboardDataUntil((data) =>
-        data.openTrades.some((trade) => trade.orderId === orderId),
-      );
-    },
-    [loadDashboardData, refreshDashboardDataUntil],
-  );
-  const handleCloseTrade = useCallback(
-    async (orderId: string) => {
-      if (isClosingTrade) return;
-
-      try {
-        setIsClosingTrade(true);
-        await closeTrade(orderId);
-        void playTradeClosedHaptic();
-        await refreshDashboardDataUntil(
-          (data) =>
-            !data.openTrades.some((trade) => trade.orderId === orderId) &&
-            data.closedTrades.some((trade) => trade.orderId === orderId),
-          { maxAttempts: 8, delayMs: 400 },
-        );
-      } catch (error) {
-        Alert.alert(
-          'Unable to close trade',
-          error instanceof Error ? error.message : 'Please try again.',
-        );
-      } finally {
-        setIsClosingTrade(false);
-      }
-    },
-    [isClosingTrade, refreshDashboardDataUntil],
-  );
-
-  useEffect(() => {
-    if (user) {
-      loadDashboardData();
-    }
-  }, [loadDashboardData, user]);
-
-  useEffect(() => {
-    livePricesRef.current = livePrices;
-  }, [livePrices]);
-
-  useEffect(() => {
-    if (!user) return;
-
-    const socket = new WebSocket(getBinanceCombinedBookTickerUrl());
-
-    socket.onmessage = (event) => {
-      try {
-        const parsed = parseBinanceBookTickerMessage(JSON.parse(String(event.data)));
-        if (!parsed) return;
-
-        setLivePrices((previousPrices) => {
-          const nextPrices = mergeLivePricePayloads(previousPrices, [
-            {
-              asset: parsed.asset,
-              bid: parsed.bid,
-              ask: parsed.ask,
-              price: parsed.price,
-            },
-          ]);
-          livePricesRef.current = nextPrices;
-          return nextPrices;
-        });
-      } catch (error) {
-        console.warn('Unable to parse Binance bookTicker update', error);
-      }
-    };
-
-    socket.onerror = () => {
-      console.warn('Binance price websocket connection failed');
-    };
-
-    return () => {
-      socket.close();
-    };
-  }, [user]);
-
-  const contextValue = useMemo<DashboardTabsContextValue>(
-    () => ({
-      data: enhancedDashboardData,
-      errorMessage: dataError,
-      isClosingTrade,
-      isLoadingData,
-      isRefreshingData,
-      livePrices,
-      onCloseTrade: handleCloseTrade,
-      onTradeCreated: handleTradeCreated,
-      onLogout,
-      onRefresh: refreshDashboardData,
-      user,
-    }),
-    [
-      dataError,
-      enhancedDashboardData,
-      handleCloseTrade,
-      handleTradeCreated,
-      isClosingTrade,
-      isLoadingData,
-      isRefreshingData,
-      livePrices,
-      onLogout,
-      refreshDashboardData,
-      user,
-    ],
-  );
+  const actions = useMemo<DashboardActions>(() => ({ onLogout }), [onLogout]);
 
   return (
-    <DashboardTabsContext.Provider value={contextValue}>{children}</DashboardTabsContext.Provider>
+    <DashboardActionsContext.Provider value={actions}>{children}</DashboardActionsContext.Provider>
+  );
+}
+
+/** Pull-to-refresh: spinner only for the gesture, data via `refreshAccount`. */
+function usePullToRefresh() {
+  const dispatch = useAppDispatch();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await dispatch(refreshAccount());
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [dispatch]);
+  return { isRefreshing, onRefresh };
+}
+
+function useCloseTrade() {
+  const dispatch = useAppDispatch();
+  return useCallback(
+    async (orderId: string) => {
+      try {
+        await dispatch(closeOrder(orderId)).unwrap();
+        void playTradeClosedHaptic();
+      } catch (error) {
+        // A non-string rejection means this order is already closing.
+        if (typeof error === 'string') Alert.alert('Unable to close trade', error);
+      }
+    },
+    [dispatch],
   );
 }
 
@@ -2492,20 +2123,8 @@ export function CryptoDetailsScreen() {
     const rawSymbol = Array.isArray(symbolParam) ? symbolParam[0] : symbolParam;
     return rawSymbol ? decodeURIComponent(String(rawSymbol)) : '';
   }, [symbolParam]);
-  const { data, livePrices, onTradeCreated } = useDashboardTabsContext();
-  const market = useMemo(() => {
-    if (!symbol) return null;
-
-    return (
-      getLiveAssetCandidates(symbol)
-        .map((candidate) => livePrices[candidate])
-        .find(Boolean) ??
-      Object.values(livePrices).find(
-        (price) => price.symbol.toUpperCase() === symbol.toUpperCase(),
-      ) ??
-      null
-    );
-  }, [livePrices, symbol]);
+  const market = useAppSelector((state) => selectAssetForSymbol(state, symbol));
+  const isWaitingForPrices = !useAppSelector(selectMarketConnected);
   const closeDetails = useCallback(() => {
     playSubtleTapHaptic();
 
@@ -2517,10 +2136,15 @@ export function CryptoDetailsScreen() {
     router.replace('/wallet');
   }, []);
   const screenTitle = market ? getMarketName(market.symbol) : 'Market';
+  const dispatch = useAppDispatch();
+  const marketSymbol = market?.symbol ?? null;
+
+  // The ticket is shared; entering another market clears its take profit and stop loss.
+  useEffect(() => {
+    if (marketSymbol) dispatch(selectMarket(marketSymbol));
+  }, [dispatch, marketSymbol]);
 
   if (!market) {
-    const isWaitingForPrices = Object.keys(livePrices).length === 0;
-
     return (
       <>
         <Stack.Screen options={{ title: screenTitle }} />
@@ -2541,27 +2165,25 @@ export function CryptoDetailsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: screenTitle }} />
-      <MarketTradeDetailsView
-        data={data}
-        market={market}
-        onClose={closeDetails}
-        onTradeCreated={onTradeCreated}
-      />
+      <MarketTradeDetailsView market={market} onClose={closeDetails} />
     </>
   );
 }
 
 export function WalletDashboardTabScreen() {
-  const { data, isRefreshingData, livePrices, onRefresh, user } = useDashboardTabsContext();
+  const metrics = useAppSelector(selectAccountMetrics);
+  const markets = useAppSelector(selectSortedAssets);
+  const user = useAppSelector(selectSessionUser);
+  const { isRefreshing, onRefresh } = usePullToRefresh();
   const animationKey = useFocusedTabAnimationKey();
 
   return (
     <FocusedTabAnimationProvider value={animationKey}>
       <DashboardTabFrame>
         <WalletTab
-          data={data}
-          isRefreshing={isRefreshingData}
-          livePrices={livePrices}
+          isRefreshing={isRefreshing}
+          markets={markets}
+          metrics={metrics}
           onRefresh={onRefresh}
           user={user}
         />
@@ -2571,19 +2193,35 @@ export function WalletDashboardTabScreen() {
 }
 
 export function TradeDashboardTabScreen() {
-  const { data, isClosingTrade, isRefreshingData, onCloseTrade, onRefresh } =
-    useDashboardTabsContext();
+  const openOrders = useAppSelector(selectLiveOpenOrders);
+  const closedOrders = useAppSelector(selectClosedOrders);
+  const assets = useAppSelector(selectAssetsMap);
+  const closingIds = useAppSelector(selectClosingIds);
+  const metrics = useAppSelector(selectAccountMetrics);
+  const isLoading = useAppSelector(
+    (state) => selectOpenLoading(state) || selectClosedLoading(state),
+  );
+  const openError = useAppSelector(selectOpenError);
+  const closedError = useAppSelector(selectClosedError);
+  const onCloseTrade = useCloseTrade();
+  const { isRefreshing, onRefresh } = usePullToRefresh();
   const animationKey = useFocusedTabAnimationKey();
 
   return (
     <FocusedTabAnimationProvider value={animationKey}>
       <DashboardTabFrame>
         <TradesTab
-          data={data}
-          isClosingTrade={isClosingTrade}
-          isRefreshing={isRefreshingData}
+          assets={assets}
+          closedOrders={closedOrders}
+          closingIds={closingIds}
+          closedError={closedError}
+          isLoading={isLoading}
+          isRefreshing={isRefreshing}
+          metrics={metrics}
           onCloseTrade={onCloseTrade}
           onRefresh={onRefresh}
+          openError={openError}
+          openOrders={openOrders}
         />
       </DashboardTabFrame>
     </FocusedTabAnimationProvider>
@@ -2591,31 +2229,29 @@ export function TradeDashboardTabScreen() {
 }
 
 export function ProfileDashboardTabScreen() {
-  const { data, errorMessage, isLoadingData, isRefreshingData, onLogout, onRefresh, user } =
-    useDashboardTabsContext();
+  const { onLogout } = useDashboardActions();
+  const metrics = useAppSelector(selectAccountMetrics);
+  const closedCount = useAppSelector(selectClosedCount);
+  const user = useAppSelector(selectSessionUser);
+  const isLoading = useAppSelector(selectOpenLoading);
+  const errorMessage = useAppSelector(selectAccountError);
+  const { isRefreshing, onRefresh } = usePullToRefresh();
   const animationKey = useFocusedTabAnimationKey();
 
   return (
     <FocusedTabAnimationProvider value={animationKey}>
       <DashboardTabFrame>
         <ProfileTab
-          data={data}
+          closedCount={closedCount}
           errorMessage={errorMessage}
-          isLoading={isLoadingData}
-          isRefreshing={isRefreshingData}
+          isLoading={isLoading}
+          isRefreshing={isRefreshing}
+          metrics={metrics}
           onLogout={onLogout}
           onRefresh={onRefresh}
           user={user}
         />
       </DashboardTabFrame>
     </FocusedTabAnimationProvider>
-  );
-}
-
-function HelloWorldScreen({ onLogout, user }: HelloWorldScreenProps) {
-  return (
-    <DashboardTabsProvider onLogout={onLogout} user={user}>
-      <WalletDashboardTabScreen />
-    </DashboardTabsProvider>
   );
 }

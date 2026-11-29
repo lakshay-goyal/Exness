@@ -1,53 +1,4 @@
-export interface OpenOrder {
-  id: string;
-  symbol: string;
-  type: string;
-  volume: number;
-  leverage: number;
-  openPrice: number;
-  currentPrice: number;
-  openTime: string;
-  takeProfit?: number | null;
-  stopLoss?: number | null;
-  slippage?: number | null;
-  pnl: number;
-  status: 'open';
-}
-
-export interface CloseOrder {
-  id: string;
-  symbol: string;
-  type: string;
-  volume: number;
-  leverage: number;
-  openPrice: number;
-  closePrice: number;
-  openTime: string;
-  closeTime: string;
-  takeProfit?: number | null;
-  stopLoss?: number | null;
-  slippage?: number | null;
-  pnl: number;
-  closeReason?: string | null;
-  status: 'closed';
-}
-
-export type TradeSelection = {
-  id: string;
-  status: 'open' | 'closed';
-};
-
-export type CryptoAsset = {
-  symbol: string;
-  name: string;
-  price: number;
-  change: number;
-  changePercent: number;
-  signal: 'buy' | 'sell';
-  bid: number;
-  ask: number;
-  lastUpdated?: number;
-};
+export type { CloseOrder, CryptoAsset, OpenOrder, PriceHistory, TradeSelection } from '@repo/state';
 
 export type Timeframe = '1m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1d';
 
@@ -70,6 +21,3 @@ export const intervalSeconds: Record<Timeframe, number> = {
   '4h': 4 * 60 * 60,
   '1d': 24 * 60 * 60,
 };
-
-/** Session statistics derived from the live stream (first seen price + rolling samples). */
-export type PriceHistory = Record<string, { open: number; samples: number[] }>;

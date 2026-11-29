@@ -1,140 +1,175 @@
 import axios from 'axios';
-import type { BackendClosedTrade, BackendOpenTrade } from '@repo/types';
+import type { CandlestickData, UTCTimestamp } from 'lightweight-charts';
+import type { TradingGateway } from '@repo/state';
+import type {
+  BackendClosedTrade,
+  BackendOpenTrade,
+  Candle,
+  CandleInterval,
+  CreateTradePayload,
+} from '@repo/types';
 import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
-import { normalizeMarketPrice } from '@/components/dashboard/format';
-import type { CloseOrder, OpenOrder } from '@/components/dashboard/types';
 
-const authHeaders = (token: string) => ({
+/**
+ * Every web call to the backend lives here. Components and slices never call
+ * axios directly: trading state goes through `webTradingGateway` (the
+ * `@repo/state` thunks' only backend port), auth and candles through the
+ * request functions below.
+ */
+
+const authHeaders = (token: string | null) => ({
   ...backendRequestHeaders,
-  Authorization: `Bearer ${token}`,
+  ...(token ? { Authorization: `Bearer ${token}` } : {}),
 });
 
-type TradePayload = {
-  success?: boolean;
-  data?: { message?: unknown };
-  message?: unknown;
+const requireToken = (token: string | null): string => {
+  if (!token) throw new Error('You need to sign in.');
+  return token;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- caller picks the payload shape
-const getTradePayloadMessage = <T>(body: TradePayload | undefined): T | undefined => {
-  const nested = body?.data?.message;
-  if (nested !== undefined) return nested as T;
-  const topLevel = body?.message;
-  if (topLevel !== undefined && topLevel !== 'Success') return topLevel as T;
-  return undefined;
-};
+/** `{ success, data, message }` envelope from `ResponseWriter`; older payloads were flat. */
+type Envelope<T> = { success?: boolean; data?: T; message?: unknown };
 
-const toOpenOrder = (orderData: BackendOpenTrade): OpenOrder => {
-  const openPrice = normalizeMarketPrice(orderData.openPrice) ?? 0;
-  const currentPrice = normalizeMarketPrice(orderData.currentPrice) ?? openPrice;
-  const isBuy = orderData.type === 'buy';
-  return {
-    id: orderData.orderId,
-    symbol: orderData.symbol.toUpperCase(),
-    type: isBuy ? 'Buy' : 'Sell',
-    volume: orderData.quantity,
-    leverage: Number(orderData.leverage) || 100,
-    openPrice,
-    currentPrice,
-    openTime: orderData.openTime ?? '',
-    takeProfit: normalizeMarketPrice(orderData.takeProfit),
-    stopLoss: normalizeMarketPrice(orderData.stopLoss),
-    slippage: orderData.slippage ?? orderData.stippage ?? null,
-    pnl: isBuy
-      ? (currentPrice - openPrice) * orderData.quantity
-      : (openPrice - currentPrice) * orderData.quantity,
-    status: 'open',
-  };
-};
-
-const toCloseOrder = (orderData: BackendClosedTrade): CloseOrder => ({
-  id: orderData.orderId,
-  symbol: orderData.symbol.toUpperCase(),
-  type: orderData.type === 'buy' ? 'Buy' : 'Sell',
-  volume: orderData.quantity,
-  leverage: Number(orderData.leverage) || 100,
-  openPrice: normalizeMarketPrice(orderData.openPrice) ?? 0,
-  closePrice: normalizeMarketPrice(orderData.closePrice) ?? 0,
-  openTime: orderData.openTime ?? '',
-  closeTime: orderData.closeTime ?? '',
-  takeProfit: normalizeMarketPrice(orderData.takeProfit),
-  stopLoss: normalizeMarketPrice(orderData.stopLoss),
-  slippage: orderData.slippage ?? orderData.stippage ?? null,
-  pnl: orderData.profitLoss || 0,
-  closeReason: orderData.closeReason || 'manual',
-  status: 'closed',
-});
-
-export async function requestOpenOrders(token: string, signal?: AbortSignal): Promise<OpenOrder[]> {
-  const response = await axios.get<TradePayload>(`${getBackendUrl()}/api/v1/trade/open/`, {
-    headers: authHeaders(token),
-    signal,
-    timeout: 10000,
-  });
-  const message = getTradePayloadMessage<string | BackendOpenTrade[]>(response.data);
-  if (!message) return [];
-  const parsed =
-    typeof message === 'string' ? (JSON.parse(message) as BackendOpenTrade[]) : message;
-  return Array.isArray(parsed) ? parsed.map(toOpenOrder) : [];
-}
-
-export async function requestClosedOrders(
-  token: string,
-  signal?: AbortSignal,
-): Promise<CloseOrder[]> {
-  const response = await axios.get<TradePayload>(`${getBackendUrl()}/api/v1/trade/close`, {
-    headers: authHeaders(token),
-    signal,
-    timeout: 10000,
-  });
-  const closed = getTradePayloadMessage<BackendClosedTrade[]>(response.data);
-  return Array.isArray(closed) ? closed.map(toCloseOrder) : [];
-}
-
-export async function requestBalance(token: string, signal?: AbortSignal): Promise<number | null> {
-  const response = await axios.get(`${getBackendUrl()}/api/v1/balance`, {
-    headers: authHeaders(token),
-    signal,
-    timeout: 35000,
-  });
-  if (response.data?.data?.status === 'success') return Number(response.data.data.message);
-  if (response.data?.status === 'success') return Number(response.data.message);
-  throw new Error(response.data?.message || 'Balance is unavailable');
-}
-
-export type CreateOrderBody = {
-  symbol: string;
-  type: 'buy' | 'sell';
-  quantity: number;
-  leverage: number;
-  bid: number;
-  ask: number;
-  slippage?: number;
-  takeProfit?: number;
-  stopLoss?: number;
-};
-
-export async function requestCreateOrder(token: string, body: CreateOrderBody): Promise<boolean> {
-  const response = await axios.post(`${getBackendUrl()}/api/v1/trade/create`, body, {
-    headers: authHeaders(token),
-  });
-  return Boolean(response.data?.success || response.data?.data?.orderId || response.data?.message);
-}
-
-export async function requestCloseOrder(token: string, orderId: string): Promise<boolean> {
-  const response = await axios.post(
-    `${getBackendUrl()}/api/v1/trade/close`,
-    { orderId },
-    { headers: authHeaders(token) },
-  );
-  return Boolean(response.data?.message);
-}
-
-export const errorMessage = (error: unknown, fallback: string): string => {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data as { message?: unknown; error?: unknown } | undefined;
-    const message = data?.message ?? data?.error;
-    if (typeof message === 'string' && message) return message;
+const payloadOf = <T>(body: Envelope<T> | T | undefined): T | undefined => {
+  if (body && typeof body === 'object' && 'data' in body && 'success' in body) {
+    return body.data;
   }
-  return fallback;
+  return body as T | undefined;
 };
+
+const parseTradeList = <T>(message: unknown): T[] => {
+  const parsed =
+    typeof message === 'string' && message ? (JSON.parse(message) as unknown) : message;
+  return Array.isArray(parsed) ? (parsed as T[]) : [];
+};
+
+/* ------------------------------------------------------------ trading */
+
+export const webTradingGateway: TradingGateway = {
+  async fetchBalance({ token, signal }) {
+    const response = await axios.get<Envelope<{ status?: string; message?: unknown }>>(
+      `${getBackendUrl()}/api/v1/balance`,
+      { headers: authHeaders(requireToken(token)), signal, timeout: 35000 },
+    );
+    const payload = payloadOf(response.data);
+    const balance = Number(payload?.message);
+    if (payload?.status !== 'success' || !Number.isFinite(balance)) {
+      throw new Error('Balance is unavailable');
+    }
+    return balance;
+  },
+
+  async fetchOpenTrades({ token, signal }) {
+    const response = await axios.get<Envelope<{ message?: unknown }>>(
+      `${getBackendUrl()}/api/v1/trade/open`,
+      { headers: authHeaders(requireToken(token)), signal, timeout: 10000 },
+    );
+    return parseTradeList<BackendOpenTrade>(payloadOf(response.data)?.message);
+  },
+
+  async fetchClosedTrades({ token, signal }) {
+    const response = await axios.get<Envelope<{ message?: unknown }>>(
+      `${getBackendUrl()}/api/v1/trade/close`,
+      { headers: authHeaders(requireToken(token)), signal, timeout: 10000 },
+    );
+    return parseTradeList<BackendClosedTrade>(payloadOf(response.data)?.message);
+  },
+
+  async createTrade(payload: CreateTradePayload, { token }) {
+    const response = await axios.post<Envelope<{ orderId?: string }>>(
+      `${getBackendUrl()}/api/v1/trade/create`,
+      payload,
+      { headers: authHeaders(requireToken(token)) },
+    );
+    return { orderId: payloadOf(response.data)?.orderId };
+  },
+
+  async closeTrade(orderId, { token }) {
+    await axios.post(
+      `${getBackendUrl()}/api/v1/trade/close`,
+      { orderId },
+      { headers: authHeaders(requireToken(token)) },
+    );
+  },
+};
+
+/* ------------------------------------------------------------- candles */
+
+const toChartCandle = (candle: Candle): CandlestickData => ({
+  open: Number(candle.open),
+  high: Number(candle.high),
+  low: Number(candle.low),
+  close: Number(candle.close),
+  time: Math.floor(new Date(candle.time).getTime() / 1000) as UTCTimestamp,
+});
+
+/** Candle history for the chart. Throws when the response has no candle array. */
+export async function requestCandles(
+  symbol: string,
+  interval: CandleInterval,
+  signal?: AbortSignal,
+): Promise<CandlestickData[]> {
+  const response = await axios.get<Envelope<Candle[] | { data?: Candle[] }>>(
+    `${getBackendUrl()}/api/v1/candles`,
+    { params: { symbol, interval }, headers: backendRequestHeaders, timeout: 10000, signal },
+  );
+  const payload = payloadOf(response.data);
+  const candles = Array.isArray(payload) ? payload : payload?.data;
+  if (!Array.isArray(candles)) throw new Error('Candle response did not include a data array');
+  return candles.map(toChartCandle);
+}
+
+/* ---------------------------------------------------------------- auth */
+
+/** Sends the magic sign-in link. */
+export async function requestLoginLink(email: string): Promise<void> {
+  await axios.post(
+    `${getBackendUrl()}/api/v1/auth/login`,
+    { email },
+    { headers: backendRequestHeaders },
+  );
+}
+
+export type VerifyResult =
+  | { status: 'valid'; userId?: string }
+  | { status: 'invalid' }
+  | { status: 'not-ready' }
+  | { status: 'error' };
+
+/**
+ * Asks the backend whether the token's user exists. 401/403 mean the token is
+ * bad; 404 means the user row is not created yet (retry); anything else is a
+ * transient error that must not log the user out.
+ */
+export async function requestVerifyUser(token: string): Promise<VerifyResult> {
+  try {
+    const response = await axios.post<Envelope<{ exists?: boolean; userId?: string }>>(
+      `${getBackendUrl()}/api/v1/auth/verify-user`,
+      {},
+      { headers: authHeaders(token) },
+    );
+    const payload = payloadOf(response.data);
+    return { status: 'valid', userId: payload?.userId };
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      if (status === 401 || status === 403) return { status: 'invalid' };
+      if (status === 404) return { status: 'not-ready' };
+    }
+    console.error('Error verifying token:', error);
+    return { status: 'error' };
+  }
+}
+
+/** Creates the user row on first sign-in. Failure is logged, not fatal. */
+export async function requestEnsureUser(token: string): Promise<void> {
+  try {
+    await axios.post(
+      `${getBackendUrl()}/api/v1/auth/ensure-user`,
+      {},
+      { headers: authHeaders(token) },
+    );
+  } catch (error) {
+    console.error('Error ensuring user:', error);
+  }
+}

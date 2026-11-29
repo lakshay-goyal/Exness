@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import Link from 'next/link';
-import axios from 'axios';
 import { ArrowLeft, ArrowRight, Check, Loader2, Mail, ShieldCheck, Zap } from 'lucide-react';
 import { GuestRoute } from '@/components/GuestRoute';
 import { LineTerrain } from '@/components/shared/LineTerrain';
 import { Eyebrow, Logo } from '@/components/shared/primitives';
-import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
+import { describeError } from '@repo/state';
+import { requestLoginLink } from '@/lib/store/api';
 import { cn } from '@/lib/utils';
 
 /* ------------------------------------------------------------------ */
@@ -188,22 +188,21 @@ const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
 
     setIsLoading(true);
+    setError(null);
 
     try {
-      await axios.post(
-        `${getBackendUrl()}/api/v1/auth/login`,
-        { email },
-        { headers: backendRequestHeaders },
-      );
+      await requestLoginLink(email);
       setIsSubmitted(true);
-    } catch (error) {
-      console.error('Login failed:', error);
+    } catch (loginError) {
+      console.error('Login failed:', loginError);
+      setError(describeError(loginError, 'Could not send the sign-in link. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -317,6 +316,11 @@ const Login: React.FC = () => {
                 </>
               )}
             </button>
+            {error && (
+              <p role="alert" className="text-loss text-center text-sm">
+                {error}
+              </p>
+            )}
           </form>
 
           <div className="divider-glow my-6" />

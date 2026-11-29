@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import Link from 'next/link';
 import { ArrowRight, LayoutDashboard, LogOut, Menu, RefreshCw, Wallet, X } from 'lucide-react';
+import { fetchBalance, selectBalance, selectBalanceLoading } from '@repo/state';
 import { useAuth } from '@/context/AuthContext';
+import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import { Logo, PillButton } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
 
@@ -68,7 +70,10 @@ function BalanceChip({
 }
 
 export function Navbar({ showNavLinks = true }: NavbarProps): ReactElement {
-  const { balance, balanceLoading, fetchBalance, isAuthenticated, user, logout } = useAuth();
+  const dispatch = useAppDispatch();
+  const { isAuthenticated, user, logout } = useAuth();
+  const balance = useAppSelector(selectBalance);
+  const balanceLoading = useAppSelector(selectBalanceLoading);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -92,8 +97,13 @@ export function Navbar({ showNavLinks = true }: NavbarProps): ReactElement {
   const initial = (displayName?.[0] ?? 'U').toUpperCase();
   const closeMenu = (): void => setMobileMenuOpen(false);
   const refresh = (): void => {
-    fetchBalance().catch(() => undefined);
+    dispatch(fetchBalance()).catch(() => undefined);
   };
+
+  // Outside the dashboard nothing polls, so load the balance once per session.
+  useEffect(() => {
+    if (isAuthenticated) dispatch(fetchBalance()).catch(() => undefined);
+  }, [dispatch, isAuthenticated]);
 
   const desktopActions = isAuthenticated ? (
     <>

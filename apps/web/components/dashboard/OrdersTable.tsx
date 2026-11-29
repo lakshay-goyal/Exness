@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useCallback, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { History, Inbox, Layers, X } from 'lucide-react';
+import { AlertTriangle, History, Inbox, Layers, X } from 'lucide-react';
 import {
   cx,
   formatCloseReason,
@@ -13,15 +13,18 @@ import {
 } from './format';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import {
+  selectClosedCount,
+  selectClosedError,
   selectClosedLoading,
   selectClosedOrders,
   selectClosingIds,
   selectFloatingPnl,
   selectLiveOpenOrders,
   selectOpenCount,
+  selectOpenError,
   selectOpenLoading,
   selectRealizedPnl,
-} from '@/lib/store/selectors';
+} from '@repo/state';
 import { ordersTabChanged, tradeSelected } from '@/lib/store/slices/uiSlice';
 import type { CloseOrder, OpenOrder, TradeSelection } from './types';
 import { CoinGlyph, EmptyState, Panel, PanelHeader, Segmented } from './ui';
@@ -212,7 +215,7 @@ export function OrdersTable({
   const dispatch = useAppDispatch();
   const activeTab = useAppSelector((state) => state.ui.ordersTab);
   const openCount = useAppSelector(selectOpenCount);
-  const closedCount = useAppSelector((state) => selectClosedOrders(state).length);
+  const closedCount = useAppSelector(selectClosedCount);
   const openLoading = useAppSelector(selectOpenLoading);
   const closedLoading = useAppSelector(selectClosedLoading);
   const onTabChange = useCallback(
@@ -297,9 +300,11 @@ function OpenPositions({
 }): ReactElement {
   const orders = useAppSelector(selectLiveOpenOrders);
   const loading = useAppSelector(selectOpenLoading);
+  const error = useAppSelector(selectOpenError);
   const closingIds = useAppSelector(selectClosingIds);
 
   if (loading && orders.length === 0) return <LoadingRows />;
+  if (error !== null && orders.length === 0) return <ListError message={error} />;
   if (orders.length === 0) {
     return (
       <div className="border-hairline rounded-xl border border-dashed">
@@ -344,8 +349,10 @@ function OpenPositions({
 function ClosedHistory({ onSelect }: { onSelect: SelectHandler }): ReactElement {
   const orders = useAppSelector(selectClosedOrders);
   const loading = useAppSelector(selectClosedLoading);
+  const error = useAppSelector(selectClosedError);
 
   if (loading && orders.length === 0) return <LoadingRows />;
+  if (error !== null && orders.length === 0) return <ListError message={error} />;
   if (orders.length === 0) {
     return (
       <div className="border-hairline rounded-xl border border-dashed">
@@ -380,6 +387,19 @@ function ClosedHistory({ onSelect }: { onSelect: SelectHandler }): ReactElement 
         <ClosedRow key={order.id} order={order} onSelect={onSelect} />
       ))}
     </TableShell>
+  );
+}
+
+/** A failed first load. Later poll failures keep the last rows on screen instead. */
+function ListError({ message }: { message: string }): ReactElement {
+  return (
+    <div role="alert" className="border-hairline rounded-xl border border-dashed">
+      <EmptyState
+        icon={<AlertTriangle />}
+        title="Couldn't load positions"
+        description={`${message}. Retrying automatically.`}
+      />
+    </div>
   );
 }
 

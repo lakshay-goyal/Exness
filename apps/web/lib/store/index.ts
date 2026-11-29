@@ -1,23 +1,12 @@
-import { combineReducers, configureStore } from '@reduxjs/toolkit';
-import account from './slices/accountSlice';
-import market from './slices/marketSlice';
-import ticket from './slices/ticketSlice';
-import trades from './slices/tradesSlice';
+import { combineReducers } from '@reduxjs/toolkit';
+import { createTradingStore, tradingReducers } from '@repo/state';
+import { webTradingGateway } from './api';
 import ui from './slices/uiSlice';
 
-const rootReducer = combineReducers({ account, market, ticket, trades, ui });
+/** Shared trading slices from `@repo/state` plus the web-only `ui` slice. */
+const rootReducer = combineReducers({ ...tradingReducers, ui });
 
-export const makeStore = () =>
-  configureStore({
-    reducer: rootReducer,
-    middleware: (getDefault) =>
-      getDefault({
-        // The market slice is rewritten several times a second; the dev-only
-        // immutability / serializability walks would dominate frame time.
-        immutableCheck: { ignoredPaths: ['market'] },
-        serializableCheck: { ignoredPaths: ['market'] },
-      }),
-  });
+export const makeStore = () => createTradingStore(webTradingGateway, rootReducer);
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<typeof rootReducer>;
