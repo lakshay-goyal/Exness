@@ -1,47 +1,28 @@
-import { CANDLE_INTERVALS } from '@repo/platform-config';
 import { BinanceKlinesResponseSchema } from '@repo/runtime-validation/binance';
 import type { BinanceKlineItem } from '@repo/shared-contracts/runtime-validation';
 import type {
   Candle,
   KlineResult,
 } from '@repo/shared-contracts/trading-api/features/candles/services/binance-kline.service';
+import {
+  BINANCE_CONFIG,
+  BINANCE_SYMBOL_MAPPING,
+  CANDLE_CONFIG,
+  CANDLE_INTERVALS,
+} from '@repo/utils/constants';
 
 const allowedIntervals: string[] = [...CANDLE_INTERVALS];
-
-// Binance Kline interval mapping
-const intervalMapping: Record<string, string> = {
-  '1m': '1m',
-  '5m': '5m',
-  '15m': '15m',
-  '30m': '30m',
-  '1h': '1h',
-  '4h': '4h',
-  '1d': '1d',
-};
-
-// Symbol mapping for Binance API
-const symbolMapping: Record<string, string> = {
-  BTC: 'BTCUSDT',
-  ETH: 'ETHUSDT',
-  SOL: 'SOLUSDT',
-  BTCUSDT: 'BTCUSDT',
-  ETHUSDT: 'ETHUSDT',
-  SOLUSDT: 'SOLUSDT',
-  BTC_USDC_PERP: 'BTCUSDT',
-  ETH_USDC_PERP: 'ETHUSDT',
-  SOL_USDC_PERP: 'SOLUSDT',
-};
 
 // Binance Kline API response item
 // [openTime, open, high, low, close, volume, closeTime, quoteVolume, trades, takerBuyBase, takerBuyQuote, ignore]
 // Binance is an external system: its payload is parsed, not trusted.
 class BinanceKlineService {
-  private readonly baseUrl = 'https://fapi.binance.com';
+  private readonly baseUrl = BINANCE_CONFIG.FUTURES_API_BASE;
 
   mapToBinanceSymbol(inputSymbol: string): string {
     const upperSymbol = inputSymbol.toUpperCase();
-    if (symbolMapping[upperSymbol]) {
-      return symbolMapping[upperSymbol];
+    if (BINANCE_SYMBOL_MAPPING[upperSymbol]) {
+      return BINANCE_SYMBOL_MAPPING[upperSymbol];
     }
     if (upperSymbol.includes('BTC')) return 'BTCUSDT';
     if (upperSymbol.includes('ETH')) return 'ETHUSDT';
@@ -50,51 +31,20 @@ class BinanceKlineService {
   }
 
   mapInterval(interval: string): string {
-    return intervalMapping[interval] || '1m';
+    return allowedIntervals.includes(interval) ? interval : '1m';
   }
 
   private getTimeRange(interval: string): { startTime: number; endTime: number; limit: number } {
     const now = Date.now();
     const endTime = now;
-    let startTime: number;
-    let limit = 500;
-
-    switch (interval) {
-      case '1m':
-        startTime = now - 24 * 60 * 60 * 1000; // 1 day
-        limit = 1440;
-        break;
-      case '5m':
-        startTime = now - 7 * 24 * 60 * 60 * 1000; // 7 days
-        limit = 2016;
-        break;
-      case '15m':
-        startTime = now - 14 * 24 * 60 * 60 * 1000; // 14 days
-        limit = 1344;
-        break;
-      case '30m':
-        startTime = now - 30 * 24 * 60 * 60 * 1000; // 30 days
-        limit = 1440;
-        break;
-      case '1h':
-        startTime = now - 90 * 24 * 60 * 60 * 1000; // 90 days
-        limit = 2160;
-        break;
-      case '4h':
-        startTime = now - 365 * 24 * 60 * 60 * 1000; // 1 year
-        limit = 2190;
-        break;
-      case '1d':
-        startTime = now - 5 * 365 * 24 * 60 * 60 * 1000; // 5 years
-        limit = 1825;
-        break;
-      default:
-        startTime = now - 24 * 60 * 60 * 1000;
-        limit = 500;
-    }
-
-    // Binance API limit is 1500, adjust if needed
-    return { startTime, endTime, limit: Math.min(limit, 1500) };
+    const ranges: Readonly<Record<string, { days: number; limit: number }>> =
+      CANDLE_CONFIG.TIME_RANGES;
+    const range = ranges[interval] ?? {
+      days: CANDLE_CONFIG.DEFAULT_LOOKBACK_DAYS,
+      limit: CANDLE_CONFIG.DEFAULT_LIMIT,
+    };
+    const startTime = now - range.days * 24 * 60 * 60 * 1000;
+    return { startTime, endTime, limit: Math.min(range.limit, CANDLE_CONFIG.MAX_KLINES) };
   }
 
   private transformKlineData(kline: BinanceKlineItem): Candle {
@@ -180,7 +130,7 @@ class BinanceKlineService {
 
   // Get diagnostics for the API (no DB needed anymore)
   async getDiagnostics() {
-    const testSymbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'];
+    const testSymbols = BINANCE_CONFIG.SYMBOLS.map((symbol) => symbol.toUpperCase());
     const diagnostics: Array<{
       symbol: string;
       interval: string;

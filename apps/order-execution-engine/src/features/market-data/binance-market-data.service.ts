@@ -5,13 +5,14 @@ import {
   parseBinanceBookTickerMessage,
   priceNormalizer,
 } from '@repo/trading-domain';
+import { BINANCE_CONFIG } from '@repo/utils/constants';
 import WebSocket from 'ws';
 
 import { type Prices, prices } from '../engine-state/live-execution-prices.js';
 import { openOrders } from '../engine-state/open-and-closed-orders.js';
 import { settleAndCloseOpenOrder } from '../orders/close-order.handler.js';
 
-const MAX_RECONNECT_DELAY_MS = 30_000;
+const MAX_RECONNECT_DELAY_MS = BINANCE_CONFIG.ENGINE_RECONNECT_MAX_MS;
 
 export class BinanceMarketDataService {
   private ws: WebSocket | undefined;
@@ -50,7 +51,10 @@ export class BinanceMarketDataService {
 
     ws.on('close', () => {
       if (this.stopped) return;
-      const delay = Math.min(1000 * 2 ** this.reconnectAttempts, MAX_RECONNECT_DELAY_MS);
+      const delay = Math.min(
+        BINANCE_CONFIG.RECONNECT_BASE_MS * 2 ** this.reconnectAttempts,
+        MAX_RECONNECT_DELAY_MS,
+      );
       this.reconnectAttempts++;
       console.error(`Binance WebSocket closed; reconnecting in ${delay}ms`);
       setTimeout(() => {

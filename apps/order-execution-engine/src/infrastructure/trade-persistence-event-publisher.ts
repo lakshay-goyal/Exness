@@ -1,10 +1,8 @@
-import { config, DB_STORAGE_CONFIG, REDIS_STREAMS } from '@repo/platform-config';
-import {
-  createRedisStreamsClient,
-  type RedisStreamsClient,
-} from '@repo/platform-config/redis-streams';
 import type { TradingPersistenceEvent } from '@repo/shared-contracts';
 import { applyPersistenceEvent, getTradingDatabase } from '@repo/trading-database';
+import { DB_STORAGE_CONFIG, REDIS_STREAMS } from '@repo/utils';
+import { config } from '@repo/utils/env';
+import { createRedisStreamsClient, type RedisStreamsClient } from '@repo/utils/redis-streams';
 
 // Engine -> Upstash stream -> DBstorage -> Convex. The stream decouples order
 // execution from history writes; if Upstash is unreachable the event is

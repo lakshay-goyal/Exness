@@ -3,12 +3,9 @@ import {
   type SupportedSymbol,
   supportedSymbols,
 } from '@repo/shared-contracts';
+import { MARKET_ASSET_MAPPING } from '@repo/utils/constants';
 
-const symbolToAsset: Record<SupportedSymbol, SupportedMarketAsset> = {
-  btc: 'BTC_USDC_PERP',
-  eth: 'ETH_USDC_PERP',
-  sol: 'SOL_USDC_PERP',
-};
+const symbolToAsset: Record<SupportedSymbol, SupportedMarketAsset> = MARKET_ASSET_MAPPING;
 
 const normalizeSymbol = (symbol: string): string => {
   const symbolUpper = symbol.toUpperCase();

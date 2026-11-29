@@ -1,6 +1,7 @@
-import { config, TOKEN_TTL, TOKEN_TYPES } from '@repo/platform-config';
 import { PINSchema } from '@repo/runtime-validation/schemas/common.schemas';
 import { api, getTradingDatabase } from '@repo/trading-database';
+import { TOKEN_TTL, TOKEN_TYPES } from '@repo/utils';
+import { config } from '@repo/utils/env';
 import { fromNodeHeaders } from 'better-auth/node';
 import { createHmac } from 'crypto';
 import type { Request } from 'express';

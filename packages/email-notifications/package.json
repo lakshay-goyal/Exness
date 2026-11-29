@@ -12,7 +12,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@repo/platform-config": "workspace:*",
+    "@repo/utils": "workspace:*",
     "@types/nodemailer": "^7.0.2"
   },
   "devDependencies": {

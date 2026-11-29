@@ -1,8 +1,10 @@
 import type {
   ReadGroupOptions,
   StreamEntry,
-} from '@repo/shared-contracts/platform-config/redis-streams-client';
+} from '@repo/shared-contracts/utils/redis-streams-client';
 import { createClient, type RedisClientType } from 'redis';
+
+import { DB_STORAGE_CONFIG } from '../constants/index';
 
 // Every entry carries its JSON payload in a single `message` field.
 const PAYLOAD_FIELD = 'message';
@@ -46,7 +48,11 @@ class RedisStreamsClient {
     await Promise.resolve();
   }
 
-  async publish(stream: string, data: unknown, maxLen = 10_000): Promise<string> {
+  async publish(
+    stream: string,
+    data: unknown,
+    maxLen: number = DB_STORAGE_CONFIG.STREAM_MAX_LEN,
+  ): Promise<string> {
     return this.client.xAdd(
       stream,
       '*',
@@ -99,4 +105,4 @@ export type { RedisStreamsClient };
 export const createRedisStreamsClient = (url: string): RedisStreamsClient =>
   new RedisStreamsClient(url);
 
-export type { StreamEntry } from '@repo/shared-contracts/platform-config/redis-streams-client';
+export type { StreamEntry } from '@repo/shared-contracts/utils/redis-streams-client';

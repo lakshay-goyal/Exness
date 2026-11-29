@@ -13,7 +13,7 @@
   "dependencies": {
     "@better-auth/expo": "^1.6.11",
     "@cloudflare/containers": "0.3.7",
-    "@repo/platform-config": "workspace:*",
+    "@repo/utils": "workspace:*",
     "@repo/trading-database": "workspace:*",
     "@repo/shared-contracts": "workspace:*",
     "@repo/email-notifications": "workspace:*",

@@ -30,6 +30,41 @@ const sourceFiles = (directory: string): string[] =>
 const files = [...sourceFiles(join(root, 'apps')), ...sourceFiles(join(root, 'packages'))];
 
 describe('workspace package boundaries', () => {
+  test('keeps production env reads in utils and public framework adapters', () => {
+    const publicAdapters = new Set([
+      'apps/web-trading-client/lib/backend-api.ts',
+      'apps/mobile-trading-client/src/lib/env.ts',
+    ]);
+    const violations: string[] = [];
+    for (const file of files) {
+      const name = relative(root, file);
+      if (
+        name.startsWith('packages/utils/') ||
+        name.startsWith('packages/automated-tests/') ||
+        publicAdapters.has(name)
+      )
+        continue;
+      const source = ts.createSourceFile(
+        file,
+        readFileSync(file, 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+      );
+      const visit = (node: ts.Node): void => {
+        if (
+          ts.isPropertyAccessExpression(node) &&
+          ts.isIdentifier(node.expression) &&
+          node.expression.text === 'process' &&
+          node.name.text === 'env'
+        )
+          violations.push(name);
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+    }
+    expect(violations).toEqual([]);
+  });
+
   test('keeps all test suites in the automated-tests package', () => {
     expect(
       files
@@ -54,13 +89,14 @@ describe('workspace package boundaries', () => {
     expect(violations).toEqual([]);
   });
 
-  test('keeps production Zod imports in validation and type contracts', () => {
+  test('keeps production Zod imports in validation, env configuration, and type contracts', () => {
     const violations: string[] = [];
     for (const file of files) {
       const name = relative(root, file);
       if (
         [
           'packages/runtime-validation/',
+          'packages/utils/src/env/',
           'packages/shared-contracts/',
           'packages/automated-tests/',
         ].some((prefix) => name.startsWith(prefix))

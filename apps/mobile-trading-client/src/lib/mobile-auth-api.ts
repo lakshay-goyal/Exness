@@ -1,15 +1,16 @@
 import type { MobileSessionResponse } from '@repo/shared-contracts';
+import { AUTH_CONFIG, STORAGE_KEYS } from '@repo/utils/constants';
 
 import { authClient, BACKEND_URL } from './auth-client';
 import { logAuthEvent } from './auth-logger';
 import { deleteStoredAuthItem, getStoredAuthItem, setStoredAuthItem } from './auth-storage';
 
-const ACCESS_TOKEN_KEY = 'exness_access_token';
-const REFRESH_TOKEN_KEY = 'exness_refresh_token';
-const ACCESS_TOKEN_EXPIRES_AT_KEY = 'exness_access_token_expires_at';
-const MOBILE_USER_KEY = 'exness_mobile_user';
-const AUTH_COOKIE_KEY = 'exness_cookie';
-const ACCESS_TOKEN_REFRESH_WINDOW_MS = 60 * 1000;
+const ACCESS_TOKEN_KEY = STORAGE_KEYS.ACCESS_TOKEN;
+const REFRESH_TOKEN_KEY = STORAGE_KEYS.REFRESH_TOKEN;
+const ACCESS_TOKEN_EXPIRES_AT_KEY = STORAGE_KEYS.ACCESS_TOKEN_EXPIRES_AT;
+const MOBILE_USER_KEY = STORAGE_KEYS.MOBILE_USER;
+const AUTH_COOKIE_KEY = STORAGE_KEYS.AUTH_COOKIE;
+const ACCESS_TOKEN_REFRESH_WINDOW_MS = AUTH_CONFIG.ACCESS_TOKEN_REFRESH_WINDOW_MS;
 
 export type { MobileSessionResponse };
 
@@ -58,7 +59,7 @@ function getAccessTokenExpiresAt(token: string, expiresIn?: number) {
     return payload.exp * 1000;
   }
 
-  return Date.now() + 60 * 60 * 24 * 7 * 1000;
+  return Date.now() + AUTH_CONFIG.ACCESS_TOKEN_FALLBACK_TTL_MS;
 }
 
 async function storeMobileSession(data: MobileSessionResponse) {

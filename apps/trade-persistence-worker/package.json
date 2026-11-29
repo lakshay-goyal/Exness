@@ -9,7 +9,7 @@
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
-    "@repo/platform-config": "workspace:*",
+    "@repo/utils": "workspace:*",
     "@repo/trading-database": "workspace:*",
     "@repo/runtime-validation": "workspace:*"
   },

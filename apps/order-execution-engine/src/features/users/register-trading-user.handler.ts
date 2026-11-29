@@ -1,5 +1,5 @@
-import { DEFAULTS } from '@repo/platform-config';
 import type { CreateUserCommand, EngineResponse } from '@repo/shared-contracts';
+import { DEFAULTS } from '@repo/utils';
 
 import { publishPersistenceEvent } from '../../infrastructure/trade-persistence-event-publisher.js';
 import { closeOrders, openOrders } from '../engine-state/open-and-closed-orders.js';

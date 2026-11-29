@@ -3,7 +3,7 @@
 Crypto CFD trading platform. Bun + Turborepo monorepo. Every human and agent reads this before changing code. A rule lives in exactly one place: here, or in `.claude/rules/` (loaded by path). If a rule here conflicts with the code you need to write, amend the rule in the same PR instead of ignoring it.
 
 ## Map
-- `apps/trading-api` — Express 5 REST API. Bun entry `src/index.ts`; Cloudflare Worker entry `src/worker.ts` (`wrangler.jsonc`, `EngineContainer` Durable Object). Routes `/api/v1/{auth,balance,supportedAssets,candles,trade}` (paths in `packages/platform-config/src/platform-constants.ts`). better-auth at `/api/auth/*`.
+- `apps/trading-api` — Express 5 REST API. Bun entry `src/index.ts`; Cloudflare Worker entry `src/worker.ts` (`wrangler.jsonc`, `EngineContainer` Durable Object). Routes `/api/v1/{auth,balance,supportedAssets,candles,trade}` (paths in `packages/utils/src/constants/index.ts`). better-auth at `/api/auth/*`.
 - `apps/order-execution-engine` — in-memory matching/positions engine. `Bun.serve` `/rpc` + `/health` (`src/rpc/engine-command-http-server.ts`), Binance bookTicker feed, restores state from Convex on boot, emits persistence events to Redis stream `stream:dbStorage`.
 - `apps/trade-persistence-worker` — Redis Streams consumer group; applies persistence events to Convex idempotently (`src/features/storage/db-storage.handler.ts`).
 - `apps/web-trading-client` — Next.js App Router, static export. Store in `lib/store/` = `@repo/trading-client-state` slices + web-only `ui` slice; backend calls in `lib/store/api.ts`.
@@ -34,7 +34,7 @@ Model each change on these; there is no second way to do something the repo alre
 - Shared type: `packages/shared-contracts/src/trading.ts` (`as const` array + derived type).
 
 ## Shared code to reuse
-`ResponseWriter` (`http/api-response-writer.ts`), `asyncHandler`, `validateBody/Query/Headers`, `getTradingEngineRpcClient(req)`, `getTradingDatabase()` (injects `serverSecret`), `assertServerSecret` (`convex/lib/server.ts`), `@repo/platform-config` streams wrapper and env loader, `@repo/trading-domain` math and symbol lists, `@repo/trading-api-client` `TradingApiClient`, `@repo/trading-client-state` slices/selectors/`createTradingStore`/`useBinanceMarketPriceFeed`/`useTradeAndBalancePolling`, `@repo/web-ui` components.
+`ResponseWriter` (`http/api-response-writer.ts`), `asyncHandler`, `validateBody/Query/Headers`, `getTradingEngineRpcClient(req)`, `getTradingDatabase()` (injects `serverSecret`), `assertServerSecret` (`convex/lib/server.ts`), `@repo/utils` streams wrapper and env loader, `@repo/trading-domain` math and symbol lists, `@repo/trading-api-client` `TradingApiClient`, `@repo/trading-client-state` slices/selectors/`createTradingStore`/`useBinanceMarketPriceFeed`/`useTradeAndBalancePolling`, `@repo/web-ui` components.
 
 ## Deliberate repetition and known debt
 - Controllers and services are exported singletons (`export const xService = new XService()`); keep the pattern.

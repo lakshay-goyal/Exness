@@ -4,7 +4,6 @@ import {
   PINSchema,
   TokenSchema,
 } from '@repo/runtime-validation/schemas/common.schemas';
-import { TOKEN_TYPES } from '@repo/shared-contracts/constants';
 import type {
   AccessTokenPayload,
   LoginInput,
@@ -14,6 +13,7 @@ import type {
   SetMobilePinInput,
   VerifyEmailLinkInput,
 } from '@repo/shared-contracts/runtime-validation';
+import { TOKEN_TYPES } from '@repo/utils/constants';
 import { z } from 'zod';
 
 /**

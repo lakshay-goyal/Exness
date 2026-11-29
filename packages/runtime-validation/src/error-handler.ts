@@ -1,4 +1,5 @@
-import ResponseWriter from '@repo/shared-contracts/http/response-writer';
+import { isDevelopment } from '@repo/utils/env/runtime';
+import ResponseWriter from '@repo/utils/http-response-writer';
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 
@@ -60,8 +61,8 @@ export const globalErrorHandler = (
   console.error('Unexpected error:', err);
 
   // Return generic error for non-operational errors in production
-  const isDevelopment = process.env.NODE_ENV === 'development';
-  const message = isDevelopment ? err.message : 'Something went wrong';
+  const showErrorDetails = isDevelopment();
+  const message = showErrorDetails ? err.message : 'Something went wrong';
 
   ResponseWriter.internalServerError(res, message);
 };

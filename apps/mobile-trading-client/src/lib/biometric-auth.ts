@@ -2,13 +2,14 @@ import type {
   BiometricAvailability,
   LocalAuthenticationModule,
 } from '@repo/shared-contracts/mobile-trading-client/lib/biometric-auth';
+import { STORAGE_KEYS } from '@repo/utils/constants';
 
 import { logAuthEvent } from './auth-logger';
 import { setStoredAuthItem } from './auth-storage';
 
 declare const require: (moduleName: string) => unknown;
 
-const BIOMETRIC_ENABLED_KEY = 'exness_biometric_enabled';
+const BIOMETRIC_ENABLED_KEY = STORAGE_KEYS.BIOMETRIC_ENABLED;
 
 const AuthenticationType = {
   FINGERPRINT: 1,
