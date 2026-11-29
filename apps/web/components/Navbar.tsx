@@ -1,16 +1,16 @@
 'use client';
 
+import { fetchBalance, selectBalance, selectBalanceLoading } from '@repo/state';
 import type { NavbarProps } from '@repo/types/web/components/Navbar';
+import { ArrowRight, LayoutDashboard, LogOut, Menu, RefreshCw, Wallet, X } from 'lucide-react';
+import Link from 'next/link';
+import type { ReactElement } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Logo, PillButton } from '@/components/shared/primitives';
 import { useAuth } from '@/context/AuthContext';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import { cn } from '@/lib/utils';
-import { fetchBalance, selectBalance, selectBalanceLoading } from '@repo/state';
-import { ArrowRight, LayoutDashboard, LogOut, Menu, RefreshCw, Wallet, X } from 'lucide-react';
-import Link from 'next/link';
-import type { ReactElement } from 'react';
-import { useEffect, useState } from 'react';
 
 const NAV_LINKS: ReadonlyArray<{ label: string; href: string }> = [
   { label: 'Features', href: '/#features' },

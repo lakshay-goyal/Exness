@@ -1,4 +1,5 @@
 import type { OpenOrder, PriceUpdate } from '@repo/types';
+
 import { marketSymbolMapper } from './symbols';
 
 const normalizePriceValue = (value: unknown, scale: 'trade' | 'quote' = 'quote'): number | null => {

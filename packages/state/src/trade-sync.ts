@@ -1,4 +1,5 @@
 import type { TradeSyncOptions } from '@repo/types/state/trade-sync';
+
 import { fetchBalance } from './slices/account';
 import { fetchClosedOrders, fetchOpenOrders } from './slices/trades';
 import type { TradingDispatch } from './types';

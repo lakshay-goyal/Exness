@@ -1,5 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import { createTradingStore, tradingReducers } from '@repo/state';
+
 import { webTradingGateway } from './api';
 import ui from './slices/uiSlice';
 

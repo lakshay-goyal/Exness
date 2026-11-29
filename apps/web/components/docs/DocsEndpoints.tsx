@@ -1,9 +1,10 @@
-import type { ReactElement, ReactNode } from 'react';
 import { ChevronDown, KeyRound, Link2, Lock, Package } from 'lucide-react';
-import { Code, DocSection, MethodBadge } from '@/components/docs/DocSection';
+import type { ReactElement, ReactNode } from 'react';
+
 import { CodeBlock } from '@/components/docs/CodeBlock';
-import { BASE_URL, GROUP_COPY, getEndpointGroups } from '@/components/docs/endpoint-data';
+import { Code, DocSection, MethodBadge } from '@/components/docs/DocSection';
 import type { Endpoint, Field } from '@/components/docs/endpoint-data';
+import { BASE_URL, getEndpointGroups, GROUP_COPY } from '@/components/docs/endpoint-data';
 import { cn } from '@/lib/utils';
 
 function statusTone(code: string): string {
@@ -117,9 +118,7 @@ function EndpointItem({ e }: { e: Endpoint }): ReactElement {
               title="Response"
               lang="json"
               code={JSON.stringify(ok.example, null, 2)}
-              meta={
-                <span className="font-mono text-[10px] text-emerald-300/90">{ok.code}</span>
-              }
+              meta={<span className="font-mono text-[10px] text-emerald-300/90">{ok.code}</span>}
             />
           ) : null}
         </div>

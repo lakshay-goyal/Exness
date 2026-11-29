@@ -1,7 +1,9 @@
-import { Container, SectionHeading } from '@/components/shared/primitives';
-import { cn } from '@/lib/utils';
 import type { Cell } from '@repo/types/web/components/landing/BentoSection';
 import type { ReactElement } from 'react';
+
+import { Container, SectionHeading } from '@/components/shared/primitives';
+import { cn } from '@/lib/utils';
+
 import { IsoCandles } from './isometric/IsoCandles';
 import { IsoChip } from './isometric/IsoChip';
 import { IsoEngine } from './isometric/IsoEngine';
@@ -51,7 +53,8 @@ const CELLS: Cell[] = [
     key: 'candles',
     tag: 'Market data',
     title: 'On-demand OHLC candles',
-    description: 'Candles from 1m to 1d are pulled on demand from the Binance Kline API and streamed straight into the chart.',
+    description:
+      'Candles from 1m to 1d are pulled on demand from the Binance Kline API and streamed straight into the chart.',
     art: <IsoCandles />,
     span: 'lg:col-span-2',
   },
@@ -68,7 +71,8 @@ const CELLS: Cell[] = [
     key: 'leverage',
     tag: 'Margin',
     title: '1:100 leverage & margin',
-    description: 'Open up to 100× your margin. Exposure and required margin are recomputed on every tick.',
+    description:
+      'Open up to 100× your margin. Exposure and required margin are recomputed on every tick.',
     art: <IsoScale />,
     span: 'lg:col-span-2',
   },
@@ -139,7 +143,7 @@ function BentoCell({ cell }: { cell: Cell }): ReactElement {
       >
         <div
           aria-hidden="true"
-          className="bento-conic absolute left-1/2 top-1/2 -z-10 aspect-square w-[320%] min-w-[1200px]"
+          className="bento-conic absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] min-w-[1200px]"
           style={{
             background:
               'conic-gradient(from 0deg, transparent 0deg, rgba(167,139,250,0.95) 50deg, rgba(255,255,255,0.85) 80deg, rgba(251,146,60,0.55) 110deg, transparent 150deg, transparent 210deg, rgba(139,92,246,0.6) 260deg, transparent 310deg)',
@@ -152,7 +156,12 @@ function BentoCell({ cell }: { cell: Cell }): ReactElement {
     );
   }
   return (
-    <article className={cn('surface surface-hover group relative flex flex-col overflow-hidden rounded-3xl', cell.span)}>
+    <article
+      className={cn(
+        'surface surface-hover group relative flex flex-col overflow-hidden rounded-3xl',
+        cell.span,
+      )}
+    >
       <CellBody cell={cell} />
     </article>
   );

@@ -1,4 +1,3 @@
-import WebSocket from 'ws';
 import {
   getBinanceCombinedBookTickerUrl,
   marketSymbolMapper,
@@ -6,9 +5,11 @@ import {
   parseBinanceBookTickerMessage,
   priceNormalizer,
 } from '@repo/trading-core';
-import { openOrders } from '../state/orders.js';
-import { prices, type Prices } from '../state/prices.js';
+import WebSocket from 'ws';
+
 import { closeOpenOrder } from '../orders/close-order.handler.js';
+import { openOrders } from '../state/orders.js';
+import { type Prices, prices } from '../state/prices.js';
 
 const MAX_RECONNECT_DELAY_MS = 30_000;
 
@@ -65,7 +66,12 @@ export class BinanceMarketDataService {
   }
 
   private async handleMessage(data: WebSocket.RawData): Promise<void> {
-    const parsed = parseBinanceBookTickerMessage(JSON.parse(data.toString()));
+    const buffer = Array.isArray(data)
+      ? Buffer.concat(data)
+      : Buffer.isBuffer(data)
+        ? data
+        : Buffer.from(data);
+    const parsed = parseBinanceBookTickerMessage(JSON.parse(buffer.toString()));
     if (!parsed) return;
 
     const update: Prices = {

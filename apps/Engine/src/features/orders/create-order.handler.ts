@@ -1,15 +1,16 @@
-import type { CreateOrderCommand, EngineResponse, OpenOrder, TradingUser } from '@repo/types';
 import { DEFAULTS, ENGINE_CONFIG } from '@repo/config';
 import { api, getDb } from '@repo/db';
-import { users } from '../state/users.js';
-import { openOrders } from '../state/orders.js';
-import { prices } from '../state/prices.js';
 import {
   marketSymbolMapper,
   orderCalculator,
   priceNormalizer,
   tradeInputValidator,
 } from '@repo/trading-core';
+import type { CreateOrderCommand, EngineResponse, OpenOrder, TradingUser } from '@repo/types';
+
+import { openOrders } from '../state/orders.js';
+import { prices } from '../state/prices.js';
+import { users } from '../state/users.js';
 
 const reply = (command: CreateOrderCommand, message: Record<string, unknown>): EngineResponse => {
   const requestId = command.requestId || command.correlationId;

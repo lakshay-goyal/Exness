@@ -1,13 +1,13 @@
-import type {
-  LoginLinkTokenPayload,
-  RefreshTokenPayload,
-  AccessTokenPayload,
-  VerifyEmailLinkInput,
-  LoginInput,
-  SetMobilePinInput,
-  RefreshMobileTokenInput,
-} from '@repo/types/validation';
 import { TOKEN_TYPES } from '@repo/types/constants';
+import type {
+  AccessTokenPayload,
+  LoginInput,
+  LoginLinkTokenPayload,
+  RefreshMobileTokenInput,
+  RefreshTokenPayload,
+  SetMobilePinInput,
+  VerifyEmailLinkInput,
+} from '@repo/types/validation';
 import {
   EmailSchema,
   IdSchema,

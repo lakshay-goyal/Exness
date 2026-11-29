@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
 // Fake Convex: record the reservation and approve it.
 const mutations: Array<{ margin: number; position: { openPrice: number } }> = [];
-mock.module('@repo/db', () => ({
+await mock.module('@repo/db', () => ({
   api: { engine: { openPosition: 'engine:openPosition' } },
   getDb: () => ({
     mutation: (_ref: unknown, args: { margin: number; position: { openPrice: number } }) => {

@@ -1,4 +1,5 @@
 import type { TradingAccount } from '@repo/types/db/convex/lib/accounts';
+
 import type { Doc } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
 

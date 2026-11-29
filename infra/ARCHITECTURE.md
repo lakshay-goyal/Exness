@@ -28,20 +28,20 @@ explains the design and what changed from the AWS version.
 
 ## 2. Service mapping (AWS → Cloudflare)
 
-| Before (AWS) | After | Notes |
-| --- | --- | --- |
-| EC2 + Docker Compose (6 containers) | Worker + 1 Container | only the stateful engine is always on |
-| Next.js `next start` server | Workers Static Assets | every page is a client component, so it exports statically |
-| Express on EC2 :8000 | Same Express app in a Worker | `httpServerHandler` from `cloudflare:node` |
-| Postgres + Prisma | Convex | `packages/db/convex/*`; better-auth uses a custom Convex adapter |
-| MongoDB snapshots (`snap-shotting`) | removed | open positions are written transactionally to Convex instead |
-| Self-hosted Redis | Upstash Redis | persistence stream only |
-| Redis streams for backend↔engine RPC | HTTP through a Durable Object | no polling, no shared reply stream |
-| ECR | Cloudflare container registry | `wrangler deploy` builds and pushes |
-| SSM Parameter Store | Worker secrets + Convex env | values come from Terraform outputs and GitHub secrets |
-| S3 (state + deploy artifacts) | R2 (state) | deploy artifacts are no longer needed |
-| nginx + Let's Encrypt + EIP | Cloudflare edge | TLS and the custom domain come from the Worker route |
-| GitHub OIDC → IAM role | Cloudflare / R2 / Upstash API tokens | Cloudflare has no OIDC federation for deploys |
+| Before (AWS)                         | After                                | Notes                                                            |
+| ------------------------------------ | ------------------------------------ | ---------------------------------------------------------------- |
+| EC2 + Docker Compose (6 containers)  | Worker + 1 Container                 | only the stateful engine is always on                            |
+| Next.js `next start` server          | Workers Static Assets                | every page is a client component, so it exports statically       |
+| Express on EC2 :8000                 | Same Express app in a Worker         | `httpServerHandler` from `cloudflare:node`                       |
+| Postgres + Prisma                    | Convex                               | `packages/db/convex/*`; better-auth uses a custom Convex adapter |
+| MongoDB snapshots (`snap-shotting`)  | removed                              | open positions are written transactionally to Convex instead     |
+| Self-hosted Redis                    | Upstash Redis                        | persistence stream only                                          |
+| Redis streams for backend↔engine RPC | HTTP through a Durable Object        | no polling, no shared reply stream                               |
+| ECR                                  | Cloudflare container registry        | `wrangler deploy` builds and pushes                              |
+| SSM Parameter Store                  | Worker secrets + Convex env          | values come from Terraform outputs and GitHub secrets            |
+| S3 (state + deploy artifacts)        | R2 (state)                           | deploy artifacts are no longer needed                            |
+| nginx + Let's Encrypt + EIP          | Cloudflare edge                      | TLS and the custom domain come from the Worker route             |
+| GitHub OIDC → IAM role               | Cloudflare / R2 / Upstash API tokens | Cloudflare has no OIDC federation for deploys                    |
 
 ## 3. Design decisions
 
@@ -61,7 +61,7 @@ was in Postgres and the positions were only in memory, so a crash stranded
 reserved margin.
 
 **Snapshotting removed.** The old `snap-shotting` service imported the
-engine's state arrays in a *separate process*, so it only ever saved its own
+engine's state arrays in a _separate process_, so it only ever saved its own
 empty memory. Recovery now comes from `engine.loadState` on boot: users plus
 open positions from Convex.
 

@@ -13,15 +13,15 @@ packages/db/convex/           # Convex schema + functions (convex deploy)
 
 ## What runs where
 
-| Component | Cloudflare / SaaS service | Always on? | Cost |
-| --- | --- | --- | --- |
-| Web (`apps/web`, Next.js static export) | Workers Static Assets | serverless | free |
-| Backend API (`apps/Backend`, Express) | Worker (`src/worker.ts`, `nodejs_compat`) | serverless | included in Workers Paid |
-| Engine + DBstorage | **1 Cloudflare Container** (`lite`: 1/16 vCPU, 256 MiB) behind the `EngineContainer` Durable Object | **yes** | ≈ $2–3/mo over included usage |
-| Keep-alive | Worker cron `* * * * *` → engine `/health` | – | included |
-| Database | Convex (users, open positions, trade history, better-auth) | managed | free tier |
-| Persistence stream | Upstash Redis (`stream:dbStorage`) | managed | free tier |
-| Terraform state | R2 bucket | – | free tier |
+| Component                               | Cloudflare / SaaS service                                                                           | Always on? | Cost                          |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------- |
+| Web (`apps/web`, Next.js static export) | Workers Static Assets                                                                               | serverless | free                          |
+| Backend API (`apps/Backend`, Express)   | Worker (`src/worker.ts`, `nodejs_compat`)                                                           | serverless | included in Workers Paid      |
+| Engine + DBstorage                      | **1 Cloudflare Container** (`lite`: 1/16 vCPU, 256 MiB) behind the `EngineContainer` Durable Object | **yes**    | ≈ $2–3/mo over included usage |
+| Keep-alive                              | Worker cron `* * * * *` → engine `/health`                                                          | –          | included                      |
+| Database                                | Convex (users, open positions, trade history, better-auth)                                          | managed    | free tier                     |
+| Persistence stream                      | Upstash Redis (`stream:dbStorage`)                                                                  | managed    | free tier                     |
+| Terraform state                         | R2 bucket                                                                                           | –          | free tier                     |
 
 **Total ≈ $7–8/month**: the $5 Workers Paid plan (required for Containers) plus
 the always-on `lite` container. The old setup was one EC2 instance at about $35/month.
@@ -49,9 +49,9 @@ engine ──XADD──▶ Upstash stream:dbStorage ──XREADGROUP──▶ db
 
 ## One-time setup
 
-1. **Cloudflare**: enable the Workers Paid plan. Create an API token with *Workers
-   Scripts: Edit*, *Workers R2 Storage: Edit*, *Containers: Edit*, *Durable
-   Objects* and *Zone: Workers Routes / DNS: Edit* on your domain's zone.
+1. **Cloudflare**: enable the Workers Paid plan. Create an API token with _Workers
+   Scripts: Edit_, _Workers R2 Storage: Edit_, _Containers: Edit_, _Durable
+   Objects_ and _Zone: Workers Routes / DNS: Edit_ on your domain's zone.
    Also create an **R2 API token** (R2 → Manage API tokens) for Terraform state.
    The domain's DNS zone must be on Cloudflare for the custom domain.
 2. **Bootstrap the state bucket** (locally):
@@ -63,22 +63,22 @@ engine ──XADD──▶ Upstash stream:dbStorage ──XREADGROUP──▶ db
    terraform apply -var "cloudflare_account_id=<account-id>"
    ```
 
-3. **Convex**: create a project at dashboard.convex.dev. Under *Settings → Deploy
-   key*, create a **production** deploy key.
+3. **Convex**: create a project at dashboard.convex.dev. Under _Settings → Deploy
+   key_, create a **production** deploy key.
 4. **Upstash**: create a management API key (console → Account → Management API).
 5. **GitHub secrets** (Settings → Secrets and variables → Actions):
 
-   | Secret | Value |
-   | --- | --- |
-   | `CLOUDFLARE_API_TOKEN` | token from step 1 |
-   | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
-   | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 API token pair (Terraform state) |
-   | `TF_STATE_BUCKET` | `tf_state_bucket` bootstrap output |
-   | `UPSTASH_EMAIL` / `UPSTASH_API_KEY` | Upstash account email + management key |
-   | `CONVEX_DEPLOY_KEY` | Convex production deploy key |
-   | `JWT_SECRET`, `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
-   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth client |
-   | `USER_EMAIL`, `USER_PASSWORD` | Gmail sender + app password |
+   | Secret                                      | Value                                  |
+   | ------------------------------------------- | -------------------------------------- |
+   | `CLOUDFLARE_API_TOKEN`                      | token from step 1                      |
+   | `CLOUDFLARE_ACCOUNT_ID`                     | Cloudflare account ID                  |
+   | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 API token pair (Terraform state)    |
+   | `TF_STATE_BUCKET`                           | `tf_state_bucket` bootstrap output     |
+   | `UPSTASH_EMAIL` / `UPSTASH_API_KEY`         | Upstash account email + management key |
+   | `CONVEX_DEPLOY_KEY`                         | Convex production deploy key           |
+   | `JWT_SECRET`, `BETTER_AUTH_SECRET`          | `openssl rand -base64 32`              |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`  | Google OAuth client                    |
+   | `USER_EMAIL`, `USER_PASSWORD`               | Gmail sender + app password            |
 
    Optional repository **variable** `WEB_DOMAIN` (default `exness.lakshaygoyal.in`).
    Set it to empty to serve from `*.workers.dev` only; in that case also set the
@@ -95,7 +95,7 @@ set them. CI passes them straight to `convex env set` and `wrangler deploy
 ## Day-2 operations
 
 - **Logs**: `cd apps/Backend && bunx wrangler tail`. Worker logs and container
-  stdout (engine/dbstorage) also appear in the dashboard under *Workers → exness → Logs*.
+  stdout (engine/dbstorage) also appear in the dashboard under _Workers → exness → Logs_.
 - **Engine health**: `curl https://<domain>/api/health` checks the API. The engine
   is pinged every minute by the cron and logs `Engine health check failed` if it
   is down.

@@ -14,7 +14,7 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*"],
   },
   "containers": [
     {
@@ -24,18 +24,18 @@
       // lite = 1/16 vCPU, 256 MiB. Engine + DBstorage use ~90 MiB RSS; switch to
       // "basic" (1/4 vCPU, 1 GiB) if the instance runs out of memory.
       "instance_type": "lite",
-      "max_instances": 1
-    }
+      "max_instances": 1,
+    },
   ],
   "durable_objects": {
-    "bindings": [{ "name": "ENGINE", "class_name": "EngineContainer" }]
+    "bindings": [{ "name": "ENGINE", "class_name": "EngineContainer" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EngineContainer"] }],
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true },
   "vars": {
-    "NODE_ENV": "production"
-  }
+    "NODE_ENV": "production",
+  },
   // Secrets (set by CI with `wrangler deploy --secrets-file`):
   //   CONVEX_URL, CONVEX_SERVER_SECRET, REDIS_URL, JWT_SECRET, BETTER_AUTH_SECRET,
   //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, USER_EMAIL, USER_PASSWORD,

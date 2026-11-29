@@ -1,10 +1,10 @@
 'use client';
 
 import type { LineTerrainProps } from '@repo/types/web/components/shared/LineTerrain';
-
-import { cn } from '@/lib/utils';
 import type { ReactElement } from 'react';
 import { useEffect, useRef } from 'react';
+
+import { cn } from '@/lib/utils';
 
 /* ---------------- deterministic value noise ---------------- */
 
@@ -87,7 +87,9 @@ export function LineTerrain({
       return sum;
     };
     const fbm = (x: number, y: number): number =>
-      noise(x, y) * 0.6 + noise(x * 2.1 + 5.2, y * 2.1 - 1.7) * 0.28 + noise(x * 4.3 - 3.1, y * 4.3 + 8.4) * 0.12;
+      noise(x, y) * 0.6 +
+      noise(x * 2.1 + 5.2, y * 2.1 - 1.7) * 0.28 +
+      noise(x * 4.3 - 3.1, y * 4.3 + 8.4) * 0.12;
 
     let width = 0;
     let height = 0;
@@ -118,7 +120,9 @@ export function LineTerrain({
       const r = Math.sqrt(dx * dx + dz * dz);
       const summit = Math.exp(-r * 2.4) * 1.6; // a sharp central peak
       const massif =
-        (Math.pow(env, 1.1) * (0.2 + 1.7 * ridged(x * 0.25 + 3.1, z * 0.25 - 1.4)) * 3.6 + summit * env) * peakHeight;
+        (Math.pow(env, 1.1) * (0.2 + 1.7 * ridged(x * 0.25 + 3.1, z * 0.25 - 1.4)) * 3.6 +
+          summit * env) *
+        peakHeight;
       // secondary range off to the side for depth
       const dx2 = (x - px + 9.5) / 4.2;
       const dz2 = (z - 15) / 4;
@@ -137,7 +141,7 @@ export function LineTerrain({
       rowX = [];
       rowH = [];
       rowLit = [];
-      const peakWorldX = ((peakX - 0.5) * width) / f * 10.5;
+      const peakWorldX = (((peakX - 0.5) * width) / f) * 10.5;
       // light from the upper-left, slightly in front
       const L = [-0.62, 0.66, -0.42];
       const Ll = Math.hypot(L[0] ?? 0, L[1] ?? 0, L[2] ?? 0);
@@ -173,7 +177,6 @@ export function LineTerrain({
       }
     };
 
-
     const sx = new Float32Array(400);
     const sy = new Float32Array(400);
     const DOT_BUCKETS = 6;
@@ -202,7 +205,13 @@ export function LineTerrain({
     };
 
     /** Paint rows [from, to) back-to-front into `g`. `hi` = brightened variant. */
-    const paintRows = (g: CanvasRenderingContext2D, from: number, to: number, t: number, hi: boolean) => {
+    const paintRows = (
+      g: CanvasRenderingContext2D,
+      from: number,
+      to: number,
+      t: number,
+      hi: boolean,
+    ) => {
       const f = focal();
       const yH = height * horizon;
       for (let k = to - 1; k >= from; k--) {
@@ -217,7 +226,10 @@ export function LineTerrain({
         for (let i = 0; i < nx; i++) {
           const x = xs[i] ?? 0;
           let h = hs[i] ?? 0;
-          if (flow > 0) h += Math.sin(x * 0.7 + t * 0.55 + z * 1.3) * flow + Math.sin(x * 1.7 - t * 0.4) * flow * 0.4;
+          if (flow > 0)
+            h +=
+              Math.sin(x * 0.7 + t * 0.55 + z * 1.3) * flow +
+              Math.sin(x * 1.7 - t * 0.4) * flow * 0.4;
           sx[i] = width / 2 + (x / z) * f;
           sy[i] = yH + ((camH - h) / z) * f * 0.55;
         }
@@ -310,7 +322,10 @@ export function LineTerrain({
     };
 
     /** Reveal the highlight layer through a few nested, fading clip shapes. */
-    const reveal = (shape: (g: CanvasRenderingContext2D, scale: number) => void, strength: number) => {
+    const reveal = (
+      shape: (g: CanvasRenderingContext2D, scale: number) => void,
+      strength: number,
+    ) => {
       if (!hiLayer || strength <= 0.01) return;
       const steps: Array<[number, number]> = [
         [1, 0.22],
@@ -396,8 +411,8 @@ export function LineTerrain({
 
     return () => {
       cancelAnimationFrame(raf);
-      ro?.disconnect();
-      io?.disconnect();
+      ro.disconnect();
+      io.disconnect();
       if (host) {
         host.removeEventListener('pointermove', onMove);
         host.removeEventListener('pointerleave', onLeave);

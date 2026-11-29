@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+
 import { describeError, isCanceledError } from '../../../../state/src/errors';
 
 describe('describeError', () => {

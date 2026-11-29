@@ -5,13 +5,11 @@ import type {
   CarouselContextProps,
   CarouselProps,
 } from '@repo/types/ui/components/carousel';
-
+import { Button } from '@repo/ui/components/button';
+import { cn } from '@repo/ui/lib/utils';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import * as React from 'react';
-
-import { Button } from '@repo/ui/components/button';
-import { cn } from '@repo/ui/lib/utils';
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null);
 
@@ -83,7 +81,7 @@ const Carousel = ({
     _api.on('select', onSelect);
 
     return () => {
-      _api?.off('select', onSelect);
+      _api.off('select', onSelect);
     };
   }, [_api, onSelect]);
 
@@ -93,7 +91,7 @@ const Carousel = ({
         carouselRef,
         api: _api,
         opts,
-        orientation: orientation || (opts?.axis === 'y' ? 'vertical' : 'horizontal'),
+        orientation,
         scrollPrev,
         scrollNext,
         canScrollPrev,
@@ -114,7 +112,10 @@ const Carousel = ({
   );
 };
 
-const CarouselContent = ({ className, ...props }: React.ComponentProps<'div'>): React.ReactElement => {
+const CarouselContent = ({
+  className,
+  ...props
+}: React.ComponentProps<'div'>): React.ReactElement => {
   const { carouselRef, orientation } = useCarousel();
 
   return (
@@ -161,7 +162,7 @@ const CarouselPrevious = ({
       className={cn(
         'absolute size-8 rounded-full',
         orientation === 'horizontal'
-          ? '-left-12 top-1/2 -translate-y-1/2'
+          ? 'top-1/2 -left-12 -translate-y-1/2'
           : '-top-12 left-1/2 -translate-x-1/2 rotate-90',
         className,
       )}
@@ -191,7 +192,7 @@ const CarouselNext = ({
       className={cn(
         'absolute size-8 rounded-full',
         orientation === 'horizontal'
-          ? '-right-12 top-1/2 -translate-y-1/2'
+          ? 'top-1/2 -right-12 -translate-y-1/2'
           : '-bottom-12 left-1/2 -translate-x-1/2 rotate-90',
         className,
       )}
@@ -206,8 +207,8 @@ const CarouselNext = ({
 };
 
 export {
-  type CarouselApi,
   Carousel,
+  type CarouselApi,
   CarouselContent,
   CarouselItem,
   CarouselNext,

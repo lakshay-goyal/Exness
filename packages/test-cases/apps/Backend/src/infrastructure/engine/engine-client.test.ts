@@ -1,13 +1,15 @@
 import { describe, expect, test } from 'bun:test';
+
 import {
   EngineClient,
   EngineResponseError,
 } from '../../../../../../../apps/Backend/src/infrastructure/engine/engine-client.js';
 
 const clientReturning = (body: unknown) =>
-  new EngineClient(
-    async () =>
+  new EngineClient(() =>
+    Promise.resolve(
       new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
+    ),
   );
 
 describe('EngineClient response validation', () => {

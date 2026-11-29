@@ -1,7 +1,8 @@
-import { deleteStoredAuthItem, getStoredAuthItem, setStoredAuthItem } from './auth-storage';
 import type { MobileSessionResponse } from '@repo/types';
+
 import { authClient, BACKEND_URL } from './auth-client';
 import { logAuthEvent } from './auth-logger';
+import { deleteStoredAuthItem, getStoredAuthItem, setStoredAuthItem } from './auth-storage';
 
 const ACCESS_TOKEN_KEY = 'exness_access_token';
 const REFRESH_TOKEN_KEY = 'exness_refresh_token';
@@ -308,17 +309,21 @@ export async function setMobilePin(pin: string) {
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
+    const body: unknown = await response.json().catch(() => null);
+    const error =
+      body && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
+        ? body.error
+        : 'Unable to save PIN';
     logAuthEvent(
       'pin_save_failed',
       {
         status: response.status,
         statusText: response.statusText,
-        error: body?.error,
+        error,
       },
       'error',
     );
-    throw new Error(body?.error || 'Unable to save PIN');
+    throw new Error(error);
   }
 
   const data = (await response.json()) as {

@@ -1,10 +1,10 @@
 'use client';
 
-import type { ReactElement } from 'react';
 import { Button } from '@repo/ui/components/button';
-import { Card, CardHeader, CardTitle, CardContent } from '@repo/ui/components/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/card';
 import { Input } from '@repo/ui/components/input';
 import { Separator } from '@repo/ui/components/separator';
+import type { ReactElement } from 'react';
 
 export default function LandingPage(): ReactElement {
   return (
@@ -28,7 +28,7 @@ export default function LandingPage(): ReactElement {
 
       {/* Hero Section */}
       <section className="flex flex-col items-center justify-center px-8 py-24 text-center">
-        <h2 className="mb-6 text-4xl font-extrabold leading-tight md:text-6xl">
+        <h2 className="mb-6 text-4xl leading-tight font-extrabold md:text-6xl">
           Simplify Authentication for Your Apps
         </h2>
         <p className="text-muted-foreground mb-8 max-w-2xl">

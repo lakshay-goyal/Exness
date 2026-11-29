@@ -1,6 +1,7 @@
 import { marketSymbolMapper, orderCalculator } from '@repo/trading-core';
 import type { OrderSide } from '@repo/types';
 import type { PricedOrder } from '@repo/types/state/domain';
+
 import type { CryptoAsset, OpenOrder, TradeSide } from './model';
 
 /**

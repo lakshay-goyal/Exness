@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test';
+
 import { startTradeSync } from '../../../../state/src/trade-sync';
 import { makeFakeGateway, makeStore, signIn } from './test-helpers.ts';
 

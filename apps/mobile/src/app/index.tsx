@@ -55,7 +55,7 @@ export default function App() {
 
         setScreen('onboarding');
       })
-      .catch((err) => {
+      .catch((err: unknown) => {
         logAuthEvent(
           'session_restore_failed',
           {
@@ -129,7 +129,7 @@ export default function App() {
       <View className="flex-1 bg-[#1B1B1B]">
         <StatusBar style="light" />
         <SafeAreaView className="flex-1">
-          <View className="flex-1 px-7 pb-8 pt-5">
+          <View className="flex-1 px-7 pt-5 pb-8">
             <View className="h-10 flex-row items-center justify-between">
               <PressableScaleMotion
                 accessibilityRole="button"
@@ -147,7 +147,7 @@ export default function App() {
                 accessibilityLabel="Help"
                 className="h-10 w-10 items-end justify-center"
               >
-                <Text className="text-[26px] font-bold leading-8 text-white">?</Text>
+                <Text className="text-[26px] leading-8 font-bold text-white">?</Text>
               </PressableScaleMotion>
             </View>
 
@@ -265,7 +265,7 @@ export default function App() {
             <PressableScaleMotion
               accessibilityRole="button"
               accessibilityLabel="Let us help"
-              className="mt-7 min-h-[58px] flex-row items-center gap-3.5 self-center rounded-full border border-[#E4E4E4] bg-[#F1F1F1] py-0 pl-7 pr-2 shadow-sm"
+              className="mt-7 min-h-[58px] flex-row items-center gap-3.5 self-center rounded-full border border-[#E4E4E4] bg-[#F1F1F1] py-0 pr-2 pl-7 shadow-sm"
               onPress={() => {
                 logAuthEvent('onboarding_help_pressed');
                 setScreen('setup');
@@ -278,7 +278,7 @@ export default function App() {
                 Let Us Help!
               </Text>
               <View className="h-11 w-11 items-center justify-center rounded-full bg-[#050505]">
-                <Text className="-mt-px text-[24px] font-black leading-7 text-white">{'>'}</Text>
+                <Text className="-mt-px text-[24px] leading-7 font-black text-white">{'>'}</Text>
               </View>
             </PressableScaleMotion>
           </View>

@@ -1,11 +1,12 @@
 import {
+  createSlice,
+  isAnyOf,
   type PayloadAction,
   type ThunkAction,
   type UnknownAction,
-  createSlice,
-  isAnyOf,
 } from '@reduxjs/toolkit';
 import type { TicketField, TicketState } from '@repo/types/state/slices/ticket';
+
 import type { ThunkExtra } from '../gateway';
 import type { TradingState } from '../types';
 import { symbolSelected } from './market';

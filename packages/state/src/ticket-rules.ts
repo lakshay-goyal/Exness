@@ -1,6 +1,7 @@
 import { orderCalculator } from '@repo/trading-core';
 import type { OrderSide } from '@repo/types';
 import type { TicketEstimate, TicketValidation } from '@repo/types/state/ticket-rules';
+
 import type { CryptoAsset } from './model';
 import type { TicketState } from './slices/ticket';
 

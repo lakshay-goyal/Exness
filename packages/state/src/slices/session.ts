@@ -1,5 +1,6 @@
-import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { SessionState } from '@repo/types/state/slices/session';
+
 import type { SessionUser } from '../model';
 
 const initialState: SessionState = { status: 'unknown', token: null, user: null };

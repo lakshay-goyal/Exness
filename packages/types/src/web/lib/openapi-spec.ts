@@ -18,43 +18,34 @@ export interface OpenApiSpec {
         summary: string;
         description: string;
         tags?: string[];
-        security?: boolean | any[];
+        security?: boolean | unknown[];
         parameters?: {
           name: string;
           in: string;
           required: boolean;
           description: string;
-          schema?: any;
+          schema?: unknown;
           type?: string;
         }[];
-        requestBody?:
-          | {
-              required?: boolean;
-              content: {
-                'application/json': {
-                  schema: any;
-                };
-              };
-            }
-          | any;
+        requestBody?: unknown;
         responses: Record<
           string,
           {
             description: string;
             content?: {
               'application/json': {
-                schema: any;
-                example?: any;
+                schema: unknown;
+                example?: unknown;
               };
             };
-            example?: any;
+            example?: unknown;
           }
         >;
       }
     >
   >;
   components?: {
-    securitySchemes?: Record<string, any>;
-    schemas?: Record<string, any>;
+    securitySchemes?: Record<string, unknown>;
+    schemas?: Record<string, unknown>;
   };
 }

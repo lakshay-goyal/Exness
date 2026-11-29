@@ -1,4 +1,5 @@
 import type { Response as ExpressResponse } from 'express';
+
 import { HTTP_STATUS, MESSAGES } from '../constants';
 
 export default class ResponseWriter {

@@ -18,10 +18,7 @@ const calculateProfitLoss = (
 const getExitPrice = (order: OpenOrder, priceData: PriceUpdate): number =>
   order.type === 'buy' ? priceData.bidValue : priceData.askValue;
 
-const getCurrentOpenOrderPrice = (
-  order: OpenOrder,
-  priceData: PriceUpdate | undefined,
-): number => {
+const getCurrentOpenOrderPrice = (order: OpenOrder, priceData: PriceUpdate | undefined): number => {
   if (priceData === undefined) return order.openPrice;
   return getExitPrice(order, priceData);
 };

@@ -1,7 +1,7 @@
 import type { ValidationSource, ZodIssue } from '@repo/types/backend/validation/middleware';
 import ResponseWriter from '@repo/types/http/response-writer';
 import type { NextFunction, Request, Response } from 'express';
-import { type ZodType, ZodError } from 'zod';
+import { ZodError, type ZodType } from 'zod';
 
 const formatPath = (issue: ZodIssue): string => {
   const field = issue.path

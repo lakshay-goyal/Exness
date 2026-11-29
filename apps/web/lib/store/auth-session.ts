@@ -1,11 +1,12 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
-import { type SessionUser, sessionEnded, sessionStarted } from '@repo/state';
+import { sessionEnded, sessionStarted, type SessionUser } from '@repo/state';
 import type {
   AuthThunkConfig,
   SessionCheck,
   StorageLike,
   VerifyDeps,
 } from '@repo/types/web/lib/store/auth-session';
+
 import { requestEnsureUser, requestVerifyUser } from './api';
 
 export const TOKEN_STORAGE_KEY = 'token';

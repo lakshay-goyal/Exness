@@ -1,6 +1,7 @@
-import { useId, type ReactElement, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useId } from 'react';
+
+import { Chip, type CSSVars, Cylinder, Floor, IsoSvg, Prism, PROFIT, VIOLET } from './IsoKit';
 import { cleanId, iso, isoEllipse, planeMatrix, type Vec2 } from './isometric';
-import { Chip, Cylinder, Floor, IsoSvg, Prism, PROFIT, VIOLET, type CSSVars } from './IsoKit';
 
 const ARM = 64; // pivot → pan hook distance along x
 const DROP = 44; // hook → pan rim
@@ -45,7 +46,15 @@ function ScaleDefs({ u }: { u: string }): ReactElement {
 }
 
 /** One hanging pan (chains + dish) relative to the pivot. */
-function Pan({ u, side, children }: { u: string; side: 1 | -1; children?: ReactNode }): ReactElement {
+function Pan({
+  u,
+  side,
+  children,
+}: {
+  u: string;
+  side: 1 | -1;
+  children?: ReactNode;
+}): ReactElement {
   const cx = side * ARM;
   const hook: Vec2 = iso(cx, 0, 0);
   const rimZ = -DROP;
@@ -63,13 +72,35 @@ function Pan({ u, side, children }: { u: string; side: 1 | -1; children?: ReactN
   const streak = `M${top.cx - top.rx * 0.78} ${top.cy + 3} Q${top.cx - top.rx * 0.62} ${top.cy + depth * 0.75} ${top.cx - top.rx * 0.22} ${top.cy + depth * 0.95}`;
   return (
     <g className="iso-bob" style={{ '--bob': `${side * BOB}px`, '--dur': DUR } as CSSVars}>
-      <line x1={hook[0]} y1={hook[1]} x2={back[0]} y2={back[1]} stroke={CHAIN} strokeWidth={0.8} strokeDasharray="1.4 0.9" opacity={0.6} />
+      <line
+        x1={hook[0]}
+        y1={hook[1]}
+        x2={back[0]}
+        y2={back[1]}
+        stroke={CHAIN}
+        strokeWidth={0.8}
+        strokeDasharray="1.4 0.9"
+        opacity={0.6}
+      />
       {/* bowl */}
       <path d={bowl} fill={`url(#${u}-sc-bowl)`} />
-      <path d={streak} stroke="#fff" strokeOpacity={0.35} strokeWidth={0.8} strokeLinecap="round" fill="none" />
+      <path
+        d={streak}
+        stroke="#fff"
+        strokeOpacity={0.35}
+        strokeWidth={0.8}
+        strokeLinecap="round"
+        fill="none"
+      />
       {/* rolled rim + dish interior */}
       <ellipse cx={top.cx} cy={top.cy} rx={top.rx} ry={top.ry} fill={`url(#${u}-sc-rim)`} />
-      <ellipse cx={inner.cx} cy={inner.cy + 0.3} rx={inner.rx} ry={inner.ry} fill={`url(#${u}-sc-dish)`} />
+      <ellipse
+        cx={inner.cx}
+        cy={inner.cy + 0.3}
+        rx={inner.rx}
+        ry={inner.ry}
+        fill={`url(#${u}-sc-dish)`}
+      />
       <path
         d={`M${top.cx - top.rx} ${top.cy} A${top.rx} ${top.ry} 0 0 0 ${top.cx + top.rx} ${top.cy}`}
         stroke="rgba(255,255,255,0.55)"
@@ -77,10 +108,33 @@ function Pan({ u, side, children }: { u: string; side: 1 | -1; children?: ReactN
         fill="none"
       />
       {children}
-      <line x1={hook[0]} y1={hook[1]} x2={fl[0]} y2={fl[1]} stroke={CHAIN} strokeWidth={0.8} strokeDasharray="1.4 0.9" />
-      <line x1={hook[0]} y1={hook[1]} x2={fr[0]} y2={fr[1]} stroke={CHAIN} strokeWidth={0.8} strokeDasharray="1.4 0.9" />
+      <line
+        x1={hook[0]}
+        y1={hook[1]}
+        x2={fl[0]}
+        y2={fl[1]}
+        stroke={CHAIN}
+        strokeWidth={0.8}
+        strokeDasharray="1.4 0.9"
+      />
+      <line
+        x1={hook[0]}
+        y1={hook[1]}
+        x2={fr[0]}
+        y2={fr[1]}
+        stroke={CHAIN}
+        strokeWidth={0.8}
+        strokeDasharray="1.4 0.9"
+      />
       {/* hook ring */}
-      <circle cx={hook[0]} cy={hook[1] + 1.5} r={2.2} stroke="#a1a1aa" strokeWidth={1} fill="none" />
+      <circle
+        cx={hook[0]}
+        cy={hook[1] + 1.5}
+        r={2.2}
+        stroke="#a1a1aa"
+        strokeWidth={1}
+        fill="none"
+      />
       <circle cx={hook[0] - 0.6} cy={hook[1] + 0.6} r={0.6} fill="#fff" opacity={0.8} />
     </g>
   );
@@ -95,7 +149,17 @@ function Coin({ u, x, y, z }: { u: string; x: number; y: number; z: number }): R
       {[60, 75, 90, 105, 120, 0, 15, 30, 45].map((deg) => {
         const a = (deg * Math.PI) / 180;
         const p = iso(x + r * Math.cos(a), y + r * Math.sin(a), z + 0.4);
-        return <line key={deg} x1={p[0]} y1={p[1]} x2={p[0]} y2={p[1] - h + 0.8} stroke="rgba(255,255,255,0.12)" strokeWidth={0.5} />;
+        return (
+          <line
+            key={deg}
+            x1={p[0]}
+            y1={p[1]}
+            x2={p[0]}
+            y2={p[1] - h + 0.8}
+            stroke="rgba(255,255,255,0.12)"
+            strokeWidth={0.5}
+          />
+        );
       })}
     </Cylinder>
   );
@@ -113,7 +177,16 @@ export function ScaleGroup({ u, pole = 100 }: { u: string; pole?: number }): Rea
   const beam = (from: number, to: number): ReactElement => (
     <g transform={`translate(${P[0]} ${P[1]})`}>
       <g className="iso-tilt" style={{ '--tilt': `${TILT}deg`, '--dur': DUR } as CSSVars}>
-        <Prism u={u} x={from} y={-2.5} z={-2.5} w={to - from} d={5} h={5} topFill={`url(#${u}-sc-beam)`} />
+        <Prism
+          u={u}
+          x={from}
+          y={-2.5}
+          z={-2.5}
+          w={to - from}
+          d={5}
+          h={5}
+          topFill={`url(#${u}-sc-beam)`}
+        />
       </g>
     </g>
   );
@@ -122,7 +195,16 @@ export function ScaleGroup({ u, pole = 100 }: { u: string; pole?: number }): Rea
       <ScaleDefs u={u} />
       {/* faint, soft shadows of the hanging pans */}
       {[shadowL, shadowR].map((s, i) => (
-        <ellipse key={i} cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} fill="#000" opacity={0.28} filter={`url(#${u}-soft)`} />
+        <ellipse
+          key={i}
+          cx={s.cx}
+          cy={s.cy}
+          rx={s.rx}
+          ry={s.ry}
+          fill="#000"
+          opacity={0.28}
+          filter={`url(#${u}-soft)`}
+        />
       ))}
 
       {/* weighted base, collar and column */}
@@ -135,7 +217,17 @@ export function ScaleGroup({ u, pole = 100 }: { u: string; pole?: number }): Rea
         <Pan u={u} side={-1}>
           <Coin u={u} x={-ARM} y={0} z={-DROP + 0.5} />
           <g transform={planeMatrix('top', [-ARM, 0, -DROP + 3.1])}>
-            <text x={0} y={3.4} textAnchor="middle" fontSize={9.5} fontWeight={600} fill="#18181b" fillOpacity={0.75} fontFamily="ui-sans-serif, system-ui" transform="rotate(-45)">
+            <text
+              x={0}
+              y={3.4}
+              textAnchor="middle"
+              fontSize={9.5}
+              fontWeight={600}
+              fill="#18181b"
+              fillOpacity={0.75}
+              fontFamily="ui-sans-serif, system-ui"
+              transform="rotate(-45)"
+            >
               %
             </text>
           </g>
@@ -150,7 +242,15 @@ export function ScaleGroup({ u, pole = 100 }: { u: string; pole?: number }): Rea
       <Cylinder u={u} x={0} y={0} z={pivotZ - 5} r={6} h={9} topFill={`url(#${u}-top-lit)`} />
       <g transform={`translate(${P[0]} ${P[1]})`}>
         <g className="iso-tilt" style={{ '--tilt': `${TILT}deg`, '--dur': DUR } as CSSVars}>
-          <line x1={0} y1={-6} x2={0} y2={-24} stroke="#d4d4d8" strokeWidth={1.2} strokeLinecap="round" />
+          <line
+            x1={0}
+            y1={-6}
+            x2={0}
+            y2={-24}
+            stroke="#d4d4d8"
+            strokeWidth={1.2}
+            strokeLinecap="round"
+          />
           <circle cx={0} cy={-24} r={1.3} fill={VIOLET} filter={`url(#${u}-bloom)`} />
         </g>
       </g>
@@ -160,7 +260,13 @@ export function ScaleGroup({ u, pole = 100 }: { u: string; pole?: number }): Rea
       <g transform={`translate(${P[0]} ${P[1]})`}>
         <Pan u={u} side={1}>
           {[0, 1, 2, 3].map((i) => (
-            <Coin key={i} u={u} x={ARM - 2 + (i % 2) * 1.2} y={(i % 2) * 0.8} z={-DROP + 0.5 + i * 2.8} />
+            <Coin
+              key={i}
+              u={u}
+              x={ARM - 2 + (i % 2) * 1.2}
+              y={(i % 2) * 0.8}
+              z={-DROP + 0.5 + i * 2.8}
+            />
           ))}
         </Pan>
       </g>
@@ -178,10 +284,22 @@ export function IsoScale({ className }: { className?: string }): ReactElement {
       <Chip u={u} at={[54, -116]} className="iso-float" style={{ '--lift': '-3px', '--dur': '7s' }}>
         1 : 100
       </Chip>
-      <Chip u={u} at={[-124, -62]} accent={VIOLET} className="iso-float" style={{ '--delay': '1.4s', '--lift': '-3px', '--dur': '7s' }}>
+      <Chip
+        u={u}
+        at={[-124, -62]}
+        accent={VIOLET}
+        className="iso-float"
+        style={{ '--delay': '1.4s', '--lift': '-3px', '--dur': '7s' }}
+      >
         margin
       </Chip>
-      <Chip u={u} at={[124, -4]} accent={PROFIT} className="iso-float" style={{ '--delay': '2.6s', '--lift': '-3px', '--dur': '7s' }}>
+      <Chip
+        u={u}
+        at={[124, -4]}
+        accent={PROFIT}
+        className="iso-float"
+        style={{ '--delay': '2.6s', '--lift': '-3px', '--dur': '7s' }}
+      >
         exposure
       </Chip>
     </IsoSvg>

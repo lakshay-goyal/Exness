@@ -1,6 +1,7 @@
 import { RefreshTokenPayloadSchema } from '@repo/validation/schemas/auth.schemas';
 import { describe, expect, test } from 'bun:test';
 import jwt from 'jsonwebtoken';
+
 import {
   decodeAccessToken,
   verifyJwtPayload,

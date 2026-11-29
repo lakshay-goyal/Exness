@@ -1,11 +1,12 @@
 'use client';
 
 import type { ReactElement } from 'react';
+
 import { cx, formatMarketPrice, formatSignedPercent, getMarketCode } from './format';
+import { MarketCardsSkeleton } from './LoadingSkeletons';
 import { sessionChangePct } from './TickerStrip';
 import type { CryptoAsset, PriceHistory } from './types';
 import { CoinGlyph, DeltaPill, Sparkline } from './ui';
-import { MarketCardsSkeleton } from './LoadingSkeletons';
 
 const accent: Record<string, string> = {
   BTC: 'bg-[#f7931a]',

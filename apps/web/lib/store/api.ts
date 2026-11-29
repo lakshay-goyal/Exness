@@ -1,4 +1,3 @@
-import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
 import type { TradingGateway } from '@repo/state';
 import type {
   BackendClosedTrade,
@@ -10,6 +9,8 @@ import type {
 import type { Envelope, VerifyResult } from '@repo/types/web/lib/store/api';
 import axios from 'axios';
 import type { CandlestickData, UTCTimestamp } from 'lightweight-charts';
+
+import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
 
 /**
  * Every web call to the backend lives here. Components and slices never call

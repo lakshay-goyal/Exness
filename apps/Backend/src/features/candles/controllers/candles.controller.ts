@@ -4,6 +4,7 @@ import type {
   RefreshAggregatesInput,
 } from '@repo/validation/schemas/candles.schemas';
 import type { Request, Response } from 'express';
+
 import ResponseWriter from '../../../utils/response-writer.js';
 import { candlesService } from '../services/candles.service.js';
 

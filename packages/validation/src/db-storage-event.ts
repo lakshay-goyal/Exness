@@ -1,4 +1,4 @@
-import { type DbStorageEvent, closeReasons } from '@repo/types';
+import { closeReasons, type DbStorageEvent } from '@repo/types';
 import { z } from 'zod';
 
 // Shape of a persistence event read from the Redis stream. Anything that fails

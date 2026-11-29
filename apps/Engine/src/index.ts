@@ -1,5 +1,7 @@
 import '@repo/config/load-env';
+
 import { config } from '@repo/config';
+
 import { BinanceMarketDataService } from './features/market-data/binance-market-data.service.js';
 import { restoreEngineState } from './features/state/restore.js';
 import { closePersistenceEvents } from './infrastructure/persistence-events.js';

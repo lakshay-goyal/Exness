@@ -56,7 +56,7 @@ export function CreatePinScreen({ onBack, onComplete }: CreatePinScreenProps) {
     <View className="flex-1 bg-[#1B1B1B]">
       <StatusBar style="light" />
       <SafeAreaView className="flex-1">
-        <View className="flex-1 px-7 pb-6 pt-5">
+        <View className="flex-1 px-7 pt-5 pb-6">
           <View className="h-10 flex-row items-center justify-between">
             <PressableScaleMotion
               accessibilityRole="button"
@@ -112,7 +112,9 @@ export function CreatePinScreen({ onBack, onComplete }: CreatePinScreenProps) {
               canContinue ? 'bg-[#A594F7]' : 'bg-[#5F5A83]'
             }`}
             disabled={!canContinue}
-            onPress={handleContinue}
+            onPress={() => {
+              void handleContinue();
+            }}
           >
             <Text className="text-[17px] font-extrabold tracking-normal text-[#151515]">
               {isSaving ? 'Saving...' : 'Continue'}

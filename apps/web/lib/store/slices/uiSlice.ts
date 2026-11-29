@@ -1,8 +1,9 @@
+import { createSlice, isAnyOf, type PayloadAction } from '@reduxjs/toolkit';
+import { sessionEnded, sessionStarted, type TradeSelection } from '@repo/state';
+import type { OrdersTab, UiState } from '@repo/types/web/lib/store/slices/uiSlice';
+
 import type { NavKey } from '@/components/dashboard/Sidebar';
 import type { Timeframe } from '@/components/dashboard/types';
-import { type PayloadAction, createSlice, isAnyOf } from '@reduxjs/toolkit';
-import { type TradeSelection, sessionEnded, sessionStarted } from '@repo/state';
-import type { OrdersTab, UiState } from '@repo/types/web/lib/store/slices/uiSlice';
 
 const initialState: UiState = {
   timeframe: '1m',

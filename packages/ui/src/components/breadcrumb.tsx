@@ -1,29 +1,36 @@
-import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
-import { ChevronRight, MoreHorizontal } from 'lucide-react';
-
 import { cn } from '@repo/ui/lib/utils';
+import { ChevronRight, MoreHorizontal } from 'lucide-react';
+import type * as React from 'react';
 
-const Breadcrumb = ({ ...props }: React.ComponentProps<'nav'>): React.ReactElement => <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />;
+const Breadcrumb = ({ ...props }: React.ComponentProps<'nav'>): React.ReactElement => (
+  <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />
+);
 
-const BreadcrumbList = ({ className, ...props }: React.ComponentProps<'ol'>): React.ReactElement => (
-    <ol
-      data-slot="breadcrumb-list"
-      className={cn(
-        'text-muted-foreground flex flex-wrap items-center gap-1.5 break-words text-sm sm:gap-2.5',
-        className,
-      )}
-      {...props}
-    />
-  );
+const BreadcrumbList = ({
+  className,
+  ...props
+}: React.ComponentProps<'ol'>): React.ReactElement => (
+  <ol
+    data-slot="breadcrumb-list"
+    className={cn(
+      'text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm break-words sm:gap-2.5',
+      className,
+    )}
+    {...props}
+  />
+);
 
-const BreadcrumbItem = ({ className, ...props }: React.ComponentProps<'li'>): React.ReactElement => (
-    <li
-      data-slot="breadcrumb-item"
-      className={cn('inline-flex items-center gap-1.5', className)}
-      {...props}
-    />
-  );
+const BreadcrumbItem = ({
+  className,
+  ...props
+}: React.ComponentProps<'li'>): React.ReactElement => (
+  <li
+    data-slot="breadcrumb-item"
+    className={cn('inline-flex items-center gap-1.5', className)}
+    {...props}
+  />
+);
 
 const BreadcrumbLink = ({
   asChild,
@@ -43,48 +50,58 @@ const BreadcrumbLink = ({
   );
 };
 
-const BreadcrumbPage = ({ className, ...props }: React.ComponentProps<'span'>): React.ReactElement => (
-    <span
-      data-slot="breadcrumb-page"
-      role="link"
-      aria-disabled="true"
-      aria-current="page"
-      className={cn('text-foreground font-normal', className)}
-      {...props}
-    />
-  );
+const BreadcrumbPage = ({
+  className,
+  ...props
+}: React.ComponentProps<'span'>): React.ReactElement => (
+  <span
+    data-slot="breadcrumb-page"
+    role="link"
+    aria-disabled="true"
+    aria-current="page"
+    className={cn('text-foreground font-normal', className)}
+    {...props}
+  />
+);
 
-const BreadcrumbSeparator = ({ children, className, ...props }: React.ComponentProps<'li'>): React.ReactElement => (
-    <li
-      data-slot="breadcrumb-separator"
-      role="presentation"
-      aria-hidden="true"
-      className={cn('[&>svg]:size-3.5', className)}
-      {...props}
-    >
-      {children ?? <ChevronRight />}
-    </li>
-  );
+const BreadcrumbSeparator = ({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<'li'>): React.ReactElement => (
+  <li
+    data-slot="breadcrumb-separator"
+    role="presentation"
+    aria-hidden="true"
+    className={cn('[&>svg]:size-3.5', className)}
+    {...props}
+  >
+    {children ?? <ChevronRight />}
+  </li>
+);
 
-const BreadcrumbEllipsis = ({ className, ...props }: React.ComponentProps<'span'>): React.ReactElement => (
-    <span
-      data-slot="breadcrumb-ellipsis"
-      role="presentation"
-      aria-hidden="true"
-      className={cn('flex size-9 items-center justify-center', className)}
-      {...props}
-    >
-      <MoreHorizontal className="size-4" />
-      <span className="sr-only">More</span>
-    </span>
-  );
+const BreadcrumbEllipsis = ({
+  className,
+  ...props
+}: React.ComponentProps<'span'>): React.ReactElement => (
+  <span
+    data-slot="breadcrumb-ellipsis"
+    role="presentation"
+    aria-hidden="true"
+    className={cn('flex size-9 items-center justify-center', className)}
+    {...props}
+  >
+    <MoreHorizontal className="size-4" />
+    <span className="sr-only">More</span>
+  </span>
+);
 
 export {
   Breadcrumb,
-  BreadcrumbList,
+  BreadcrumbEllipsis,
   BreadcrumbItem,
   BreadcrumbLink,
+  BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-  BreadcrumbEllipsis,
 };

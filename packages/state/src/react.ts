@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { startMarketFeed, type MarketFeedOptions } from './market-feed';
+
+import { type MarketFeedOptions, startMarketFeed } from './market-feed';
 import { startTradeSync, type TradeSyncOptions } from './trade-sync';
 import type { TradingDispatch, TradingState } from './types';
 

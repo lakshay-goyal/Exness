@@ -1,5 +1,6 @@
 import type { EngineStatePosition, EngineStateUser } from '@repo/types/db/convex/engine';
 import { v } from 'convex/values';
+
 import type { Doc } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
 import { findByUserId } from './lib/accounts';
@@ -51,7 +52,11 @@ export const loadState = query({
     ]);
     return {
       users: users.map(
-        (user): EngineStateUser => ({ userId: user.userID, userEmail: user.email, balance: user.balance }),
+        (user): EngineStateUser => ({
+          userId: user.userID,
+          userEmail: user.email,
+          balance: user.balance,
+        }),
       ),
       openOrders: openOrders.map(toPosition),
     };

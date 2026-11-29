@@ -1,12 +1,15 @@
 import type { ReactElement, ReactNode } from 'react';
+
 import { CopyButton } from '@/components/docs/CopyButton';
 import { cn } from '@/lib/utils';
 
 /* Tiny regex highlighters — enough for JSON payloads and curl snippets,
  * no runtime dependency and no client JS. */
 
-const JSON_TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-const SHELL_TOKEN = /(#[^\n]*)|(\bcurl\b)|(\s-{1,2}[A-Za-z]+)|("(?:\\.|[^"\\])*"|'[^']*')|(\$[A-Z_]+)/g;
+const JSON_TOKEN =
+  /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+const SHELL_TOKEN =
+  /(#[^\n]*)|(\bcurl\b)|(\s-{1,2}[A-Za-z]+)|("(?:\\.|[^"\\])*"|'[^']*')|(\$[A-Z_]+)/g;
 
 function tokenize(
   src: string,
@@ -82,7 +85,7 @@ export function CodeBlock({
       <pre
         className={cn(
           'overflow-auto p-3.5 font-mono text-[12px] leading-[1.65] text-zinc-400',
-          wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'max-h-80',
+          wrap ? '[overflow-wrap:anywhere] whitespace-pre-wrap' : 'max-h-80',
         )}
       >
         <code>{lang === 'json' ? highlightJson(code) : highlightShell(code)}</code>

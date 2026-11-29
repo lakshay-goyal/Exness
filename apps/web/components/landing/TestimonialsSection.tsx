@@ -1,8 +1,9 @@
-import { Container, SectionHeading } from '@/components/shared/primitives';
-import { cn } from '@/lib/utils';
 import type { Testimonial } from '@repo/types/web/components/landing/TestimonialsSection';
 import { Star } from 'lucide-react';
 import type { ReactElement } from 'react';
+
+import { Container, SectionHeading } from '@/components/shared/primitives';
+import { cn } from '@/lib/utils';
 
 const ROW_A: Testimonial[] = [
   {

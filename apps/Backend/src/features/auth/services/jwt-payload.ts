@@ -1,10 +1,10 @@
 import { config } from '@repo/config';
 import type { AccessTokenResult } from '@repo/types/backend/features/auth/services/jwt-payload';
 import {
-  type LoginLinkTokenPayload,
-  type RefreshTokenPayload,
   AccessTokenPayloadSchema,
+  type LoginLinkTokenPayload,
   LoginLinkTokenPayloadSchema,
+  type RefreshTokenPayload,
   RefreshTokenPayloadSchema,
 } from '@repo/validation/schemas/auth.schemas';
 import type { ZodType } from '@repo/validation/zod';

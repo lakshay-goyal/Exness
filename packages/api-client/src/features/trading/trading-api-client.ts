@@ -5,8 +5,8 @@ import type {
   Candle,
   CandleInterval,
   CandlesResponse,
-  CloseTradeResponse,
   ClosedOrdersResponse,
+  CloseTradeResponse,
   CreateTradePayload,
   CreateTradeResponse,
   OpenOrdersResponse,
@@ -16,6 +16,7 @@ import type {
   ErrorResponse,
   TradingApiClientOptions,
 } from '@repo/types/api-client/features/trading/trading-api-client';
+
 import { parseArray } from '../../shared/parsing/parse-array';
 
 /**

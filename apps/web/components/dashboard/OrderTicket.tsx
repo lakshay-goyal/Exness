@@ -1,10 +1,10 @@
 'use client';
 
 import type { OrderTicketProps } from '@repo/types/web/components/dashboard/OrderTicket';
-
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Minus, Plus } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
+
 import { cx, formatCurrency, formatMarketPrice, getMarketCode } from './format';
 import { Panel, PanelHeader } from './ui';
 

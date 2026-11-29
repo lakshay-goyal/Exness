@@ -1,6 +1,7 @@
-import { cn } from '@/lib/utils';
 import type { DocSectionId } from '@repo/types/web/components/docs/DocSection';
 import type { ReactElement, ReactNode } from 'react';
+
+import { cn } from '@/lib/utils';
 
 export const DOC_SECTIONS = [
   { id: 'overview', label: 'Overview' },

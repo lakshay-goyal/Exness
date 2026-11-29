@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+
 import { priceNormalizer } from '../../../../../trading-core/src/domain/prices';
 
 const quote = { asset: 'BTC_USDC_PERP', price: 100, bidValue: 99, askValue: 101, decimal: 8 };

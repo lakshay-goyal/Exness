@@ -7,11 +7,8 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { PressableScaleMotion } from '@/components/PressMotion';
 import { logAuthEvent } from '@/lib/auth-logger';
-import {
-  BiometricAvailability,
-  enableBiometricAuthentication,
-  getBiometricAvailability,
-} from '@/lib/biometric-auth';
+import type { BiometricAvailability } from '@/lib/biometric-auth';
+import { enableBiometricAuthentication, getBiometricAvailability } from '@/lib/biometric-auth';
 
 function LockIllustration() {
   return (
@@ -42,8 +39,8 @@ function LockIllustration() {
         strokeWidth="8"
         strokeLinecap="round"
       />
-      <Rect x="58" y="92" width="116" height="94" rx="2" fill="#9F91EE" />
-      <Rect x="58" y="92" width="42" height="94" fill="#382E59" />
+      <Rect transform="translate(58 92)" width="116" height="94" rx="2" fill="#9F91EE" />
+      <Rect transform="translate(58 92)" width="42" height="94" fill="#382E59" />
       <Circle cx="116" cy="132" r="12" fill="#1B1B1B" />
       <Path d="M111 139H121L126 169H106L111 139Z" fill="#1B1B1B" />
       <Path d="M24 56L28 70L42 74L28 78L24 92L20 78L6 74L20 70L24 56Z" fill="#F3F6B3" />
@@ -94,21 +91,28 @@ export function BiometricSetupScreen({ onComplete }: BiometricSetupScreenProps) 
   useEffect(() => {
     let isMounted = true;
 
-    getBiometricAvailability().then((result) => {
-      if (!isMounted) {
-        return;
-      }
+    getBiometricAvailability()
+      .then((result) => {
+        if (!isMounted) {
+          return;
+        }
 
-      if (!result.isAvailable) {
-        logAuthEvent('biometric_setup_skipped_unavailable', {
-          kind: result.kind,
-        });
-        onComplete();
-        return;
-      }
+        if (!result.isAvailable) {
+          logAuthEvent('biometric_setup_skipped_unavailable', {
+            kind: result.kind,
+          });
+          onComplete();
+          return;
+        }
 
-      setAvailability(result);
-    });
+        setAvailability(result);
+      })
+      .catch((error: unknown) => {
+        if (isMounted) {
+          console.warn('Unable to check biometric availability', error);
+          onComplete();
+        }
+      });
 
     return () => {
       isMounted = false;
@@ -168,7 +172,7 @@ export function BiometricSetupScreen({ onComplete }: BiometricSetupScreenProps) 
     <View className="flex-1 bg-[#1B1B1B]">
       <StatusBar style="light" />
       <SafeAreaView className="flex-1">
-        <View className="flex-1 px-7 pb-8 pt-5">
+        <View className="flex-1 px-7 pt-5 pb-8">
           <View className="h-10 flex-row items-center justify-end">
             <PressableScaleMotion
               accessibilityRole="button"
@@ -198,7 +202,9 @@ export function BiometricSetupScreen({ onComplete }: BiometricSetupScreenProps) 
                 busy: isAuthenticating,
               }}
               className="flex-row items-center"
-              onPress={handleToggle}
+              onPress={() => {
+                void handleToggle();
+              }}
             >
               <BiometricIcon />
               <View className="ml-3 flex-1">

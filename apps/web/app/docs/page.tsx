@@ -1,18 +1,19 @@
-import type { ReactElement } from 'react';
-import Link from 'next/link';
 import { ArrowDown, ArrowLeft } from 'lucide-react';
-import { Navbar } from '@/components/Navbar';
-import { Container, Eyebrow } from '@/components/shared/primitives';
-import { ParticleWave } from '@/components/shared/ParticleWave';
-import { ArchitectureDiagram } from '@/components/shared/ArchitectureDiagram';
-import { DocsMobileNav, DocsSidebar } from '@/components/docs/DocsSidebar';
-import { DocsOverview } from '@/components/docs/DocsOverview';
-import { DocsArchitecture } from '@/components/docs/DocsArchitecture';
-import { DocsInfrastructure } from '@/components/docs/DocsInfrastructure';
-import { DocsEndpoints } from '@/components/docs/DocsEndpoints';
+import Link from 'next/link';
+import type { ReactElement } from 'react';
+
 import { CodeBlock } from '@/components/docs/CodeBlock';
+import { DocsArchitecture } from '@/components/docs/DocsArchitecture';
+import { DocsEndpoints } from '@/components/docs/DocsEndpoints';
+import { DocsInfrastructure } from '@/components/docs/DocsInfrastructure';
+import { DocsOverview } from '@/components/docs/DocsOverview';
+import { DocsMobileNav, DocsSidebar } from '@/components/docs/DocsSidebar';
 import { getEndpointGroups } from '@/components/docs/endpoint-data';
 import { SiteFooter } from '@/components/landing/SiteFooter';
+import { Navbar } from '@/components/Navbar';
+import { ArchitectureDiagram } from '@/components/shared/ArchitectureDiagram';
+import { ParticleWave } from '@/components/shared/ParticleWave';
+import { Container, Eyebrow } from '@/components/shared/primitives';
 
 function quickstart(): string {
   const all = getEndpointGroups().flatMap((g) => g.endpoints);

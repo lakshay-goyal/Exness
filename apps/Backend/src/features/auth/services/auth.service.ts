@@ -1,9 +1,11 @@
-import { v4 as uuidv4 } from 'uuid';
-import { nodemailerSender } from '@repo/utils';
 import { config } from '@repo/config';
 import { api, getDb } from '@repo/db';
+import { nodemailerSender } from '@repo/utils';
 import type { Request } from 'express';
+import { v4 as uuidv4 } from 'uuid';
 
+import { engineUserService } from './engine-user.service.js';
+import { decodeAccessToken, verifyLoginLinkTokenPayload } from './jwt-payload.js';
 import {
   createLegacyJwt,
   createLoginLinkToken,
@@ -14,8 +16,6 @@ import {
   verifyMobileRefreshToken,
 } from './mobile-auth.js';
 import { ensureTradingUser } from './trading-user.js';
-import { engineUserService } from './engine-user.service.js';
-import { decodeAccessToken, verifyLoginLinkTokenPayload } from './jwt-payload.js';
 
 const jwtSecret = config.JWT_SECRET;
 
@@ -220,7 +220,7 @@ class AuthService {
 
     try {
       const result = await this.ensureEngineUser(req, userId, userEmail);
-      if (result && result.function === 'createUser') {
+      if (result.function === 'createUser') {
         if (result.message === userId || result.message === 'user Already Exist') {
           return {
             ok: true as const,
@@ -273,7 +273,7 @@ class AuthService {
       try {
         const result = await this.ensureEngineUser(req, userId, userEmail);
 
-        if (result && result.function === 'createUser') {
+        if (result.function === 'createUser') {
           const userAfterCreation = await getDb().query(api.users.getByUserIdOrEmail, {
             userId,
             email: userEmail,
@@ -330,7 +330,7 @@ class AuthService {
     try {
       const result = await this.ensureEngineUser(req, canonicalUserId, userEmail);
 
-      if (result && result.function === 'createUser') {
+      if (result.function === 'createUser') {
         return {
           ok: true as const,
           data: {

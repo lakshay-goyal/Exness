@@ -1,11 +1,12 @@
 'use client';
 
 import type { ProtectedRouteProps } from '@repo/types/web/components/ProtectedRoute';
+import { useRouter } from 'next/navigation';
+import type React from 'react';
+import { useEffect } from 'react';
 
 import { DashboardSkeleton } from '@/components/dashboard/LoadingSkeletons';
 import { useAuth } from '@/context/AuthContext';
-import { useRouter } from 'next/navigation';
-import React, { useEffect } from 'react';
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,

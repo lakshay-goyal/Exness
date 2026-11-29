@@ -1,10 +1,11 @@
-import { LineTerrain } from '@/components/shared/LineTerrain';
-import { Container, Logo } from '@/components/shared/primitives';
-import { cn } from '@/lib/utils';
 import type { FooterLink } from '@repo/types/web/components/landing/SiteFooter';
 import { ArrowUpRight, BookOpen, Mail, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactElement, ReactNode } from 'react';
+
+import { LineTerrain } from '@/components/shared/LineTerrain';
+import { Container, Logo } from '@/components/shared/primitives';
+import { cn } from '@/lib/utils';
 
 const COLUMNS: Array<{ label: string; links: FooterLink[] }> = [
   {
@@ -77,7 +78,15 @@ function XIcon(): ReactElement {
   );
 }
 
-function SocialButton({ href, label, children }: { href: string; label: string; children: ReactNode }): ReactElement {
+function SocialButton({
+  href,
+  label,
+  children,
+}: {
+  href: string;
+  label: string;
+  children: ReactNode;
+}): ReactElement {
   const external = href.startsWith('http');
   return (
     <a

@@ -1,10 +1,10 @@
 'use client';
 
 import type { Particle, ParticleWaveProps } from '@repo/types/web/components/shared/ParticleWave';
-
-import { cn } from '@/lib/utils';
 import type { ReactElement } from 'react';
 import { useEffect, useRef } from 'react';
+
+import { cn } from '@/lib/utils';
 
 const BANDS = [
   { amp: 1, freq: 1.15, speed: 0.16, phase: 0, width: 0.09, twist: 2.3, weight: 1 },
@@ -53,7 +53,13 @@ export function ParticleWave({
       for (let i = 0; i < count; i++) {
         const r = rand();
         const band = r < 0.6 ? 0 : r < 0.85 ? 1 : 2;
-        particles.push({ u: rand(), w: Math.max(-1, Math.min(1, gauss())), band, j: gauss(), ph: rand() * Math.PI * 2 });
+        particles.push({
+          u: rand(),
+          w: Math.max(-1, Math.min(1, gauss())),
+          band,
+          j: gauss(),
+          ph: rand() * Math.PI * 2,
+        });
       }
     };
 
@@ -122,7 +128,8 @@ export function ParticleWave({
         const size = k >= 5 ? 1.6 : 1.2;
         ctx.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
         ctx.beginPath();
-        for (let i = 0; i < arr.length; i += 2) ctx.rect((arr[i] ?? 0) - size / 2, (arr[i + 1] ?? 0) - size / 2, size, size);
+        for (let i = 0; i < arr.length; i += 2)
+          ctx.rect((arr[i] ?? 0) - size / 2, (arr[i + 1] ?? 0) - size / 2, size, size);
         ctx.fill();
       }
     };

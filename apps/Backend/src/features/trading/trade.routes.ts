@@ -5,6 +5,7 @@ import {
   GetOrdersQuerySchema,
 } from '@repo/validation/schemas/trading.schemas';
 import express from 'express';
+
 import { authMiddleware } from '../../middleware/auth.js';
 import { tradeController } from './controllers/trade.controller.js';
 

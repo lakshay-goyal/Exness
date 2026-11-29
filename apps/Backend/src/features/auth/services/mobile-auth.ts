@@ -1,11 +1,11 @@
 import { config, TOKEN_TTL, TOKEN_TYPES } from '@repo/config';
 import { api, getDb } from '@repo/db';
+import { PINSchema } from '@repo/validation/schemas/common.schemas';
 import { fromNodeHeaders } from 'better-auth/node';
 import { createHmac } from 'crypto';
 import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
 
-import { PINSchema } from '@repo/validation/schemas/common.schemas';
 import { auth } from './better-auth.js';
 import { verifyRefreshTokenPayload } from './jwt-payload.js';
 import { ensureTradingUser } from './trading-user.js';
@@ -15,7 +15,7 @@ export async function getMobileAuthUser(req: Request) {
     headers: fromNodeHeaders(req.headers),
   });
 
-  if (!session?.user?.id || !session.user.email) {
+  if (!session?.user.id || !session.user.email) {
     return null;
   }
 

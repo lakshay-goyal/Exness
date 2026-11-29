@@ -1,5 +1,5 @@
 import { config, DB_STORAGE_CONFIG, REDIS_STREAMS } from '@repo/config';
-import { redisStreams, type RedisStreams } from '@repo/config/streams';
+import { type RedisStreams, redisStreams } from '@repo/config/streams';
 import { applyPersistenceEvent, getDb } from '@repo/db';
 import type { DbStorageEvent } from '@repo/types';
 

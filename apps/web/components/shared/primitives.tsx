@@ -1,5 +1,6 @@
-import type { ReactElement, ReactNode } from 'react';
 import Link from 'next/link';
+import type { ReactElement, ReactNode } from 'react';
+
 import { cn } from '@/lib/utils';
 
 /** Small pill label above section titles ("✦ Powerful Features"). */
@@ -15,7 +16,7 @@ export function Eyebrow({
   return (
     <span
       className={cn(
-        'neu-sm text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em]',
+        'neu-sm text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium tracking-[0.14em] uppercase',
         className,
       )}
     >
@@ -50,11 +51,11 @@ export function SectionHeading({
       )}
     >
       {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-      <h2 className="font-display text-gradient text-balance text-3xl font-medium tracking-[-0.03em] sm:text-4xl md:text-5xl">
+      <h2 className="font-display text-gradient text-3xl font-medium tracking-[-0.03em] text-balance sm:text-4xl md:text-5xl">
         {title}
       </h2>
       {description ? (
-        <p className="text-muted-foreground text-pretty text-base leading-relaxed md:text-lg">
+        <p className="text-muted-foreground text-base leading-relaxed text-pretty md:text-lg">
           {description}
         </p>
       ) : null}
@@ -64,7 +65,13 @@ export function SectionHeading({
 }
 
 /** Wordmark used in navbar, footer, dashboard sidebar. */
-export function Logo({ className, href = '/' }: { className?: string; href?: string }): ReactElement {
+export function Logo({
+  className,
+  href = '/',
+}: {
+  className?: string;
+  href?: string;
+}): ReactElement {
   return (
     <Link href={href} className={cn('group inline-flex items-center gap-2.5', className)}>
       <span className="neu-sm relative flex size-8 items-center justify-center rounded-lg">
@@ -125,5 +132,7 @@ export function Container({
   children: ReactNode;
   className?: string;
 }): ReactElement {
-  return <div className={cn('mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8', className)}>{children}</div>;
+  return (
+    <div className={cn('mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8', className)}>{children}</div>
+  );
 }

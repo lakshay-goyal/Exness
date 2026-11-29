@@ -1,8 +1,9 @@
 'use client';
 
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { useId } from 'react';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+
 import { cx, getMarketCode } from './format';
 import { sparklinePaths } from './smooth';
 

@@ -1,6 +1,7 @@
-import type { ReactElement } from 'react';
-import Image from 'next/image';
 import { Activity, CandlestickChart, Database, Mail, Radio, Server } from 'lucide-react';
+import Image from 'next/image';
+import type { ReactElement } from 'react';
+
 import { Code, DocSection } from '@/components/docs/DocSection';
 import { openapiSpec } from '@/lib/openapi-spec';
 
@@ -94,8 +95,8 @@ export function DocsOverview(): ReactElement {
       title="How the platform fits together"
       description={
         <>
-          Binance prices fan out to every client over WebSockets, orders travel from the Backend
-          to an in-memory Engine through queues, and dedicated workers handle storage, candles and
+          Binance prices fan out to every client over WebSockets, orders travel from the Backend to
+          an in-memory Engine through queues, and dedicated workers handle storage, candles and
           notifications — the topology above shows every hop. Every endpoint is served under{' '}
           <Code>{baseUrl}</Code>.
         </>

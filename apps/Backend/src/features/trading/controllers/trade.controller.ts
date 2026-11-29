@@ -1,13 +1,15 @@
 import { asyncHandler } from '@repo/validation/error-handler';
+import type { CloseOrderInput, CreateOrderInput } from '@repo/validation/schemas/trading.schemas';
 import type { Request, Response } from 'express';
+
 import RequestReader from '../../../utils/request-reader.js';
 import ResponseWriter from '../../../utils/response-writer.js';
 import { tradeService } from '../services/trade.service.js';
 
 class TradeController {
-  hello(_req: Request, res: Response) {
-    return ResponseWriter.success(res, 'Hello Trade');
-  }
+  hello = (_req: Request, res: Response) => {
+    ResponseWriter.success(res, 'Hello Trade');
+  };
 
   createOrder = asyncHandler(async (req: Request, res: Response) => {
     const userId = RequestReader.getAuthenticatedUser(req)?.id;
@@ -18,7 +20,7 @@ class TradeController {
     }
 
     // Validation middleware ensures req.body is valid CreateOrderInput
-    const result = await tradeService.createOrder(req, userId, req.body);
+    const result = await tradeService.createOrder(req, userId, req.body as CreateOrderInput);
 
     if (!result.ok) {
       if ('timeout' in result && result.timeout) {
@@ -66,7 +68,7 @@ class TradeController {
     }
 
     // Validation middleware ensures req.body.orderId exists and is valid
-    const { orderId } = req.body;
+    const { orderId } = req.body as CloseOrderInput;
 
     const result = await tradeService.closeOrder(req, userId, orderId);
 
