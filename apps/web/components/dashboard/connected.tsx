@@ -23,6 +23,8 @@ import {
   selectLastMarketUpdate,
   selectLiveOpenOrders,
   selectMarketConnected,
+  selectOpenLoading,
+  selectClosedLoading,
   selectSelectedAsset,
   selectSelectedSymbol,
   selectSortedAssets,
@@ -40,6 +42,7 @@ import {
   tradeSelected,
 } from '@/lib/store/slices/uiSlice';
 import { KpiCards } from './KpiCards';
+import { KpiCardsSkeleton, OrderTicketSkeleton } from './LoadingSkeletons';
 import { MarketCards } from './MarketCards';
 import { OrderTicket } from './OrderTicket';
 import { PriceChart } from './PriceChart';
@@ -147,6 +150,10 @@ export function DashboardPageHeader({ name }: { name: string }): ReactElement {
 
 export function DashboardKpiCards(): ReactElement {
   const metrics = useAppSelector(selectAccountMetrics);
+  const balanceLoading = useAppSelector(selectBalanceLoading);
+  const openLoading = useAppSelector(selectOpenLoading);
+  const closedLoading = useAppSelector(selectClosedLoading);
+  if (balanceLoading || openLoading || closedLoading) return <KpiCardsSkeleton />;
   return (
     <KpiCards
       balance={metrics.balance}
@@ -199,6 +206,8 @@ export function DashboardOrderTicket({
   // Margin is the full notional the engine reserves (`orderCalculator.getMargin`).
   const estimate = estimateTicket(ticket, asset, freeMargin);
   const leverageNumber = estimate.leverage ?? Number.NaN;
+
+  if (!asset) return <OrderTicketSkeleton />;
 
   return (
     <OrderTicket
