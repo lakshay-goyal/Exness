@@ -1,35 +1,34 @@
-import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { isCanceledRequest } from '@/components/dashboard/format';
-import { sessionReset } from '../actions';
-import { requestBalance } from '../api';
-import type { AppThunkConfig } from '../types';
+import { createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
+import { describeError, isCanceledError } from '../errors';
+import type { TradingThunkConfig } from '../types';
+import { accountDataInvalidated } from './actions';
+import { sessionEnded, sessionStarted } from './session';
 
-type AccountState = {
-  token: string | null;
+export interface AccountState {
+  /** Cash available after open-position margin is reserved, as the engine reports it. */
   balance: number | null;
   /** True once the first balance response arrived; later polls refresh silently. */
   balanceLoaded: boolean;
+  /** Id of the request whose result is accepted; null when idle. */
   balanceRequestId: string | null;
-};
+  error: string | null;
+}
 
 const initialState: AccountState = {
-  token: null,
   balance: null,
   balanceLoaded: false,
   balanceRequestId: null,
+  error: null,
 };
 
-export const fetchBalance = createAsyncThunk<number | null, undefined, AppThunkConfig>(
+export const fetchBalance = createAsyncThunk<number, undefined, TradingThunkConfig>(
   'account/fetchBalance',
-  async (_, { getState, signal }) => {
-    const { token } = getState().account;
-    if (!token) return null;
-    return requestBalance(token, signal);
-  },
+  async (_, { getState, signal, extra }) =>
+    extra.gateway.fetchBalance({ token: getState().session.token, signal }),
   {
     condition: (_, { getState }) => {
-      const { token, balanceRequestId } = getState().account;
-      return Boolean(token) && balanceRequestId === null;
+      const state = getState();
+      return state.session.status === 'authenticated' && state.account.balanceRequestId === null;
     },
   },
 );
@@ -37,15 +36,9 @@ export const fetchBalance = createAsyncThunk<number | null, undefined, AppThunkC
 const accountSlice = createSlice({
   name: 'account',
   initialState,
-  reducers: {
-    tokenChanged(state, action: PayloadAction<string | null>) {
-      if (state.token === action.payload) return;
-      return { ...initialState, token: action.payload };
-    },
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(sessionReset, () => initialState)
       .addCase(fetchBalance.pending, (state, action) => {
         state.balanceRequestId = action.meta.requestId;
       })
@@ -53,18 +46,22 @@ const accountSlice = createSlice({
         if (state.balanceRequestId !== action.meta.requestId) return;
         state.balanceRequestId = null;
         state.balanceLoaded = true;
+        state.error = null;
         state.balance = Number.isFinite(action.payload) ? action.payload : null;
       })
       .addCase(fetchBalance.rejected, (state, action) => {
         if (state.balanceRequestId !== action.meta.requestId) return;
         state.balanceRequestId = null;
+        if (isCanceledError(action.error)) return;
         state.balanceLoaded = true;
         // Keep the last known balance on a transient failure instead of blanking the UI.
-        if (!isCanceledRequest(action.error))
-          console.warn('Balance is unavailable:', action.error.message);
-      });
+        state.error = describeError(action.error, 'Balance is unavailable');
+      })
+      .addCase(accountDataInvalidated, (state) => {
+        state.balanceRequestId = null;
+      })
+      .addMatcher(isAnyOf(sessionStarted, sessionEnded), () => initialState);
   },
 });
 
-export const { tokenChanged } = accountSlice.actions;
 export default accountSlice.reducer;

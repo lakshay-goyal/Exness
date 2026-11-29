@@ -15,7 +15,7 @@ argument-hint: "<METHOD /api/v1/path — what it does>"
    - `features/<area>/services/<area>.service.ts` — the decisions; business guards as named private methods; returns data or throws `ApiError.<factory>()` from `validation/error-handler.ts` (add a factory there if the status/message pair is new). Engine via `getEngineClient(req)`, DB via `getDb()`.
    - `features/<area>/controllers/<area>.controller.ts` — `asyncHandler` arrow property: read input, call one service method, `ResponseWriter.success(...)`.
    - Route in `features/<area>/<area>.routes.ts` (new areas) or the existing router: `authMiddleware` → `validateBody|Query|Params(schema)` → controller. New router: add the path to `API_ROUTES` in `packages/config/src/constant/index.ts` and `app.use` it in `app/backend-application.ts` `configureRoutes`.
-5. **Client.** Add the call where its consumer lives: `TradingApiClient` in `packages/api-client` (mobile) and/or `apps/web/lib/store/api.ts` thunk (web).
+5. **Client.** Add the call where its consumer lives: `TradingApiClient` in `packages/api-client` (mobile) and/or `apps/web/lib/store/api.ts` (web). If the store needs it, add a `TradingGateway` method in `packages/state/src/gateway.ts` and implement it in both gateways.
 6. **Test.** `features/<area>/services/<area>.service.test.ts` with `bun test`: happy path plus one test per failure status, engine/DB replaced by fakes. Then run § Verify quick for `backend`, `@repo/types`, and the client package. Done when all print clean.
 
 Reply with the files changed, the contract (method, path, statuses), and verify results. Touch only the layers listed; README API section updates in the same change if it lists routes.

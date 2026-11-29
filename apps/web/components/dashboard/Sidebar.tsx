@@ -22,11 +22,11 @@ import {
   formatMarketPrice,
   formatSignedCurrency,
   formatSignedPercent,
-  getLiveAssetCandidates,
   getMarketCode,
   initialsFromEmail,
 } from './format';
 import { sessionChangePct } from './TickerStrip';
+import { isSameMarket } from '@repo/state';
 import type { CryptoAsset, OpenOrder, PriceHistory } from './types';
 import { CoinGlyph, DeltaPill, LiveDot, Sparkline } from './ui';
 
@@ -138,7 +138,7 @@ export function Sidebar({
   const positionsBySymbol = useMemo(() => {
     const map = new Map<string, { count: number; pnl: number }>();
     for (const asset of assets) {
-      const mine = positions.filter((p) => getLiveAssetCandidates(p.symbol).includes(asset.symbol));
+      const mine = positions.filter((p) => isSameMarket(p.symbol, asset.symbol));
       if (mine.length) {
         map.set(asset.symbol, {
           count: mine.length,

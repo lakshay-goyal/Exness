@@ -82,7 +82,26 @@ container never sleeps. The minute cron calls `/health`, which also starts the
 container after a deploy, host maintenance or a crash. `core-entrypoint.sh`
 exits if either process dies, so the container restarts cleanly.
 
-## 4. Verification done for this migration
+## 4. Client state
+
+Web and mobile share one Redux Toolkit model, `packages/state` (`@repo/state`):
+
+```
+component / screen ──▶ typed hooks ──▶ @repo/state thunks ──▶ TradingGateway ──▶ Backend /api/v1
+                                         ▲     │                 web:    lib/store/api.ts (axios)
+Binance bookTicker ──▶ startMarketFeed ──┘     ▼                 mobile: src/lib/trading-api.ts (@repo/api-client)
+   (ticks batched every 150 ms)        slices: session · account · market · trades · ticket
+                                       selectors: live marks, PnL, margin (trading-core rules)
+```
+
+- Each app builds its store with `createTradingStore(gateway, reducer)`; web adds a `ui` slice.
+- `useMarketFeed` (one socket, batched ticks, reconnect with backoff) and `useTradeSync`
+  (3 s poll, restarts per session, aborts in-flight requests, paused when mobile is backgrounded)
+  run once at the dashboard root.
+- `sessionStarted` / `sessionEnded` reset every user-scoped slice; responses that land after a
+  session change are dropped by request id.
+
+## 5. Verification done for this migration
 
 Everything below ran locally with no cloud credentials. Convex ran as an
 anonymous local backend and a Redis container stood in for Upstash.
