@@ -14,7 +14,7 @@ const env = (): Env => {
 };
 
 /** Reads a validated environment setting, throwing if a required value is absent. */
-export const requireEnv = (key: RequiredKey): string => {
+const requireEnv = (key: RequiredKey): string => {
   const value = env()[key];
   if (value === undefined) {
     throw new Error(`Missing required environment variable: ${key}`);

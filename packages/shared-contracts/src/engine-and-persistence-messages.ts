@@ -8,9 +8,7 @@ export const ENGINE_COMMAND_NAMES = [
   'getCloseOrders',
 ] as const;
 
-export type EngineCommandName = (typeof ENGINE_COMMAND_NAMES)[number];
-
-export interface CorrelatedStreamMessage {
+interface CorrelatedStreamMessage {
   requestId?: string;
   correlationId?: string;
 }
@@ -62,7 +60,7 @@ export interface EngineResponse extends CorrelatedStreamMessage {
 
 // Persistence events: engine -> Upstash stream `stream:dbStorage` -> DBstorage
 // -> Convex. Times are epoch milliseconds.
-export interface ClosedOrderEvent {
+interface ClosedOrderEvent {
   orderId: string;
   userId: string;
   symbol: string;

@@ -57,5 +57,3 @@ export const {
   tradeSelected,
 } = uiSlice.actions;
 export default uiSlice.reducer;
-
-export type { OrdersTab } from '@repo/shared-contracts/web-trading-client/lib/store/slices/uiSlice';

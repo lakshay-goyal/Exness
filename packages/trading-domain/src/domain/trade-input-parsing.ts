@@ -40,7 +40,6 @@ const parsePositiveInteger = (value: unknown): number | null => {
 export const tradeInputValidator = {
   parseOrderSide,
   parsePositiveNumber,
-  parseNonNegativeNumber,
   parseOptionalPositiveNumber,
   parseOptionalNonNegativeNumber,
   parsePositiveInteger,

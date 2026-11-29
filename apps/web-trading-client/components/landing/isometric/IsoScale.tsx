@@ -169,7 +169,7 @@ function Coin({ u, x, y, z }: { u: string; x: number; y: number; z: number }): R
  * Balance scale drawn around the world origin (ground at z=0).
  * Exported so the Offerings card can reuse it at a different framing.
  */
-export function ScaleGroup({ u, pole = 100 }: { u: string; pole?: number }): ReactElement {
+function ScaleGroup({ u, pole = 100 }: { u: string; pole?: number }): ReactElement {
   const pivotZ = 16 + pole;
   const P = iso(0, 0, pivotZ);
   const shadowL = isoEllipse(-ARM + 26, 10, 0, PAN_R);

@@ -6,7 +6,7 @@ import type {
 } from '@repo/shared-contracts/web-trading-client/components/landing/isometric/isometric';
 
 export const COS30 = Math.cos(Math.PI / 6); // 0.866
-export const SIN30 = 0.5;
+const SIN30 = 0.5;
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
@@ -104,13 +104,6 @@ export function planeMatrix(plane: 'top' | 'left' | 'right', at: Vec3): string {
     right: `${c} -0.5 0 1`,
   };
   return `matrix(${basis[plane]} ${ox} ${oy})`;
-}
-
-/** Screen-space delta for moving `dist` units along a world axis. */
-export function axisDelta(axis: 'x' | 'y' | 'z', dist: number): Vec2 {
-  if (axis === 'x') return [round(dist * COS30), round(dist * SIN30)];
-  if (axis === 'y') return [round(-dist * COS30), round(dist * SIN30)];
-  return [0, -dist];
 }
 
 /** Sanitise React's useId output for use inside url(#…) references. */

@@ -2,8 +2,6 @@ import { fileURLToPath } from 'node:url';
 
 import pluginNext from '@next/eslint-plugin-next';
 
-import { config as reactConfig } from './react-internal.js';
-
 export const nextPlugin = { '@next/next': pluginNext };
 
 export const nextRules = [
@@ -19,5 +17,3 @@ export const nextRules = [
     },
   },
 ];
-
-export const nextJsConfig = [...reactConfig, ...nextRules];

@@ -11,11 +11,9 @@
   "dependencies": {
     "@repo/platform-config": "workspace:*",
     "@repo/trading-database": "workspace:*",
-    "@repo/shared-contracts": "workspace:*",
     "@repo/runtime-validation": "workspace:*"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "latest",
     "typescript": "^5.9.2"

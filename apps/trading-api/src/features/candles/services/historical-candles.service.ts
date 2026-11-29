@@ -23,10 +23,6 @@ class HistoricalCandlesService {
     console.info('✅ Candle service initialized (using Binance Kline API)');
   }
 
-  getAllowedIntervals() {
-    return allowedIntervals;
-  }
-
   mapToBinanceSymbol(inputSymbol: string) {
     return symbolMapping[inputSymbol] || inputSymbol;
   }

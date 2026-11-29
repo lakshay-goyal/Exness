@@ -4,8 +4,8 @@ import { marketSymbolMapper } from '@repo/trading-domain';
 
 import type { MarketTick } from '../trading-view-models';
 
-export const MAX_HISTORY_SAMPLES = 80;
-export const DEFAULT_SYMBOL = 'BTC_USDC_PERP';
+const MAX_HISTORY_SAMPLES = 80;
+const DEFAULT_SYMBOL = 'BTC_USDC_PERP';
 
 const initialState: MarketState = {
   assets: {},
@@ -83,5 +83,3 @@ const marketSlice = createSlice({
 
 export const { ticksReceived, historySampled, symbolSelected } = marketSlice.actions;
 export default marketSlice.reducer;
-
-export type { MarketState } from '@repo/shared-contracts/trading-client-state/slices/market-quotes-slice';

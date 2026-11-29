@@ -80,9 +80,7 @@ const isWithinSlippage = (
 };
 
 export const priceNormalizer = {
-  normalizePriceValue,
   normalizeStreamPriceValue,
-  normalizePriceUpdate,
   upsertPrice,
   findPriceForSymbol,
   getExitPrice,

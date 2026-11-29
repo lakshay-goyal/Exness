@@ -2,8 +2,6 @@ import pluginReact from 'eslint-plugin-react';
 import pluginReactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
-import { config as baseConfig } from './base.js';
-
 export const reactRules = [
   pluginReact.configs.flat.recommended,
   pluginReact.configs.flat['jsx-runtime'],
@@ -21,5 +19,3 @@ export const reactRules = [
     },
   },
 ];
-
-export const config = [...baseConfig, ...reactRules];

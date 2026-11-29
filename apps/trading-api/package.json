@@ -15,14 +15,12 @@
     "@cloudflare/containers": "0.3.7",
     "@repo/platform-config": "workspace:*",
     "@repo/trading-database": "workspace:*",
-    "@repo/trading-domain": "workspace:*",
     "@repo/shared-contracts": "workspace:*",
     "@repo/email-notifications": "workspace:*",
     "better-auth": "^1.6.11",
     "@repo/runtime-validation": "workspace:*"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "latest",
     "typescript": "^5.9.2",

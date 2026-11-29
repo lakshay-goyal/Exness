@@ -15,6 +15,5 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 
 export type {
   AppDispatch,
-  AppStore,
   RootState,
 } from '@repo/shared-contracts/mobile-trading-client/lib/store';

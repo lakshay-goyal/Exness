@@ -38,10 +38,6 @@ const symbolMapping: Record<string, string> = {
 class BinanceKlineService {
   private readonly baseUrl = 'https://fapi.binance.com';
 
-  getAllowedIntervals(): string[] {
-    return allowedIntervals;
-  }
-
   mapToBinanceSymbol(inputSymbol: string): string {
     const upperSymbol = inputSymbol.toUpperCase();
     if (symbolMapping[upperSymbol]) {

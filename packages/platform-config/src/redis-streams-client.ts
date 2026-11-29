@@ -99,7 +99,4 @@ export type { RedisStreamsClient };
 export const createRedisStreamsClient = (url: string): RedisStreamsClient =>
   new RedisStreamsClient(url);
 
-export type {
-  ReadGroupOptions,
-  StreamEntry,
-} from '@repo/shared-contracts/platform-config/redis-streams-client';
+export type { StreamEntry } from '@repo/shared-contracts/platform-config/redis-streams-client';

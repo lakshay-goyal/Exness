@@ -1,17 +1,14 @@
 export const supportedSymbols = ['btc', 'sol', 'eth'] as const;
 export type SupportedSymbol = (typeof supportedSymbols)[number];
 
-export const supportedMarketAssets = ['BTC_USDC_PERP', 'ETH_USDC_PERP', 'SOL_USDC_PERP'] as const;
-export type SupportedMarketAsset = (typeof supportedMarketAssets)[number];
+export type SupportedMarketAsset = 'BTC_USDC_PERP' | 'ETH_USDC_PERP' | 'SOL_USDC_PERP';
 
-export const orderSides = ['buy', 'sell'] as const;
-export type OrderSide = (typeof orderSides)[number];
+export type OrderSide = 'buy' | 'sell';
 
 export const closeReasons = ['manual', 'take_profit', 'stop_loss'] as const;
 export type CloseReason = (typeof closeReasons)[number];
 
-export const candleIntervals = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'] as const;
-export type CandleInterval = (typeof candleIntervals)[number];
+export type CandleInterval = '1m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1d';
 
 export interface TradingUser {
   userId: string;
@@ -29,14 +26,6 @@ export interface PriceUpdate {
   updatedAt?: number;
 }
 
-export interface LatestPrice {
-  asset: string;
-  price: number;
-  bid: number;
-  ask: number;
-  decimal?: number;
-}
-
 export interface OpenOrder {
   userId: string;
   orderId: string;
@@ -49,11 +38,6 @@ export interface OpenOrder {
   stippage?: number | null;
   openPrice: number;
   openTime: Date;
-}
-
-export interface EnhancedOpenOrder extends OpenOrder {
-  currentPrice: number;
-  status: 'open';
 }
 
 export interface ClosedOrder {
@@ -138,10 +122,4 @@ export interface CreateTradePayload {
   slippage?: number;
   takeProfit?: number;
   stopLoss?: number;
-}
-
-export interface TradingProfileData {
-  balance: number;
-  openTrades: BackendOpenTrade[];
-  closedTrades: BackendClosedTrade[];
 }

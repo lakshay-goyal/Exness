@@ -26,8 +26,3 @@ const sessionSlice = createSlice({
 
 export const { sessionStarted, sessionEnded, sessionUserUpdated } = sessionSlice.actions;
 export default sessionSlice.reducer;
-
-export type {
-  SessionState,
-  SessionStatus,
-} from '@repo/shared-contracts/trading-client-state/slices/authenticated-session-slice';

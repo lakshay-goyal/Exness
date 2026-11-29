@@ -1,0 +1,42 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // Private workspace exports must have a consumer, including barrel exports.
+  "includeEntryExports": true,
+  "ignoreIssues": {
+    "packages/trading-database/convex/**": ["exports", "types"],
+    // The Next.js compiler plugin resolves in the consuming app workspace.
+    "packages/typescript-config/nextjs.json": ["unresolved"],
+  },
+  // Worker declarations are generated outside Knip's framework plugins.
+  "ignore": ["**/worker-configuration.d.ts"],
+  "workspaces": {
+    ".": { "entry": ["scripts/*.ts"] },
+    "apps/*": { "includeEntryExports": false },
+    "apps/mobile-trading-client": {
+      "includeEntryExports": false,
+      // Inspect Metro's imports statically; evaluating NativeWind's config loads
+      // the root Tailwind v4 instead of this app's Tailwind v3 under Knip.
+      "metro": false,
+      "babel": true,
+      "ignoreDependencies": [
+        // NativeWind's JSX/Babel transform imports this runtime automatically.
+        "react-native-css-interop",
+        // Knip infers OTA updates by default; this app does not configure them.
+        "expo-updates",
+      ],
+      "entry": ["metro.config.cjs"],
+    },
+    "apps/trading-api": {
+      "includeEntryExports": false,
+      // Runtime builtin exposed by Cloudflare Workers, not an npm package.
+      "ignoreDependencies": ["cloudflare"],
+    },
+    "packages/automated-tests": {
+      "entry": ["**/*.test.ts"],
+    },
+    "packages/trading-database": {
+      // These functions are invoked remotely through Convex's generated API.
+      "convex": { "entry": ["convex/**/*.ts"] },
+    },
+  },
+}

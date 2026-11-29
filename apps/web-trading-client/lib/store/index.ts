@@ -11,6 +11,5 @@ export const makeStore = () => createTradingStore(webTradingGateway, rootReducer
 
 export type {
   AppDispatch,
-  AppStore,
   RootState,
 } from '@repo/shared-contracts/web-trading-client/lib/store/index';

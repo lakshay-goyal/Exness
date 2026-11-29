@@ -23,7 +23,7 @@ export const BASE_URL = openapiSpec.servers[0]?.url ?? '/api/v1';
 
 const isObj = (v: unknown): v is Schema => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-export const slugify = (s: string): string =>
+const slugify = (s: string): string =>
   s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -47,7 +47,7 @@ function typeOf(schema: unknown): string {
   return typeof s.format === 'string' ? `${t} · ${s.format}` : t;
 }
 
-export function exampleOf(schema: unknown, depth = 0): unknown {
+function exampleOf(schema: unknown, depth = 0): unknown {
   const s = resolve(schema);
   if (depth > 6) return null;
   if (s.example !== undefined) return s.example;
@@ -169,5 +169,4 @@ export type {
   Endpoint,
   EndpointGroup,
   Field,
-  ResponseInfo,
 } from '@repo/shared-contracts/web-trading-client/components/docs/endpoint-data';

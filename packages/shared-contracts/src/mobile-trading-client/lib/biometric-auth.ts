@@ -1,4 +1,4 @@
-export type BiometricKind = 'face' | 'fingerprint' | 'iris' | 'biometric';
+type BiometricKind = 'face' | 'fingerprint' | 'iris' | 'biometric';
 
 export interface BiometricAvailability {
   isAvailable: boolean;
@@ -8,7 +8,7 @@ export interface BiometricAvailability {
   prompt: string;
 }
 
-export type LocalAuthenticationResult = { success: true } | { success: false; error?: string };
+type LocalAuthenticationResult = { success: true } | { success: false; error?: string };
 
 export interface LocalAuthenticationModule {
   hasHardwareAsync: () => Promise<boolean>;

@@ -10,7 +10,6 @@ import type {
   CreateTradePayload,
   CreateTradeResponse,
   OpenOrdersResponse,
-  TradingProfileData,
 } from '@repo/shared-contracts';
 import type {
   ErrorResponse,
@@ -39,15 +38,6 @@ export class TradingApiClient {
 
   constructor(private readonly options: TradingApiClientOptions) {
     this.fetcher = options.fetcher ?? fetch;
-  }
-
-  async fetchTradingProfileData(): Promise<TradingProfileData> {
-    const [balance, openTrades, closedTrades] = await Promise.all([
-      this.fetchBalance(),
-      this.fetchOpenTrades(),
-      this.fetchClosedTrades(),
-    ]);
-    return { balance, openTrades, closedTrades };
   }
 
   /** Cash available after open-position margin is reserved. Throws when the backend sends no number. */
@@ -186,7 +176,4 @@ export class TradingApiClient {
   }
 }
 
-export type {
-  AccessTokenProvider,
-  TradingApiClientOptions,
-} from '@repo/shared-contracts/trading-api-client/features/trading/trading-api-client';
+export type { TradingApiClientOptions } from '@repo/shared-contracts/trading-api-client/features/trading/trading-api-client';

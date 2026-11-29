@@ -139,7 +139,7 @@ schemas from drifting back into application code.
 
 - [Bun](https://bun.sh) ≥ 1.2
 - Docker + Docker Compose
-- Node.js ≥ 18 (for tooling)
+- Node.js 20.19+ (20.x) or 22.12+ (for tooling, including Knip)
 
 Clone and configure:
 
@@ -245,14 +245,15 @@ Use Bun 1.3.14 (the development/CI version in `packageManager`) from the reposit
 workspace and the maintenance scripts; workspace `lint` commands use the same rules.
 Warnings fail the check. The shared presets live in `packages/eslint-config`.
 
-| Command                | Purpose                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| `bun run check`        | Check formatting, lint, TypeScript, and all unit/architecture tests |
-| `bun run lint`         | Check JavaScript and TypeScript across the repository               |
-| `bun run lint:fix`     | Apply automatic ESLint fixes, including import ordering             |
-| `bun run format`       | Format all supported source, config, and documentation files        |
-| `bun run format:check` | Verify formatting without modifying files                           |
-| `bun run check-types`  | Type-check apps, shared packages, and maintenance scripts           |
+| Command                  | Purpose                                                             |
+| ------------------------ | ------------------------------------------------------------------- |
+| `bun run check`          | Check formatting, lint, TypeScript, and all unit/architecture tests |
+| `bun run lint`           | Check JavaScript, TypeScript, and dead code across all workspaces   |
+| `bun run lint:dead-code` | Report unused files, exports, types, and dependencies               |
+| `bun run lint:fix`       | Apply automatic ESLint fixes, including import ordering             |
+| `bun run format`         | Format all supported source, config, and documentation files        |
+| `bun run format:check`   | Verify formatting without modifying files                           |
+| `bun run check-types`    | Type-check apps, shared packages, and maintenance scripts           |
 
 Run `bun run lint:fix` followed by `bun run format` before committing. ESLint
 checks unused variables and parameters, explicit `any`, unsafe type operations,
@@ -261,6 +262,17 @@ imports/exports. Named contracts belong in `@repo/shared-contracts`; focused and
 unit tests are rejected. Prefix deliberately unused callback parameters with `_`. Handle
 asynchronous errors explicitly; use `void` only when deliberately discarding a
 promise whose errors are already handled. Type-only dependencies use `import type`.
+
+Knip runs from the root as part of `lint`, `lint:fix`, and `check`, so both CI
+workflows reject unused files, exports, types, and dependency declarations. Run
+`bun run lint:dead-code` for just this check. The workspace settings in
+`knip.jsonc` account for Next.js/Expo routes, Bun entry points, tests, and remotely
+invoked Convex functions. Generated Convex exports and framework lifecycle hooks
+must remain available even when there is no ordinary import of them. Add a
+specific, documented entry point when introducing another dynamic loader; do
+not suppress findings with broad source exclusions. Static analysis cannot prove
+that every branch or remotely invoked function is unused. TypeScript also rejects
+unused locals and parameters through the shared base configuration.
 
 Prettier owns formatting and Tailwind class ordering. Its rules are in
 `.prettierrc`; `.editorconfig` sets matching whitespace defaults for editors.

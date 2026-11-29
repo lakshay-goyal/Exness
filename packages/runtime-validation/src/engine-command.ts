@@ -53,7 +53,7 @@ const GetUserOrdersCommandSchema = z.object({
   userId: id,
 });
 
-export const EngineCommandSchema = z.union([
+const EngineCommandSchema = z.union([
   CreateUserCommandSchema,
   CreateOrderCommandSchema,
   CloseOrderCommandSchema,
