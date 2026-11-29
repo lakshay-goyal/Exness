@@ -4,11 +4,13 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { PressablesConfig } from 'pressto';
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Provider } from 'react-redux';
 
 import { getKeyboardControllerPackage } from '@/lib/keyboard-controller';
+import { makeStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({
@@ -17,26 +19,31 @@ SplashScreen.setOptions({
 });
 
 export default function RootLayout() {
+  // One store for the app's lifetime (session, quotes, trades, ticket).
+  const [store] = useState(makeStore);
+
   useEffect(() => {
     SystemUI.setBackgroundColorAsync('#ffffff');
     SplashScreen.hideAsync();
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <PressablesConfig
-        animationConfig={{ damping: 24, mass: 0.7, stiffness: 320 }}
-        animationType="spring"
-        config={{ activeOpacity: 0.86, minScale: 0.975 }}
-        defaultProps={{ rippleColor: 'transparent' }}
-      >
-        <SafeAreaProvider>
-          <KeyboardControllerProvider>
-            <Stack screenOptions={{ headerShown: false }} />
-          </KeyboardControllerProvider>
-        </SafeAreaProvider>
-      </PressablesConfig>
-    </GestureHandlerRootView>
+    <Provider store={store}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <PressablesConfig
+          animationConfig={{ damping: 24, mass: 0.7, stiffness: 320 }}
+          animationType="spring"
+          config={{ activeOpacity: 0.86, minScale: 0.975 }}
+          defaultProps={{ rippleColor: 'transparent' }}
+        >
+          <SafeAreaProvider>
+            <KeyboardControllerProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+            </KeyboardControllerProvider>
+          </SafeAreaProvider>
+        </PressablesConfig>
+      </GestureHandlerRootView>
+    </Provider>
   );
 }
 

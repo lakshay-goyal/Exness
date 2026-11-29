@@ -28,6 +28,20 @@ interface ErrorResponse {
   error?: string;
 }
 
+/**
+ * The backend wraps every success as `{ success: true, data, message }`
+ * (`apps/Backend/src/utils/response-writer.ts`). Callers read the payload, so
+ * the envelope is removed here; an unwrapped body passes through unchanged.
+ */
+const CONTENT_TYPE = 'content-type';
+
+const unwrapEnvelope = (body: unknown): unknown => {
+  if (body !== null && typeof body === 'object' && 'success' in body && 'data' in body) {
+    return (body as { data: unknown }).data;
+  }
+  return body;
+};
+
 export class TradingApiClient {
   private readonly fetcher: typeof fetch;
 
@@ -36,20 +50,47 @@ export class TradingApiClient {
   }
 
   async fetchTradingProfileData(): Promise<TradingProfileData> {
-    const token = await this.getAccessToken();
-    const [balanceResponse, openResponse, closedResponse] = await Promise.all([
-      this.authenticatedRequest<BalanceResponse>('/api/v1/balance', token),
-      this.authenticatedRequest<OpenOrdersResponse>('/api/v1/trade/open', token),
-      this.authenticatedRequest<ClosedOrdersResponse>('/api/v1/trade/close', token),
+    const [balance, openTrades, closedTrades] = await Promise.all([
+      this.fetchBalance(),
+      this.fetchOpenTrades(),
+      this.fetchClosedTrades(),
     ]);
+    return { balance, openTrades, closedTrades };
+  }
 
-    const balanceValue = Number(balanceResponse.message);
+  /** Cash available after open-position margin is reserved. Throws when the backend sends no number. */
+  async fetchBalance(signal?: AbortSignal): Promise<number> {
+    const token = await this.getAccessToken();
+    const response = await this.authenticatedRequest<BalanceResponse>(
+      '/api/v1/balance',
+      token,
+      signal,
+    );
+    const balance = Number(response.message);
+    if (response.message === undefined || !Number.isFinite(balance)) {
+      throw new Error('Balance is unavailable');
+    }
+    return balance;
+  }
 
-    return {
-      balance: Number.isFinite(balanceValue) ? balanceValue : 0,
-      openTrades: parseArray<BackendOpenTrade>(openResponse.message),
-      closedTrades: parseArray<BackendClosedTrade>(closedResponse.message),
-    };
+  async fetchOpenTrades(signal?: AbortSignal): Promise<BackendOpenTrade[]> {
+    const token = await this.getAccessToken();
+    const response = await this.authenticatedRequest<OpenOrdersResponse>(
+      '/api/v1/trade/open',
+      token,
+      signal,
+    );
+    return parseArray<BackendOpenTrade>(response.message);
+  }
+
+  async fetchClosedTrades(signal?: AbortSignal): Promise<BackendClosedTrade[]> {
+    const token = await this.getAccessToken();
+    const response = await this.authenticatedRequest<ClosedOrdersResponse>(
+      '/api/v1/trade/close',
+      token,
+      signal,
+    );
+    return parseArray<BackendClosedTrade>(response.message);
   }
 
   async createTrade(payload: CreateTradePayload): Promise<CreateTradeResponse> {
@@ -83,11 +124,16 @@ export class TradingApiClient {
     return token;
   }
 
-  private async authenticatedRequest<T>(path: string, token: string): Promise<T> {
+  private async authenticatedRequest<T>(
+    path: string,
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<T> {
     return this.request<T>(path, {
       headers: {
         authorization: `Bearer ${token}`,
       },
+      signal,
     });
   }
 
@@ -100,7 +146,7 @@ export class TradingApiClient {
       method: 'POST',
       headers: {
         authorization: `Bearer ${token}`,
-        contentType: 'application/json',
+        [CONTENT_TYPE]: 'application/json',
       },
       body: JSON.stringify(body),
     });
@@ -108,7 +154,7 @@ export class TradingApiClient {
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headersInit: Record<string, string> = {};
-    
+
     const { headers: optionsHeaders } = this.options;
     if (optionsHeaders !== undefined && typeof optionsHeaders === 'object') {
       if (Symbol.iterator in optionsHeaders) {
@@ -144,6 +190,6 @@ export class TradingApiClient {
       throw new Error(message);
     }
 
-    return (await response.json()) as T;
+    return unwrapEnvelope((await response.json()) as unknown) as T;
   }
 }

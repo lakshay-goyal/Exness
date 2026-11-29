@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import axios from 'axios';
 import { createChart, ColorType, CrosshairMode, LineStyle, LineType } from 'lightweight-charts';
 import type {
   CandlestickData,
@@ -12,28 +11,18 @@ import type {
   Time,
   UTCTimestamp,
 } from 'lightweight-charts';
-import type { Candle } from '@repo/types';
+import { isCanceledError, isSameMarket } from '@repo/state';
 import { Activity, ChartCandlestick, ChartSpline } from 'lucide-react';
-import { backendRequestHeaders, getBackendUrl } from '@/lib/backend-api';
+import { requestCandles } from '@/lib/store/api';
 import {
   cx,
   formatMarketPrice,
   formatSignedCurrency,
   formatSignedPercent,
-  getLiveAssetCandidates,
   getMarketCode,
-  isCanceledRequest,
 } from './format';
 import { intervalSeconds, type CryptoAsset, type OpenOrder, type Timeframe } from './types';
 import { CoinGlyph, DeltaPill, LiveDot, Panel, Segmented } from './ui';
-
-type CandleResponse = {
-  data?:
-    | Candle[]
-    | {
-        data?: Candle[];
-      };
-};
 
 type ChartMode = 'curve' | 'candles';
 
@@ -47,35 +36,6 @@ type HoverState = {
   y: number;
   width: number;
 };
-
-const toChartCandle = (candle: Candle): CandlestickData => ({
-  open: Number(candle.open),
-  high: Number(candle.high),
-  low: Number(candle.low),
-  close: Number(candle.close),
-  time: Math.floor(new Date(candle.time).getTime() / 1000) as UTCTimestamp,
-});
-
-/** Same request + parsing as before the redesign. Throws on failure. */
-async function requestCandles(assetName: string, interval: string): Promise<CandlestickData[]> {
-  const response = await axios.get<CandleResponse>(
-    `${getBackendUrl()}/api/v1/candles?symbol=${assetName}&interval=${interval}`,
-    {
-      headers: backendRequestHeaders,
-      timeout: 10000,
-    },
-  );
-
-  if (!Array.isArray(response.data.data)) {
-    const nested = response.data.data;
-    if (!Array.isArray(nested?.data)) {
-      throw new Error('Candle response did not include a data array');
-    }
-    return nested.data.map(toChartCandle);
-  }
-
-  return response.data.data.map(toChartCandle);
-}
 
 const CHART_COLORS = {
   text: '#71717a',
@@ -180,9 +140,7 @@ export function PriceChart({
   const marketPositions = useMemo(
     () =>
       selectedAsset
-        ? positions.filter((position) =>
-            getLiveAssetCandidates(position.symbol).includes(selectedAsset),
-          )
+        ? positions.filter((position) => isSameMarket(position.symbol, selectedAsset))
         : [],
     [positions, selectedAsset],
   );
@@ -408,6 +366,7 @@ export function PriceChart({
     setRangeOpen(null);
     setSeriesVersion((v) => v + 1);
     let isDisposed = false;
+    const candleRequest = new AbortController();
 
     chart.subscribeCrosshairMove((param) => {
       if (!param.time || !param.point) {
@@ -425,9 +384,9 @@ export function PriceChart({
       setError(null);
       let candles: CandlestickData[] | null = null;
       try {
-        candles = await requestCandles(selectedAsset, timeframe);
+        candles = await requestCandles(selectedAsset, timeframe, candleRequest.signal);
       } catch (chartError) {
-        if (!isCanceledRequest(chartError)) {
+        if (!isCanceledError(chartError)) {
           console.warn('Chart data is unavailable:', chartError);
         }
         if (!isDisposed) setError('Chart data is unavailable');
@@ -489,6 +448,7 @@ export function PriceChart({
 
     return () => {
       isDisposed = true;
+      candleRequest.abort();
       observer.disconnect();
       seriesRef.current = null;
       lastCandleRef.current = null;

@@ -90,6 +90,7 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 | `@repo/types`                                                             | Shared DTOs, engine command/response and persistence-event shapes, symbols & intervals |
 | `@repo/trading-core`                                                      | Trading domain logic — margin, P/L, TP/SL math, validation                             |
 | `@repo/api-client`                                                        | Platform-neutral backend client shared by web and mobile                               |
+| `@repo/state`                                                             | Redux Toolkit state shared by web and mobile: session, quotes, trades, ticket, feeds   |
 | `@repo/db`                                                                | Convex schema + functions (`convex/`) and the server-side Convex client                |
 | `@repo/ui`                                                                | Shared React components (Tailwind)                                                     |
 | `@repo/utils`                                                             | Email notifications (Nodemailer), helpers                                              |

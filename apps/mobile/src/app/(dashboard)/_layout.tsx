@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect, Stack, router } from 'expo-router';
+import { selectIsAuthenticated, sessionEnded, sessionStarted } from '@repo/state';
 
 import { DashboardTabsProvider } from '@/components/HelloWorldScreen';
-import {
-  logoutMobileSession,
-  MobileSessionResponse,
-  restoreMobileSession,
-} from '@/lib/mobile-auth-api';
+import { logoutMobileSession, restoreMobileSession } from '@/lib/mobile-auth-api';
+import { useAppDispatch, useAppSelector } from '@/lib/store';
 
 export default function DashboardLayout() {
-  const [user, setUser] = useState<MobileSessionResponse['user'] | null>(null);
+  const dispatch = useAppDispatch();
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  // Restore on every entry: the stored session may have changed (login, logout, refresh).
   const [isSessionReady, setIsSessionReady] = useState(false);
 
   useEffect(() => {
@@ -19,29 +19,31 @@ export default function DashboardLayout() {
     restoreMobileSession()
       .then((session) => {
         if (!isMounted) return;
-        setUser(session?.user ?? null);
+        if (session) {
+          dispatch(
+            sessionStarted({ token: session.accessToken ?? session.token, user: session.user }),
+          );
+        } else {
+          dispatch(sessionEnded());
+        }
       })
       .catch(() => {
-        if (isMounted) {
-          setUser(null);
-        }
+        if (isMounted) dispatch(sessionEnded());
       })
       .finally(() => {
-        if (isMounted) {
-          setIsSessionReady(true);
-        }
+        if (isMounted) setIsSessionReady(true);
       });
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [dispatch]);
 
   const logout = useCallback(async () => {
     await logoutMobileSession();
-    setUser(null);
+    dispatch(sessionEnded());
     router.replace('/');
-  }, []);
+  }, [dispatch]);
 
   if (!isSessionReady) {
     return (
@@ -51,12 +53,12 @@ export default function DashboardLayout() {
     );
   }
 
-  if (!user) {
+  if (!isAuthenticated) {
     return <Redirect href="/" />;
   }
 
   return (
-    <DashboardTabsProvider onLogout={logout} user={user}>
+    <DashboardTabsProvider onLogout={logout}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen

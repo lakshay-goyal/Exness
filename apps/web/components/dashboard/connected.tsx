@@ -9,26 +9,29 @@
 import { useCallback, type ReactElement } from 'react';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 import {
+  estimateTicket,
   selectAccountMetrics,
   selectBalance,
   selectBalanceLoading,
   selectChartPositions,
-  selectClosingIds,
   selectCreatingOrder,
   selectDraftStopLoss,
   selectDraftTakeProfit,
+  selectFreeMargin,
   selectHistory,
+  selectIsClosing,
   selectLastMarketUpdate,
   selectLiveOpenOrders,
   selectMarketConnected,
   selectSelectedAsset,
   selectSelectedSymbol,
-  selectSelectedTrade,
   selectSortedAssets,
   selectTicket,
-} from '@/lib/store/selectors';
-import { symbolSelected } from '@/lib/store/slices/marketSlice';
-import { ticketFieldChanged, type TicketState } from '@/lib/store/slices/ticketSlice';
+  selectMarket,
+  ticketFieldChanged,
+  type TicketField,
+} from '@repo/state';
+import { selectSelectedTrade } from '@/lib/store/selectors';
 import {
   mobileNavSet,
   navChanged,
@@ -48,7 +51,7 @@ import type { CryptoAsset, Timeframe } from './types';
 
 function useSelectAsset(): (asset: CryptoAsset) => void {
   const dispatch = useAppDispatch();
-  return useCallback((asset: CryptoAsset) => dispatch(symbolSelected(asset.symbol)), [dispatch]);
+  return useCallback((asset: CryptoAsset) => dispatch(selectMarket(asset.symbol)), [dispatch]);
 }
 
 export function DashboardSidebar({
@@ -185,41 +188,36 @@ export function DashboardOrderTicket({
   const dispatch = useAppDispatch();
   const asset = useAppSelector(selectSelectedAsset);
   const ticket = useAppSelector(selectTicket);
-  const freeMargin = useAppSelector((state) => selectAccountMetrics(state).freeMargin);
+  const freeMargin = useAppSelector(selectFreeMargin);
   const loading = useAppSelector(selectCreatingOrder);
 
   const setField = useCallback(
-    (field: keyof TicketState) => (value: string) => dispatch(ticketFieldChanged({ field, value })),
+    (field: TicketField) => (value: string) => dispatch(ticketFieldChanged({ field, value })),
     [dispatch],
   );
 
-  const orderVolumeNumber = Number.parseFloat(ticket.volume) || 0;
-  const leverageNumber = Number.parseInt(ticket.leverage, 10);
-  const leverageIsValid = Number.isInteger(leverageNumber) && leverageNumber > 0;
-  const marginRequired = asset
-    ? (asset.price * orderVolumeNumber) / (leverageIsValid ? leverageNumber : 1)
-    : null;
-  const estimatedFreeMargin =
-    freeMargin !== null && marginRequired !== null ? freeMargin - marginRequired : null;
+  // Margin is the full notional the engine reserves (`orderCalculator.getMargin`).
+  const estimate = estimateTicket(ticket, asset, freeMargin);
+  const leverageNumber = estimate.leverage ?? Number.NaN;
 
   return (
     <OrderTicket
       asset={asset}
       orderVolume={ticket.volume}
       onOrderVolumeChange={setField('volume')}
-      orderVolumeNumber={orderVolumeNumber}
+      orderVolumeNumber={estimate.volume}
       leverage={ticket.leverage}
       onLeverageChange={setField('leverage')}
       leverageNumber={leverageNumber}
-      leverageIsValid={leverageIsValid}
+      leverageIsValid={estimate.leverage !== null}
       takeProfit={ticket.takeProfit}
       onTakeProfitChange={setField('takeProfit')}
       stopLoss={ticket.stopLoss}
       onStopLossChange={setField('stopLoss')}
       slippage={ticket.slippage}
       onSlippageChange={setField('slippage')}
-      marginRequired={marginRequired}
-      estimatedFreeMargin={estimatedFreeMargin}
+      marginRequired={estimate.marginRequired}
+      estimatedFreeMargin={estimate.freeMarginAfter}
       loading={loading}
       onSubmit={onSubmit}
     />
@@ -248,9 +246,7 @@ export function DashboardTradeDetails({
 }): ReactElement {
   const dispatch = useAppDispatch();
   const trade = useAppSelector(selectSelectedTrade);
-  const closing = useAppSelector((state) =>
-    trade ? selectClosingIds(state).includes(trade.id) : false,
-  );
+  const closing = useAppSelector((state) => (trade ? selectIsClosing(state, trade.id) : false));
   const onDismiss = useCallback(() => dispatch(tradeSelected(null)), [dispatch]);
   return (
     <TradeDetails

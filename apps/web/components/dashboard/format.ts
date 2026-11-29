@@ -1,6 +1,4 @@
 import { marketSymbolMapper, priceNormalizer } from '@repo/trading-core';
-import axios from 'axios';
-import type { CryptoAsset, OpenOrder } from './types';
 
 export const formatCurrency = (value?: number | null, digits = 2): string => {
   if (value === null || value === undefined || Number.isNaN(value)) return '--';
@@ -80,37 +78,7 @@ export const formatMarketPrice = (value?: number | null): string => {
   return formatNumber(normalizedValue, marketPriceDigits(normalizedValue));
 };
 
-export const getLiveAssetCandidates = (symbol: string): string[] =>
-  marketSymbolMapper.getLiveAssetCandidates(symbol);
-
 export const getMarketCode = (symbol: string): string => marketSymbolMapper.getMarketCode(symbol);
-
-export const findLiveAssetForOrder = (
-  order: OpenOrder,
-  liveData: Record<string, CryptoAsset>,
-): CryptoAsset | undefined => {
-  const candidates = getLiveAssetCandidates(order.symbol);
-  return candidates.map((candidate) => liveData[candidate]).find(Boolean);
-};
-
-export const getOrderPnl = (order: OpenOrder, currentPrice: number): number => {
-  return order.type === 'Buy'
-    ? (currentPrice - order.openPrice) * order.volume
-    : (order.openPrice - currentPrice) * order.volume;
-};
-
-export const getOrderMargin = (order: { volume: number; openPrice: number; leverage: number }) => {
-  const leverage = order.leverage > 0 ? order.leverage : 100;
-  return (order.volume * order.openPrice) / leverage;
-};
-
-export const isCanceledRequest = (error: unknown): boolean => {
-  return (
-    axios.isCancel(error) ||
-    (error instanceof Error &&
-      (error.name === 'CanceledError' || error.message.includes('canceled')))
-  );
-};
 
 /** "jane.doe@x.com" → "Jane" */
 export const displayNameFromEmail = (email?: string | null): string => {

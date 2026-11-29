@@ -13,13 +13,15 @@
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
-    "@repo/api-client": "workspace:*",
-    "@repo/trading-core": "workspace:*",
-    "@repo/types": "workspace:*",
     "@better-auth/expo": "^1.6.11",
     "@react-navigation/bottom-tabs": "^7.15.5",
     "@react-navigation/elements": "^2.9.10",
     "@react-navigation/native": "^7.1.33",
+    "@reduxjs/toolkit": "^2.15.0",
+    "@repo/api-client": "workspace:*",
+    "@repo/state": "workspace:*",
+    "@repo/trading-core": "workspace:*",
+    "@repo/types": "workspace:*",
     "better-auth": "^1.6.11",
     "expo": "~55.0.26",
     "expo-constants": "~55.0.16",
@@ -55,7 +57,8 @@
     "react-native-screens": "~4.23.0",
     "react-native-svg": "15.15.3",
     "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.7.4"
+    "react-native-worklets": "0.7.4",
+    "react-redux": "^9.3.1"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
