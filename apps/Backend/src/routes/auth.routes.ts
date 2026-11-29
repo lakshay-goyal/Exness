@@ -1,6 +1,7 @@
 import express from 'express';
 import { authController } from '../features/auth/controllers/auth.controller.js';
-import { validateBody, validateQuery } from '../validation/middleware.js';
+import { validateBody, validateHeaders, validateQuery } from '../validation/middleware.js';
+import { BearerAuthHeaderSchema } from '../validation/schemas/common.schemas.js';
 import {
   RefreshMobileTokenSchema,
   SetMobilePinSchema,
@@ -24,8 +25,8 @@ authRouter.post('/login', validateBody(LoginSchema), authController.login);
 
 authRouter.get('/verify', validateQuery(VerifyEmailLinkSchema), authController.verifyEmailLink);
 
-authRouter.post('/verify-user', authController.verifyUser);
+authRouter.post('/verify-user', validateHeaders(BearerAuthHeaderSchema), authController.verifyUser);
 
-authRouter.post('/ensure-user', authController.ensureUser);
+authRouter.post('/ensure-user', validateHeaders(BearerAuthHeaderSchema), authController.ensureUser);
 
 export default authRouter;

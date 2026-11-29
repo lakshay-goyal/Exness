@@ -25,6 +25,8 @@ export interface PriceUpdate {
   bidValue: number;
   askValue: number;
   decimal: number;
+  /** Epoch ms when the engine received this quote from the market feed. */
+  updatedAt?: number;
 }
 
 export interface LatestPrice {

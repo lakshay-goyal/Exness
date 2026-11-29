@@ -1,11 +1,14 @@
 import { z } from 'zod';
+import { ERROR_MESSAGES, VALIDATION } from '@repo/config';
 import {
+  IdSchema,
   SymbolSchema,
   OrderSideSchema,
   PositiveNumberSchema,
   PositiveIntegerSchema,
-  OptionalPositiveNumberSchema,
+  PriceSchema,
   NonNegativeNumberSchema,
+  QueryIntegerSchema,
 } from './common.schemas.js';
 
 /**
@@ -16,26 +19,40 @@ import {
 /**
  * Schema for POST /trade/create
  * Validates order creation request body
- * All fields are strictly typed for trading safety
+ * All fields are strictly typed and bounded for trading safety
  */
-export const CreateOrderSchema = z.object({
-  symbol: SymbolSchema,
-  type: OrderSideSchema,
-  quantity: PositiveNumberSchema,
-  leverage: PositiveIntegerSchema,
-  bid: PositiveNumberSchema,
-  ask: PositiveNumberSchema,
-  slippage: NonNegativeNumberSchema.optional(),
-  takeProfit: OptionalPositiveNumberSchema,
-  stopLoss: OptionalPositiveNumberSchema,
-});
+export const CreateOrderSchema = z
+  .object({
+    symbol: SymbolSchema,
+    type: OrderSideSchema,
+    quantity: PositiveNumberSchema.max(
+      VALIDATION.MAX_ORDER_QUANTITY,
+      ERROR_MESSAGES.QUANTITY_TOO_HIGH,
+    ),
+    leverage: PositiveIntegerSchema.max(
+      VALIDATION.MAX_LEVERAGE,
+      `Leverage must not exceed ${VALIDATION.MAX_LEVERAGE}`,
+    ),
+    bid: PriceSchema,
+    ask: PriceSchema,
+    slippage: NonNegativeNumberSchema.max(
+      VALIDATION.MAX_SLIPPAGE_PERCENT,
+      `Slippage must not exceed ${VALIDATION.MAX_SLIPPAGE_PERCENT}%`,
+    ).optional(),
+    takeProfit: PriceSchema.optional(),
+    stopLoss: PriceSchema.optional(),
+  })
+  .refine((order) => order.ask >= order.bid, {
+    message: 'Ask price must be greater than or equal to bid price',
+    path: ['ask'],
+  });
 
 /**
  * Schema for POST /trade/close
  * Validates order closing request body
  */
 export const CloseOrderSchema = z.object({
-  orderId: z.string().min(1, 'Order ID cannot be empty'),
+  orderId: IdSchema,
 });
 
 /**
@@ -43,16 +60,8 @@ export const CloseOrderSchema = z.object({
  * Query parameters for fetching orders (if pagination is needed in future)
  */
 export const GetOrdersQuerySchema = z.object({
-  limit: z
-    .string()
-    .optional()
-    .transform((val) => (val ? Number.parseInt(val, 10) : undefined))
-    .pipe(z.number().min(1).max(100).optional()),
-  offset: z
-    .string()
-    .optional()
-    .transform((val) => (val ? Number.parseInt(val, 10) : undefined))
-    .pipe(z.number().min(0).optional()),
+  limit: QueryIntegerSchema.pipe(z.number().min(1).max(100)).optional(),
+  offset: QueryIntegerSchema.optional(),
 });
 
 // Type exports for use in controllers and services

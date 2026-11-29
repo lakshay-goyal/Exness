@@ -10,8 +10,8 @@ A real-time cryptocurrency trading platform built as a Turborepo monorepo — we
 
 1. **Live market data** — web and mobile clients stream bid/ask prices directly from Binance bookTicker WebSockets
 2. **Order placement** — the Backend API (a Cloudflare Worker) forwards trade requests to the Engine over HTTP through a Durable Object
-3. **Execution** — the Engine (an always-on Cloudflare Container) matches orders in memory; margin and open positions are committed to Convex in one transaction
-4. **Risk monitoring** — the Engine subscribes to Binance bookTicker streams to trigger stop-loss / take-profit
+3. **Execution** — the Engine (an always-on Cloudflare Container) fills orders in memory at its own live Binance quote (the bid/ask a client sends is only the price the user saw, checked against their slippage tolerance; quotes older than 10 s are refused); margin and open positions are committed to Convex in one transaction
+4. **Risk monitoring** — the Engine subscribes to Binance bookTicker streams for execution prices and to trigger stop-loss / take-profit
 5. **Persistence** — the Engine publishes trade events to an Upstash Redis stream; DBstorage consumes them (consumer group, at-least-once) and writes trade history to Convex. On restart the Engine reloads users and open positions from Convex
 6. **Historical data** — candle/chart data is fetched on-demand from the Binance Kline API
 
@@ -61,13 +61,13 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 
 ### Applications
 
-| App | Path | Description | Port |
-| --- | --- | --- | --- |
-| **Web** | `apps/web` | Next.js trading frontend — TradingView-style charts, live order book, order management | 3001 |
-| **Mobile** | `apps/mobile` | Expo (React Native) trading app, shipped via EAS (outside the Cloudflare pipeline) | — |
-| **Backend** | `apps/Backend` | Express REST API — auth (JWT + Google OAuth via better-auth), balances, trades, candles. Runs as a Cloudflare Worker (`src/worker.ts`) or under Bun locally | 8000 |
-| **Engine** | `apps/Engine` | In-memory order execution, SL/TP monitoring via Binance bookTicker, HTTP RPC | 8080 |
-| **DBstorage** | `apps/DBstorage` | Consumes the Upstash/Redis stream, persists users and trade history to Convex | — |
+| App           | Path             | Description                                                                                                                                                 | Port |
+| ------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| **Web**       | `apps/web`       | Next.js trading frontend — TradingView-style charts, live order book, order management                                                                      | 3001 |
+| **Mobile**    | `apps/mobile`    | Expo (React Native) trading app, shipped via EAS (outside the Cloudflare pipeline)                                                                          | —    |
+| **Backend**   | `apps/Backend`   | Express REST API — auth (JWT + Google OAuth via better-auth), balances, trades, candles. Runs as a Cloudflare Worker (`src/worker.ts`) or under Bun locally | 8000 |
+| **Engine**    | `apps/Engine`    | In-memory order execution, SL/TP monitoring via Binance bookTicker, HTTP RPC                                                                                | 8080 |
+| **DBstorage** | `apps/DBstorage` | Consumes the Upstash/Redis stream, persists users and trade history to Convex                                                                               | —    |
 
 ### Web pages
 
@@ -84,16 +84,16 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 
 ### Shared packages
 
-| Package | Purpose |
-| --- | --- |
-| `@repo/config` | Lazy env config, constants; Redis streams at `@repo/config/streams` |
-| `@repo/types` | Shared DTOs, engine command/response and persistence-event shapes, symbols & intervals |
-| `@repo/trading-core` | Trading domain logic — margin, P/L, TP/SL math, validation |
-| `@repo/api-client` | Platform-neutral backend client shared by web and mobile |
-| `@repo/db` | Convex schema + functions (`convex/`) and the server-side Convex client |
-| `@repo/ui` | Shared React components (Tailwind) |
-| `@repo/utils` | Email notifications (Nodemailer), helpers |
-| `@repo/eslint-config`, `@repo/typescript-config`, `@repo/tailwind-config` | Shared tooling configs |
+| Package                                                                   | Purpose                                                                                |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `@repo/config`                                                            | Lazy env config, constants; Redis streams at `@repo/config/streams`                    |
+| `@repo/types`                                                             | Shared DTOs, engine command/response and persistence-event shapes, symbols & intervals |
+| `@repo/trading-core`                                                      | Trading domain logic — margin, P/L, TP/SL math, validation                             |
+| `@repo/api-client`                                                        | Platform-neutral backend client shared by web and mobile                               |
+| `@repo/db`                                                                | Convex schema + functions (`convex/`) and the server-side Convex client                |
+| `@repo/ui`                                                                | Shared React components (Tailwind)                                                     |
+| `@repo/utils`                                                             | Email notifications (Nodemailer), helpers                                              |
+| `@repo/eslint-config`, `@repo/typescript-config`, `@repo/tailwind-config` | Shared tooling configs                                                                 |
 
 ## 🚀 Getting Started
 
@@ -156,10 +156,10 @@ Engine, DBstorage, backend, web (static + `/api` proxy on one origin) and Redis 
 docker compose up -d --build
 ```
 
-| Service | URL |
-| --- | --- |
+| Service            | URL                   |
+| ------------------ | --------------------- |
 | Web app (+ `/api`) | http://localhost:3001 |
-| Backend API | http://localhost:8000 |
+| Backend API        | http://localhost:8000 |
 
 For Docker-based development with hot reload (bind-mounted source + `bun --watch`, no image rebuilds):
 
@@ -179,14 +179,14 @@ push to main (apps/mobile/** ignored)
   → wrangler deploy (apps/Backend)     → Worker (API + static web) + engine container
 ```
 
-| Piece | Runs on | Billing |
-| --- | --- | --- |
-| Web (Next.js static export) | Workers Static Assets | free |
-| Backend API (Express) | Cloudflare Worker (serverless) | included in Workers Paid ($5/mo) |
-| Engine + DBstorage | 1 always-on Cloudflare Container (`lite`) | ≈ $2–3/mo beyond the plan's included usage |
-| Database | Convex | free tier |
-| Event stream | Upstash Redis | free tier |
-| Terraform state | Cloudflare R2 | free tier |
+| Piece                       | Runs on                                   | Billing                                    |
+| --------------------------- | ----------------------------------------- | ------------------------------------------ |
+| Web (Next.js static export) | Workers Static Assets                     | free                                       |
+| Backend API (Express)       | Cloudflare Worker (serverless)            | included in Workers Paid ($5/mo)           |
+| Engine + DBstorage          | 1 always-on Cloudflare Container (`lite`) | ≈ $2–3/mo beyond the plan's included usage |
+| Database                    | Convex                                    | free tier                                  |
+| Event stream                | Upstash Redis                             | free tier                                  |
+| Terraform state             | Cloudflare R2                             | free tier                                  |
 
 About **$7–8/month** in total, compared with about $35/month for the old single EC2 instance. Setup, secrets and operations: [`infra/README.md`](infra/README.md). Design notes: [`infra/ARCHITECTURE.md`](infra/ARCHITECTURE.md).
 

@@ -1,8 +1,10 @@
 import type { Request, Response, NextFunction } from 'express';
-import { ZodError, type ZodType, type ZodIssue } from 'zod';
+import { ZodError, type ZodType } from 'zod';
 import ResponseWriter from '../utils/response-writer.js';
 
 type ValidationSource = 'body' | 'query' | 'params' | 'headers';
+
+type ZodIssue = ZodError['issues'][number];
 
 const formatPath = (issue: ZodIssue): string => {
   const field = issue.path
@@ -89,7 +91,12 @@ export const validateRequest = (schema: ZodType, source: ValidationSource = 'bod
           ? formatValidationMessage(firstIssue)
           : 'Please check the information you entered and try again.';
 
-        ResponseWriter.badRequest(res, message);
+        // A missing or malformed Authorization header is an auth failure, not a bad body.
+        if (source === 'headers') {
+          ResponseWriter.unauthorized(res, message);
+        } else {
+          ResponseWriter.badRequest(res, message);
+        }
         return;
       }
       next(error);
@@ -111,3 +118,9 @@ export const validateQuery = (schema: ZodType) => validateRequest(schema, 'query
  * Shorthand for validating URL parameters
  */
 export const validateParams = (schema: ZodType) => validateRequest(schema, 'params');
+
+/**
+ * Shorthand for validating request headers (not replaced, only checked).
+ * Failures respond 401 because headers carry credentials.
+ */
+export const validateHeaders = (schema: ZodType) => validateRequest(schema, 'headers');

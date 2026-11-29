@@ -74,6 +74,7 @@ export class BinanceMarketDataService {
       bidValue: parsed.bid,
       askValue: parsed.ask,
       decimal: 8,
+      updatedAt: Date.now(),
     };
 
     prices.splice(0, prices.length, ...priceNormalizer.upsertPrice(prices, update));

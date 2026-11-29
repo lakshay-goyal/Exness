@@ -11,7 +11,8 @@
   "dependencies": {
     "@repo/config": "workspace:*",
     "@repo/db": "workspace:*",
-    "@repo/types": "workspace:*"
+    "@repo/types": "workspace:*",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
