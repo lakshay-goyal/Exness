@@ -1,5 +1,21 @@
+import { z } from 'zod';
 import { ENGINE_CONFIG } from '@repo/config';
 import type { EngineResponse } from '@repo/types';
+
+// The engine is another process: its reply is parsed, not cast.
+export const EngineResponseSchema = z.looseObject({
+  function: z.string().min(1),
+  message: z.unknown().optional(),
+  requestId: z.string().optional(),
+  correlationId: z.string().optional(),
+}) satisfies z.ZodType<EngineResponse>;
+
+export class EngineResponseError extends Error {
+  constructor() {
+    super('Engine returned a malformed response');
+    this.name = 'EngineResponseError';
+  }
+}
 
 // How the backend reaches the engine's HTTP RPC port:
 //   Cloudflare Worker -> EngineContainer Durable Object -> container :8080
@@ -30,7 +46,10 @@ export class EngineClient {
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
-      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      if (
+        error instanceof Error &&
+        (error.name === 'TimeoutError' || error.name === 'AbortError')
+      ) {
         throw new EngineTimeoutError(timeoutMs);
       }
       throw error;
@@ -39,7 +58,17 @@ export class EngineClient {
     if (!response.ok) {
       throw new Error(`Engine responded with HTTP ${response.status}`);
     }
-    return { requestId, response: (await response.json()) as EngineResponse };
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      throw new EngineResponseError();
+    }
+    const parsed = EngineResponseSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new EngineResponseError();
+    }
+    return { requestId, response: parsed.data };
   }
 }
 

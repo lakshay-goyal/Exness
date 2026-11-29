@@ -1,21 +1,19 @@
 import type { Request } from 'express';
 import { api, getDb } from '@repo/db';
-import { EngineTimeoutError, getEngineClient } from '../../../infrastructure/engine/engine-client.js';
+import {
+  EngineTimeoutError,
+  getEngineClient,
+} from '../../../infrastructure/engine/engine-client.js';
 import { parseStreamMessage } from '../../../shared/streams/stream-message.js';
-import { tradeInputService } from './trade-input.service.js';
+import type { CreateOrderInput } from '../../../validation/schemas/trading.schemas.js';
 
 class TradeService {
-  async createOrder(req: Request, userId: string, body: Record<string, unknown>) {
-    const validatedInput = tradeInputService.validateCreateOrder(body);
-
-    if (!validatedInput.ok) {
-      return { ok: false as const, error: validatedInput.error };
-    }
-
+  // `input` was parsed by validateBody(CreateOrderSchema) on the route.
+  async createOrder(req: Request, userId: string, input: CreateOrderInput) {
     const orderPayload = {
       function: 'createOrder',
       userId,
-      ...validatedInput.value,
+      ...input,
     };
 
     try {

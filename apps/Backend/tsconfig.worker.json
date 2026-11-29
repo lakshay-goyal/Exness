@@ -5,5 +5,7 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "worker-configuration.d.ts"]
+  "include": ["src", "worker-configuration.d.ts"],
+  // Tests run under `bun test`, not in the Worker; they use bun:test types.
+  "exclude": ["src/**/*.test.ts"]
 }

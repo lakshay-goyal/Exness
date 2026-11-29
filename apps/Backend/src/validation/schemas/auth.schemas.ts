@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { EmailSchema, TokenSchema, PINSchema } from './common.schemas.js';
+import { TOKEN_TYPES } from '@repo/config';
+import { EmailSchema, TokenSchema, PINSchema, IdSchema } from './common.schemas.js';
 
 /**
  * Authentication-related validation schemas
@@ -39,19 +40,44 @@ export const VerifyEmailLinkSchema = z.object({
 });
 
 /**
- * Schema for POST /auth/verify-user
- * Validates user verification request
+ * Claims of a signed JWT. jwt.verify only proves the signature (and expiry when
+ * `exp` is present); these schemas prove the payload has the shape the code
+ * relies on. `exp` is required so a token issued without an expiry is refused.
  */
-export const VerifyUserSchema = z.object({});
+const JwtClaimsSchema = z.looseObject({
+  userId: IdSchema,
+  email: z.email(),
+  exp: z.number({ error: 'Token has no expiry.' }).int().positive(),
+});
 
 /**
- * Schema for POST /auth/ensure-user
- * Validates user creation/ensurance request
+ * Access token (login exchange / mobile auth). Refresh and login-link tokens are rejected.
  */
-export const EnsureUserSchema = z.object({});
+export const AccessTokenPayloadSchema = JwtClaimsSchema.extend({
+  type: z.literal(TOKEN_TYPES.ACCESS, { error: 'Invalid token type.' }),
+  firstName: z.string().max(100).optional(),
+  lastName: z.string().max(100).optional(),
+});
+
+/**
+ * Mobile refresh token. Only a token with type "refresh" is accepted.
+ */
+export const RefreshTokenPayloadSchema = JwtClaimsSchema.extend({
+  type: z.literal(TOKEN_TYPES.REFRESH),
+});
+
+/**
+ * Token inside the emailed login link. Only usable at GET /auth/verify.
+ */
+export const LoginLinkTokenPayloadSchema = JwtClaimsSchema.extend({
+  type: z.literal(TOKEN_TYPES.LOGIN_LINK),
+});
 
 // Type exports for use in controllers
 export type RefreshMobileTokenInput = z.infer<typeof RefreshMobileTokenSchema>;
 export type SetMobilePinInput = z.infer<typeof SetMobilePinSchema>;
 export type LoginInput = z.infer<typeof LoginSchema>;
 export type VerifyEmailLinkInput = z.infer<typeof VerifyEmailLinkSchema>;
+export type AccessTokenPayload = z.infer<typeof AccessTokenPayloadSchema>;
+export type RefreshTokenPayload = z.infer<typeof RefreshTokenPayloadSchema>;
+export type LoginLinkTokenPayload = z.infer<typeof LoginLinkTokenPayloadSchema>;

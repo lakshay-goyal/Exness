@@ -1,4 +1,3 @@
-import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import { nodemailerSender } from '@repo/utils';
 import { config } from '@repo/config';
@@ -7,6 +6,7 @@ import type { Request } from 'express';
 
 import {
   createLegacyJwt,
+  createLoginLinkToken,
   createMobileRefreshToken,
   getMobileAuthUser,
   hashMobilePin,
@@ -15,8 +15,15 @@ import {
 } from './mobile-auth.js';
 import { ensureTradingUser } from './trading-user.js';
 import { engineUserService } from './engine-user.service.js';
+import { decodeAccessToken, verifyLoginLinkTokenPayload } from './jwt-payload.js';
 
 const jwtSecret = config.JWT_SECRET;
+
+const ACCESS_TOKEN_ERRORS = {
+  wrong_type: 'Invalid token type.',
+  bad_payload: 'Invalid token payload.',
+  invalid: 'Invalid or expired token.',
+} as const;
 
 class AuthService {
   async getTradingUserForEmail(email: string) {
@@ -171,7 +178,9 @@ class AuthService {
     try {
       const existingTradingUser = await this.getTradingUserForEmail(email);
       const userId = existingTradingUser?.userID || uuidv4();
-      const token = jwt.sign({ userId, email }, jwtSecret);
+      // Short-lived, single-purpose: only /auth/verify accepts it, and it
+      // exchanges it for a normal expiring access token.
+      const token = createLoginLinkToken({ id: userId, email });
 
       if (process.env.NODE_ENV === 'production') {
         try {
@@ -201,34 +210,33 @@ class AuthService {
       return { ok: false as const, error: 'Invalid token ❌' };
     }
 
-    try {
-      const verify = jwt.verify(token, jwtSecret);
-
-      if (verify) {
-        const userEmail = (verify as jwt.JwtPayload).email;
-        const userId = (verify as jwt.JwtPayload).userId;
-
-        try {
-          const result = await this.ensureEngineUser(req, userId, userEmail);
-          if (result && result.function === 'createUser') {
-            if (result.message === userId || result.message === 'user Already Exist') {
-              return {
-                ok: true as const,
-                redirect: `${config.FRONTEND_URL}/dashboard?token=${token}`,
-              };
-            }
-
-            return { ok: true as const, text: 'User already existed' };
-          }
-        } catch {
-          return { ok: false as const, error: 'Trade not placed', statusCode: 411 };
-        }
-      }
-
-      return { ok: false as const, error: 'Invalid token ❌' };
-    } catch {
+    // Signature, expiry and claims check; only login-link tokens are accepted here.
+    const linkPayload = verifyLoginLinkTokenPayload(token, jwtSecret);
+    if (!linkPayload) {
       return { ok: false as const, error: 'Token expired or invalid ❌' };
     }
+
+    const { userId, email: userEmail } = linkPayload;
+
+    try {
+      const result = await this.ensureEngineUser(req, userId, userEmail);
+      if (result && result.function === 'createUser') {
+        if (result.message === userId || result.message === 'user Already Exist') {
+          return {
+            ok: true as const,
+            redirect: `${config.FRONTEND_URL}/dashboard?token=${encodeURIComponent(
+              createLegacyJwt({ id: userId, email: userEmail }),
+            )}`,
+          };
+        }
+
+        return { ok: true as const, text: 'User already existed' };
+      }
+    } catch {
+      return { ok: false as const, error: 'Trade not placed', statusCode: 411 };
+    }
+
+    return { ok: false as const, error: 'Invalid token ❌' };
   }
 
   verifyAccessToken(token: string) {
@@ -236,31 +244,15 @@ class AuthService {
       return { ok: false as const, error: 'No token provided.' };
     }
 
-    try {
-      const verify = jwt.verify(token, jwtSecret) as jwt.JwtPayload;
-
-      if (!verify) {
-        return { ok: false as const, error: 'Invalid token.' };
-      }
-
-      if (verify.type === 'refresh') {
-        return { ok: false as const, error: 'Invalid token type.' };
-      }
-
-      const userEmail = verify.email;
-      const userId = verify.userId;
-
-      if (!userId || !userEmail) {
-        return { ok: false as const, error: 'Invalid token payload.' };
-      }
-
-      return {
-        ok: true as const,
-        data: { userId, userEmail },
-      };
-    } catch {
-      return { ok: false as const, error: 'Invalid or expired token.' };
+    const decoded = decodeAccessToken(token, jwtSecret);
+    if (!decoded.ok) {
+      return { ok: false as const, error: ACCESS_TOKEN_ERRORS[decoded.reason] };
     }
+
+    return {
+      ok: true as const,
+      data: { userId: decoded.payload.userId, userEmail: decoded.payload.email },
+    };
   }
 
   async verifyUser(req: Request, token: string) {
@@ -282,7 +274,10 @@ class AuthService {
         const result = await this.ensureEngineUser(req, userId, userEmail);
 
         if (result && result.function === 'createUser') {
-          const userAfterCreation = await getDb().query(api.users.getByUserIdOrEmail, { userId, email: userEmail });
+          const userAfterCreation = await getDb().query(api.users.getByUserIdOrEmail, {
+            userId,
+            email: userEmail,
+          });
 
           if (userAfterCreation) {
             return {
@@ -326,7 +321,10 @@ class AuthService {
 
     const { userId, userEmail } = tokenResult.data;
 
-    const existingUser = await getDb().query(api.users.getByUserIdOrEmail, { userId, email: userEmail });
+    const existingUser = await getDb().query(api.users.getByUserIdOrEmail, {
+      userId,
+      email: userEmail,
+    });
     const canonicalUserId = existingUser?.userID || userId;
 
     try {
