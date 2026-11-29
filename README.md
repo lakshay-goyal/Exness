@@ -2,6 +2,8 @@
 
 A real-time cryptocurrency trading platform built as a Turborepo monorepo — web and mobile clients, an in-memory matching engine, Redis-stream-driven services, and a cost-first Cloudflare deployment (Workers + Containers, Convex, Upstash) managed by Terraform and GitHub Actions.
 
+For package responsibilities and descriptive naming rules, see the [naming guide](docs/NAMING_CONVENTIONS.md) and the [source reference](docs/CODEBASE_REFERENCE.md). Each workspace also has its own README. The standalone [architecture review](trading-platform-architecture-review.html) records design findings and recommendations.
+
 ## 🏗️ System Architecture
 
 ![Exness Architecture](packages/assets/ExnessArchitecture.png)
@@ -12,7 +14,7 @@ A real-time cryptocurrency trading platform built as a Turborepo monorepo — we
 2. **Order placement** — the Backend API (a Cloudflare Worker) forwards trade requests to the Engine over HTTP through a Durable Object
 3. **Execution** — the Engine (an always-on Cloudflare Container) fills orders in memory at its own live Binance quote (the bid/ask a client sends is only the price the user saw, checked against their slippage tolerance; quotes older than 10 s are refused); margin and open positions are committed to Convex in one transaction
 4. **Risk monitoring** — the Engine subscribes to Binance bookTicker streams for execution prices and to trigger stop-loss / take-profit
-5. **Persistence** — the Engine publishes trade events to an Upstash Redis stream; DBstorage consumes them (consumer group, at-least-once) and writes trade history to Convex. On restart the Engine reloads users and open positions from Convex
+5. **Persistence** — the Engine publishes trade events to an Upstash Redis stream; the trade persistence worker consumes them (consumer group, at-least-once) and writes trade history to Convex. On restart the Engine reloads users and open positions from Convex
 6. **Historical data** — candle/chart data is fetched on-demand from the Binance Kline API
 
 ## 🖥️ Web UI
@@ -61,13 +63,13 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 
 ### Applications
 
-| App           | Path             | Description                                                                                                                                                 | Port |
-| ------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| **Web**       | `apps/web`       | Next.js trading frontend — TradingView-style charts, live order book, order management                                                                      | 3001 |
-| **Mobile**    | `apps/mobile`    | Expo (React Native) trading app, shipped via EAS (outside the Cloudflare pipeline)                                                                          | —    |
-| **Backend**   | `apps/Backend`   | Express REST API — auth (JWT + Google OAuth via better-auth), balances, trades, candles. Runs as a Cloudflare Worker (`src/worker.ts`) or under Bun locally | 8000 |
-| **Engine**    | `apps/Engine`    | In-memory order execution, SL/TP monitoring via Binance bookTicker, HTTP RPC                                                                                | 8080 |
-| **DBstorage** | `apps/DBstorage` | Consumes the Upstash/Redis stream, persists users and trade history to Convex                                                                               | —    |
+| App                          | Path                            | Description                                                                                                                                                 | Port |
+| ---------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| **Web trading client**       | `apps/web-trading-client`       | Next.js trading frontend — TradingView-style charts, live order book, order management                                                                      | 3001 |
+| **Mobile trading client**    | `apps/mobile-trading-client`    | Expo (React Native) trading app, shipped via EAS (outside the Cloudflare pipeline)                                                                          | —    |
+| **Trading API**              | `apps/trading-api`              | Express REST API — auth (JWT + Google OAuth via better-auth), balances, trades, candles. Runs as a Cloudflare Worker (`src/worker.ts`) or under Bun locally | 8000 |
+| **Order execution engine**   | `apps/order-execution-engine`   | In-memory order execution, SL/TP monitoring via Binance bookTicker, HTTP RPC                                                                                | 8080 |
+| **Trade persistence worker** | `apps/trade-persistence-worker` | Consumes the Upstash/Redis stream, persists users and trade history to Convex                                                                               | —    |
 
 ### Web pages
 
@@ -86,39 +88,38 @@ Direct links: [web demo](packages/assets/video/ExnessWeb.mp4) · [mobile demo](p
 
 | Package                                                                   | Purpose                                                                                                                              |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `@repo/config`                                                            | Lazy env config, constants; Redis streams at `@repo/config/streams`                                                                  |
-| `@repo/types`                                                             | Hand-written interfaces and type aliases for every app and package, shared DTOs, constants, and reusable error/response classes      |
-| `@repo/validation`                                                        | All Zod schemas: auth, requests, environment, engine RPC, storage events, and Binance data; Express middleware at dedicated subpaths |
-| `@repo/test-cases`                                                        | All unit and integration suites, fixtures, package boundary checks, and the API smoke script                                         |
-| `@repo/trading-core`                                                      | Trading domain logic — margin, P/L, TP/SL math, validation                                                                           |
-| `@repo/api-client`                                                        | Platform-neutral backend client shared by web and mobile                                                                             |
-| `@repo/state`                                                             | Redux Toolkit state shared by web and mobile: session, quotes, trades, ticket, feeds                                                 |
-| `@repo/db`                                                                | Convex schema + functions (`convex/`) and the server-side Convex client                                                              |
-| `@repo/ui`                                                                | Shared React components (Tailwind)                                                                                                   |
-| `@repo/utils`                                                             | Email notifications (Nodemailer), helpers                                                                                            |
+| `@repo/platform-config`                                                   | Lazy env config, constants; Redis streams at `@repo/platform-config/redis-streams`                                                   |
+| `@repo/shared-contracts`                                                  | Hand-written interfaces and type aliases for every app and package, shared DTOs, constants, and reusable error/response classes      |
+| `@repo/runtime-validation`                                                | All Zod schemas: auth, requests, environment, engine RPC, storage events, and Binance data; Express middleware at dedicated subpaths |
+| `@repo/automated-tests`                                                   | All unit and integration suites, fixtures, package boundary checks, and the API smoke script                                         |
+| `@repo/trading-domain`                                                    | Trading domain logic — margin, P/L, TP/SL math, validation                                                                           |
+| `@repo/trading-api-client`                                                | Platform-neutral backend client shared by web and mobile                                                                             |
+| `@repo/trading-client-state`                                              | Redux Toolkit state shared by web and mobile: session, quotes, trades, ticket, feeds                                                 |
+| `@repo/trading-database`                                                  | Convex schema + functions (`convex/`) and the server-side Convex client                                                              |
+| `@repo/web-ui`                                                            | Shared React components (Tailwind)                                                                                                   |
+| `@repo/email-notifications`                                               | Email verification link delivery through Nodemailer                                                                                  |
 | `@repo/eslint-config`, `@repo/typescript-config`, `@repo/tailwind-config` | Shared tooling configs                                                                                                               |
 
 ### Package boundaries and testing
 
 App directories contain executable application logic and views. Hand-written named
-interfaces and type aliases live in `packages/types/src`, grouped by their owning
-app or package. Import contracts with `import type` from `@repo/types` or a subpath
-such as `@repo/types/state`, `@repo/types/validation`, or
-`@repo/types/web/components/dashboard/PriceChart`. Existing public type exports
-remain available for compatibility. Framework-generated declarations stay with
+interfaces and type aliases live in `packages/shared-contracts/src`, grouped by their owning
+app or package. Import contracts with `import type` from `@repo/shared-contracts` or a subpath
+such as `@repo/shared-contracts/trading-client-state`, `@repo/shared-contracts/runtime-validation`, or
+`@repo/shared-contracts/web-trading-client/components/dashboard/PriceChart`. Internal contract import paths follow their owning workspace and module names. Framework-generated declarations stay with
 their generators. Controllers, services, stores, and workers retain their runtime
 implementations alongside their logic; shared error and response classes are
-available through explicit `@repo/types/errors/*` and `@repo/types/http/*` subpaths.
+available through explicit `@repo/shared-contracts/errors/*` and `@repo/shared-contracts/http/*` subpaths.
 
-Zod schemas live in `packages/validation/src`. Import schemas from
-`@repo/validation` or a schema subpath. Express adapters use
-`@repo/validation/middleware` and `@repo/validation/error-handler` so schema-only
+Zod schemas live in `packages/runtime-validation/src`. Import schemas from
+`@repo/runtime-validation` or a schema subpath. Express adapters use
+`@repo/runtime-validation/middleware` and `@repo/runtime-validation/error-handler` so schema-only
 consumers do not load Express helpers. Configuration constants are exposed from
-`@repo/types/constants`, allowing environment config to depend on validation
+`@repo/shared-contracts/constants`, allowing environment config to depend on validation
 without circular package dependencies. Schema output contracts are checked with
 `satisfies z.ZodType<...>` against the shared types.
 
-All tests live under `packages/test-cases`, with `apps/` and `packages/` folders
+All tests live under `packages/automated-tests`, with `apps/` and `packages/` folders
 preserving their original ownership. Shared state fixtures live beside those
 tests. From the repository root:
 
@@ -158,7 +159,7 @@ Run Convex and Redis locally; run all services on the host with hot reload:
 
 ```bash
 # 1. Convex: a local backend, no account needed (keep it running)
-cd packages/db
+cd packages/trading-database
 CONVEX_AGENT_MODE=anonymous bunx convex dev      # or: bun run convex:dev (cloud dev deployment)
 #    in another shell, once: share a server secret with the deployment
 bunx convex env set CONVEX_SERVER_SECRET <same value as CONVEX_SERVER_SECRET in .env>
@@ -171,23 +172,23 @@ docker compose up -d redis
 bun run dev
 
 # ...or individual services
-bun run dev --filter=web
-bun run dev --filter=backend
-bun run dev --filter=engine
+bun run dev --filter=web-trading-client
+bun run dev --filter=trading-api
+bun run dev --filter=order-execution-engine
 ```
 
 Useful extras:
 
 ```bash
 bun run check-types    # typecheck all packages (Bun + Worker builds)
-bun run build          # build all packages (web = static export in apps/web/out)
-bun scripts/test-api.ts                       # API smoke test (API_BASE_URL, JWT_SECRET)
-cd apps/Backend && bunx wrangler dev          # whole Cloudflare stack locally (Worker + container in Docker)
+bun run build          # build all packages (web = static export in apps/web-trading-client/out)
+bun run test:api                       # API smoke test (API_BASE_URL, JWT_SECRET)
+cd apps/trading-api && bunx wrangler dev          # whole Cloudflare stack locally (Worker + container in Docker)
 ```
 
 ### Option 2 — Docker (full stack)
 
-Engine, DBstorage, backend, web (static + `/api` proxy on one origin) and Redis run in Compose; Convex runs on the host (step 1 above). All services read the root `.env`.
+Engine, the trade persistence worker, backend, web (static + `/api` proxy on one origin) and Redis run in Compose; Convex runs on the host (step 1 above). All services read the root `.env`.
 
 ```bash
 docker compose up -d --build
@@ -209,29 +210,29 @@ bun run docker:sync   # applies the docker-compose.dev.yml overlay
 Every push to `main` deploys via GitHub Actions (`.github/workflows/deploy.yml`):
 
 ```
-push to main (apps/mobile/** ignored)
-  → checks: turbo check-types, then build  --filter='!mobile'
+push to main (apps/mobile-trading-client/** ignored)
+  → checks: turbo check-types, then build  --filter='!mobile-trading-client'
   → terraform apply (infra/cloudflare) → Upstash Redis + Convex server secret (state in R2)
-  → convex deploy (packages/db)        → schema + functions
-  → wrangler deploy (apps/Backend)     → Worker (API + static web) + engine container
+  → convex deploy (packages/trading-database)        → schema + functions
+  → wrangler deploy (apps/trading-api)     → Worker (API + static web) + engine container
 ```
 
-| Piece                       | Runs on                                   | Billing                                    |
-| --------------------------- | ----------------------------------------- | ------------------------------------------ |
-| Web (Next.js static export) | Workers Static Assets                     | free                                       |
-| Backend API (Express)       | Cloudflare Worker (serverless)            | included in Workers Paid ($5/mo)           |
-| Engine + DBstorage          | 1 always-on Cloudflare Container (`lite`) | ≈ $2–3/mo beyond the plan's included usage |
-| Database                    | Convex                                    | free tier                                  |
-| Event stream                | Upstash Redis                             | free tier                                  |
-| Terraform state             | Cloudflare R2                             | free tier                                  |
+| Piece                                 | Runs on                                   | Billing                                    |
+| ------------------------------------- | ----------------------------------------- | ------------------------------------------ |
+| Web (Next.js static export)           | Workers Static Assets                     | free                                       |
+| Backend API (Express)                 | Cloudflare Worker (serverless)            | included in Workers Paid ($5/mo)           |
+| Engine + the trade persistence worker | 1 always-on Cloudflare Container (`lite`) | ≈ $2–3/mo beyond the plan's included usage |
+| Database                              | Convex                                    | free tier                                  |
+| Event stream                          | Upstash Redis                             | free tier                                  |
+| Terraform state                       | Cloudflare R2                             | free tier                                  |
 
 About **$7–8/month** in total, compared with about $35/month for the old single EC2 instance. Setup, secrets and operations: [`infra/README.md`](infra/README.md). Design notes: [`infra/ARCHITECTURE.md`](infra/ARCHITECTURE.md).
 
 ## 🛠️ Technology Stack
 
 - **Frontend**: Next.js, React, Tailwind CSS, lightweight-charts
-- **Mobile**: Expo (React Native), NativeWind
-- **Backend**: Express 5, TypeScript, better-auth (JWT + Google OAuth)
+- **Mobile trading client**: Expo (React Native), NativeWind
+- **Trading API**: Express 5, TypeScript, better-auth (JWT + Google OAuth)
 - **Data**: Convex (users, positions, trade history, auth), Upstash Redis Streams (persistence events)
 - **Market data**: Binance WebSocket bookTicker + Kline REST API
 - **Monorepo**: Turborepo + Bun workspaces
@@ -256,7 +257,7 @@ Warnings fail the check. The shared presets live in `packages/eslint-config`.
 Run `bun run lint:fix` followed by `bun run format` before committing. ESLint
 checks unused variables and parameters, explicit `any`, unsafe type operations,
 unhandled/misused promises, exhaustive union switches, React Hooks, and sorted
-imports/exports. Named contracts belong in `@repo/types`; focused and skipped
+imports/exports. Named contracts belong in `@repo/shared-contracts`; focused and skipped
 unit tests are rejected. Prefix deliberately unused callback parameters with `_`. Handle
 asynchronous errors explicitly; use `void` only when deliberately discarding a
 promise whose errors are already handled. Type-only dependencies use `import type`.

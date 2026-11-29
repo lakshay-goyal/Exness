@@ -8,8 +8,8 @@ explains the design and what changed from the AWS version.
 ```
                       ┌──────────────────────────── Cloudflare ────────────────────────────┐
  Browser / Mobile ───▶│ Worker "exness"                                                     │
-                      │  ├─ Static Assets  /*      Next.js export (apps/web/out)    [free]   │
-                      │  ├─ Express        /api/*  apps/Backend via node:http compat         │
+                      │  ├─ Static Assets  /*      Next.js export (apps/web-trading-client/out)    [free]   │
+                      │  ├─ Express        /api/*  apps/trading-api via node:http compat         │
                       │  ├─ cron * * * * *         engine keep-alive / restart               │
                       │  └─ DO EngineContainer ──▶ Container (lite, always on)               │
                       │                              ├─ engine     :8080 /rpc /health        │
@@ -28,20 +28,20 @@ explains the design and what changed from the AWS version.
 
 ## 2. Service mapping (AWS → Cloudflare)
 
-| Before (AWS)                         | After                                | Notes                                                            |
-| ------------------------------------ | ------------------------------------ | ---------------------------------------------------------------- |
-| EC2 + Docker Compose (6 containers)  | Worker + 1 Container                 | only the stateful engine is always on                            |
-| Next.js `next start` server          | Workers Static Assets                | every page is a client component, so it exports statically       |
-| Express on EC2 :8000                 | Same Express app in a Worker         | `httpServerHandler` from `cloudflare:node`                       |
-| Postgres + Prisma                    | Convex                               | `packages/db/convex/*`; better-auth uses a custom Convex adapter |
-| MongoDB snapshots (`snap-shotting`)  | removed                              | open positions are written transactionally to Convex instead     |
-| Self-hosted Redis                    | Upstash Redis                        | persistence stream only                                          |
-| Redis streams for backend↔engine RPC | HTTP through a Durable Object        | no polling, no shared reply stream                               |
-| ECR                                  | Cloudflare container registry        | `wrangler deploy` builds and pushes                              |
-| SSM Parameter Store                  | Worker secrets + Convex env          | values come from Terraform outputs and GitHub secrets            |
-| S3 (state + deploy artifacts)        | R2 (state)                           | deploy artifacts are no longer needed                            |
-| nginx + Let's Encrypt + EIP          | Cloudflare edge                      | TLS and the custom domain come from the Worker route             |
-| GitHub OIDC → IAM role               | Cloudflare / R2 / Upstash API tokens | Cloudflare has no OIDC federation for deploys                    |
+| Before (AWS)                         | After                                | Notes                                                                          |
+| ------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------ |
+| EC2 + Docker Compose (6 containers)  | Worker + 1 Container                 | only the stateful engine is always on                                          |
+| Next.js `next start` server          | Workers Static Assets                | every page is a client component, so it exports statically                     |
+| Express on EC2 :8000                 | Same Express app in a Worker         | `httpServerHandler` from `cloudflare:node`                                     |
+| Postgres + Prisma                    | Convex                               | `packages/trading-database/convex/*`; better-auth uses a custom Convex adapter |
+| MongoDB snapshots (`snap-shotting`)  | removed                              | open positions are written transactionally to Convex instead                   |
+| Self-hosted Redis                    | Upstash Redis                        | persistence stream only                                                        |
+| Redis streams for backend↔engine RPC | HTTP through a Durable Object        | no polling, no shared reply stream                                             |
+| ECR                                  | Cloudflare container registry        | `wrangler deploy` builds and pushes                                            |
+| SSM Parameter Store                  | Worker secrets + Convex env          | values come from Terraform outputs and GitHub secrets                          |
+| S3 (state + deploy artifacts)        | R2 (state)                           | deploy artifacts are no longer needed                                          |
+| nginx + Let's Encrypt + EIP          | Cloudflare edge                      | TLS and the custom domain come from the Worker route                           |
+| GitHub OIDC → IAM role               | Cloudflare / R2 / Upstash API tokens | Cloudflare has no OIDC federation for deploys                                  |
 
 ## 3. Design decisions
 
@@ -74,28 +74,28 @@ the event to Convex directly.
 
 **Convex access control.** Every Convex function is public at the HTTP API, so
 each one requires a `secret` argument. It must match the deployment env var
-`CONVEX_SERVER_SECRET`, which is generated by Terraform. `@repo/db` injects it
+`CONVEX_SERVER_SECRET`, which is generated by Terraform. `@repo/trading-database` injects it
 automatically.
 
 **Always-on container.** `EngineContainer.onActivityExpired` is a no-op, so the
 container never sleeps. The minute cron calls `/health`, which also starts the
-container after a deploy, host maintenance or a crash. `core-entrypoint.sh`
+container after a deploy, host maintenance or a crash. `start-trading-services.sh`
 exits if either process dies, so the container restarts cleanly.
 
 ## 4. Client state
 
-Web and mobile share one Redux Toolkit model, `packages/state` (`@repo/state`):
+Web and mobile share one Redux Toolkit model, `packages/trading-client-state` (`@repo/trading-client-state`):
 
 ```
-component / screen ──▶ typed hooks ──▶ @repo/state thunks ──▶ TradingGateway ──▶ Backend /api/v1
+component / screen ──▶ typed hooks ──▶ @repo/trading-client-state thunks ──▶ TradingApiGateway ──▶ Backend /api/v1
                                          ▲     │                 web:    lib/store/api.ts (axios)
-Binance bookTicker ──▶ startMarketFeed ──┘     ▼                 mobile: src/lib/trading-api.ts (@repo/api-client)
+Binance bookTicker ──▶ startBinanceMarketPriceFeed ──┘     ▼                 mobile: src/lib/trading-api.ts (@repo/trading-api-client)
    (ticks batched every 150 ms)        slices: session · account · market · trades · ticket
                                        selectors: live marks, PnL, margin (trading-core rules)
 ```
 
 - Each app builds its store with `createTradingStore(gateway, reducer)`; web adds a `ui` slice.
-- `useMarketFeed` (one socket, batched ticks, reconnect with backoff) and `useTradeSync`
+- `useBinanceMarketPriceFeed` (one socket, batched ticks, reconnect with backoff) and `useTradeAndBalancePolling`
   (3 s poll, restarts per session, aborts in-flight requests, paused when mobile is backgrounded)
   run once at the dashboard root.
 - `sessionStarted` / `sessionEnded` reset every user-scoped slice; responses that land after a

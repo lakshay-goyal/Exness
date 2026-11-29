@@ -1,0 +1,27 @@
+{
+  "name": "trade-persistence-worker",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "dependencies": {
+    "@repo/platform-config": "workspace:*",
+    "@repo/trading-database": "workspace:*",
+    "@repo/shared-contracts": "workspace:*",
+    "@repo/runtime-validation": "workspace:*"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/bun": "latest",
+    "typescript": "^5.9.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "description": "Consumes Redis trading events and records account/history changes in Convex with at-least-once delivery."
+}

@@ -1,0 +1,32 @@
+{
+  "name": "@repo/trading-domain",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./order-calculations": "./src/domain/order-calculations.ts",
+    "./execution-price-rules": "./src/domain/execution-price-rules.ts",
+    "./in-memory-state": "./src/state/in-memory-trading-state.ts",
+    "./market-symbol-mapping": "./src/domain/market-symbol-mapping.ts",
+    "./trade-input-parsing": "./src/domain/trade-input-parsing.ts",
+    "./binance-market-data": "./src/domain/binance-market-data.ts"
+  },
+  "dependencies": {
+    "@repo/shared-contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/bun": "latest",
+    "typescript": "^5.9.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "description": "Trading calculations, quote rules, symbol mapping, input parsing, and engine in-memory collections reused across applications."
+}

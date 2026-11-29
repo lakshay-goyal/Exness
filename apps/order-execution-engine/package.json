@@ -1,0 +1,29 @@
+{
+  "name": "order-execution-engine",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "dependencies": {
+    "@repo/platform-config": "workspace:*",
+    "@repo/trading-database": "workspace:*",
+    "@repo/trading-domain": "workspace:*",
+    "@repo/shared-contracts": "workspace:*",
+    "ws": "^8.18.3",
+    "@repo/runtime-validation": "workspace:*"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/bun": "latest",
+    "typescript": "^5.9.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "description": "Executes order commands using live Binance quotes, reserves and settles margin in Convex, and monitors stop-loss and take-profit triggers."
+}

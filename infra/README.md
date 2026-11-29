@@ -7,21 +7,21 @@ Nothing runs on AWS.
 infra/
 ├── bootstrap/    # one-time, run locally: R2 bucket for Terraform state
 └── cloudflare/   # applied by CI: Upstash Redis + Convex server secret
-apps/Backend/wrangler.jsonc   # Worker + static web + engine container (wrangler deploy)
-packages/db/convex/           # Convex schema + functions (convex deploy)
+apps/trading-api/wrangler.jsonc   # Worker + static web + engine container (wrangler deploy)
+packages/trading-database/convex/           # Convex schema + functions (convex deploy)
 ```
 
 ## What runs where
 
-| Component                               | Cloudflare / SaaS service                                                                           | Always on? | Cost                          |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------- |
-| Web (`apps/web`, Next.js static export) | Workers Static Assets                                                                               | serverless | free                          |
-| Backend API (`apps/Backend`, Express)   | Worker (`src/worker.ts`, `nodejs_compat`)                                                           | serverless | included in Workers Paid      |
-| Engine + DBstorage                      | **1 Cloudflare Container** (`lite`: 1/16 vCPU, 256 MiB) behind the `EngineContainer` Durable Object | **yes**    | ≈ $2–3/mo over included usage |
-| Keep-alive                              | Worker cron `* * * * *` → engine `/health`                                                          | –          | included                      |
-| Database                                | Convex (users, open positions, trade history, better-auth)                                          | managed    | free tier                     |
-| Persistence stream                      | Upstash Redis (`stream:dbStorage`)                                                                  | managed    | free tier                     |
-| Terraform state                         | R2 bucket                                                                                           | –          | free tier                     |
+| Component                                              | Cloudflare / SaaS service                                                                           | Always on? | Cost                          |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------- |
+| Web (`apps/web-trading-client`, Next.js static export) | Workers Static Assets                                                                               | serverless | free                          |
+| Backend API (`apps/trading-api`, Express)              | Worker (`src/worker.ts`, `nodejs_compat`)                                                           | serverless | included in Workers Paid      |
+| Engine + DBstorage                                     | **1 Cloudflare Container** (`lite`: 1/16 vCPU, 256 MiB) behind the `EngineContainer` Durable Object | **yes**    | ≈ $2–3/mo over included usage |
+| Keep-alive                                             | Worker cron `* * * * *` → engine `/health`                                                          | –          | included                      |
+| ConvexServerClient                                     | Convex (users, open positions, trade history, better-auth)                                          | managed    | free tier                     |
+| Persistence stream                                     | Upstash Redis (`stream:dbStorage`)                                                                  | managed    | free tier                     |
+| Terraform state                                        | R2 bucket                                                                                           | –          | free tier                     |
 
 **Total ≈ $7–8/month**: the $5 Workers Paid plan (required for Containers) plus
 the always-on `lite` container. The old setup was one EC2 instance at about $35/month.
@@ -32,14 +32,14 @@ is serverless. DBstorage shares the engine's container, so it adds no compute
 cost.
 
 The container measured ~65–90 MiB RSS locally, so `lite` has headroom. If it is
-OOM-killed, set `"instance_type": "basic"` in `apps/Backend/wrangler.jsonc`.
+OOM-killed, set `"instance_type": "basic"` in `apps/trading-api/wrangler.jsonc`.
 `basic` is 1 GiB and costs about $7/mo more.
 
 ## Request flow
 
 ```
 Browser / mobile ──HTTPS──▶ Worker "exness"
-   /*        → static assets (apps/web/out)
+   /*        → static assets (apps/web-trading-client/out)
    /api/*    → Express (better-auth, JWT, Convex reads/writes)
                  └─ trade RPC → Durable Object EngineContainer ("singleton")
                                    └─ container :8080 POST /rpc  (engine)
@@ -94,7 +94,7 @@ set them. CI passes them straight to `convex env set` and `wrangler deploy
 
 ## Day-2 operations
 
-- **Logs**: `cd apps/Backend && bunx wrangler tail`. Worker logs and container
+- **Logs**: `cd apps/trading-api && bunx wrangler tail`. Worker logs and container
   stdout (engine/dbstorage) also appear in the dashboard under _Workers → exness → Logs_.
 - **Engine health**: `curl https://<domain>/api/health` checks the API. The engine
   is pinged every minute by the cron and logs `Engine health check failed` if it
@@ -103,7 +103,7 @@ set them. CI passes them straight to `convex env set` and `wrangler deploy
   `bunx convex deploy` from an older commit for functions.
 - **Data**: Convex dashboard (tables `users`, `openOrders`, `orders`, `auth*`).
   Upstash console for the stream (`XINFO GROUPS stream:dbStorage`).
-- **Teardown**: `bunx wrangler delete` in `apps/Backend`, `terraform destroy` in
+- **Teardown**: `bunx wrangler delete` in `apps/trading-api`, `terraform destroy` in
   `infra/cloudflare`, then delete the Convex project.
 
 ## Known trade-offs
@@ -117,5 +117,5 @@ set them. CI passes them straight to `convex env set` and `wrangler deploy
   project, but it is not sub-millisecond.
 - **Upstash free tier** (500K commands/month): DBstorage blocks for 30 s per
   read, which is about 90K commands/month when idle, plus one XADD per trade event.
-- **Mobile** (`apps/mobile`) ships with EAS. Point its backend URL at the
+- **Mobile** (`apps/mobile-trading-client`) ships with EAS. Point its backend URL at the
   Worker domain.

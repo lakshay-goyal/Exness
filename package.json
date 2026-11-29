@@ -1,21 +1,22 @@
 {
-  "name": "with-tailwind",
+  "name": "exness-trading-platform",
   "private": true,
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "dev:web": "turbo run dev --filter=web --filter=backend --filter=engine --filter=dbstorage",
+    "dev:web": "turbo run dev --filter=web-trading-client --filter=trading-api --filter=order-execution-engine --filter=trade-persistence-worker",
     "lint": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' --max-warnings 0 && turbo run lint --concurrency=2",
     "check-types": "tsc --noEmit -p tsconfig.scripts.json && turbo run check-types --concurrency=2",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docker:sync": "bun scripts/docker-sync.ts",
-    "test:api": "bun run --filter @repo/test-cases test:api",
-    "convex:dev": "bun --filter @repo/db convex:dev",
+    "test:api": "bun run --filter @repo/automated-tests test:api",
+    "convex:dev": "bun --filter @repo/trading-database convex:dev",
     "setup:local": "bun scripts/setup-local.ts",
-    "test": "bun run --filter @repo/test-cases test",
+    "test": "bun run --filter @repo/automated-tests test",
     "lint:fix": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' --fix --max-warnings 0 && turbo run lint --concurrency=2 -- --fix",
-    "check": "bun run format:check && bun run lint && bun run check-types && bun run test"
+    "check": "bun run format:check && bun run lint && bun run check-types && bun run test",
+    "docs:reference": "bun scripts/generate-codebase-reference.ts"
   },
   "devDependencies": {
     "eslint": "9.39.4",

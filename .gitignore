@@ -94,7 +94,7 @@ packages/snap-shotting/out/
 packages/snap-shotting/*.tgz
 
 # ========== UI PACKAGES ==========
-packages/ui/dist/
+packages/web-ui/dist/
 
 # ========== CLOUDFLARE ==========
 .dev.vars

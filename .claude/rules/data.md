@@ -1,7 +1,7 @@
 ---
 paths:
-  - "packages/db/**/*.ts"
-  - "packages/types/src/streams.ts"
+  - "packages/trading-database/**/*.ts"
+  - "packages/shared-contracts/src/engine-and-persistence-messages.ts"
 ---
 
 # Data rules
