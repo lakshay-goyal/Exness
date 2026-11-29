@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { cx, formatMarketPrice, formatSignedPercent, getMarketCode } from './format';
 import type { CryptoAsset, PriceHistory } from './types';
 import { CoinGlyph } from './ui';
+import { TickerSkeleton } from './LoadingSkeletons';
 
 export const sessionChangePct = (asset: CryptoAsset, history: PriceHistory): number | null => {
   const open = history[asset.symbol]?.open;
@@ -23,14 +24,7 @@ export function TickerStrip({
   selectedSymbol?: string;
   onSelect: (asset: CryptoAsset) => void;
 }): ReactElement {
-  if (assets.length === 0) {
-    return (
-      <div className="flex h-11 items-center gap-3 border-b border-white/[0.06] px-6 text-xs text-zinc-500">
-        <span className="animate-pulse-soft size-1.5 rounded-full bg-zinc-500" />
-        Connecting to live market stream…
-      </div>
-    );
-  }
+  if (assets.length === 0) return <TickerSkeleton />;
 
   // Repeat so one half of the track is always wider than the viewport.
   const repeat = Math.max(2, Math.ceil(10 / assets.length));

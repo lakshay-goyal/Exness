@@ -23,6 +23,7 @@ import {
 } from './format';
 import { intervalSeconds, type CryptoAsset, type OpenOrder, type Timeframe } from './types';
 import { CoinGlyph, DeltaPill, LiveDot, Panel, Segmented } from './ui';
+import { ChartSkeleton } from './LoadingSkeletons';
 
 type ChartMode = 'curve' | 'candles';
 
@@ -648,12 +649,9 @@ export function PriceChart({
 
       {/* Chart */}
       <div className="relative min-h-[360px] flex-1 px-2 pb-2">
-        {isLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[rgb(7_7_10/0.55)] backdrop-blur-[2px]">
-            <div className="neu-sm flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs text-zinc-300">
-              <span className="size-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-transparent" />
-              Loading chart
-            </div>
+        {isLoading && !error && (
+          <div className="bg-background absolute inset-0 z-10">
+            <ChartSkeleton />
           </div>
         )}
 

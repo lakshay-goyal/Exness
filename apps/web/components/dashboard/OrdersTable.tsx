@@ -28,6 +28,7 @@ import {
 import { ordersTabChanged, tradeSelected } from '@/lib/store/slices/uiSlice';
 import type { CloseOrder, OpenOrder, TradeSelection } from './types';
 import { CoinGlyph, EmptyState, Panel, PanelHeader, Segmented } from './ui';
+import { OrderRowsSkeleton } from './LoadingSkeletons';
 
 export function SidePill({ type }: { type: string }): ReactElement {
   const buy = type === 'Buy';
@@ -303,7 +304,7 @@ function OpenPositions({
   const error = useAppSelector(selectOpenError);
   const closingIds = useAppSelector(selectClosingIds);
 
-  if (loading && orders.length === 0) return <LoadingRows />;
+  if (loading && orders.length === 0) return <OrderRowsSkeleton />;
   if (error !== null && orders.length === 0) return <ListError message={error} />;
   if (orders.length === 0) {
     return (
@@ -351,7 +352,7 @@ function ClosedHistory({ onSelect }: { onSelect: SelectHandler }): ReactElement 
   const loading = useAppSelector(selectClosedLoading);
   const error = useAppSelector(selectClosedError);
 
-  if (loading && orders.length === 0) return <LoadingRows />;
+  if (loading && orders.length === 0) return <OrderRowsSkeleton />;
   if (error !== null && orders.length === 0) return <ListError message={error} />;
   if (orders.length === 0) {
     return (
@@ -399,20 +400,6 @@ function ListError({ message }: { message: string }): ReactElement {
         title="Couldn't load positions"
         description={`${message}. Retrying automatically.`}
       />
-    </div>
-  );
-}
-
-function LoadingRows(): ReactElement {
-  return (
-    <div className="border-hairline space-y-px overflow-hidden rounded-xl border">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex h-14 items-center gap-4 bg-white/[0.01] px-4">
-          <span className="size-6 animate-pulse rounded-full bg-white/[0.06]" />
-          <span className="h-3 w-24 animate-pulse rounded bg-white/[0.06]" />
-          <span className="ml-auto h-3 w-40 animate-pulse rounded bg-white/[0.04]" />
-        </div>
-      ))}
     </div>
   );
 }
