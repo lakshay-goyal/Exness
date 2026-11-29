@@ -57,5 +57,3 @@ const accountSlice = createSlice({
 });
 
 export default accountSlice.reducer;
-
-export type { AccountState } from '@repo/shared-contracts/trading-client-state/slices/account-balance-slice';

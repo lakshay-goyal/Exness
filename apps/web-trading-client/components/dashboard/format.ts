@@ -62,10 +62,10 @@ export const formatCloseReason = (value?: string | null): string => {
     .join(' ');
 };
 
-export const normalizeMarketPrice = (value?: number | string | null) =>
+const normalizeMarketPrice = (value?: number | string | null) =>
   priceNormalizer.normalizeStreamPriceValue(value);
 
-export const marketPriceDigits = (value?: number | null): number => {
+const marketPriceDigits = (value?: number | null): number => {
   if (value === null || value === undefined || Number.isNaN(value)) return 2;
   if (Math.abs(value) < 1) return 5;
   if (Math.abs(value) < 100) return 3;

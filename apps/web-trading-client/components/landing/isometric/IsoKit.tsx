@@ -5,15 +5,6 @@ import type {
 import type { ReactElement, ReactNode } from 'react';
 
 import { cylinder, iso, isoEllipse, prism, type PrismSpec, pts, type Vec2 } from './isometric';
-
-/* ------------------------------------------------------------------
- * Shared SVG building blocks for the isometric illustrations.
- * Every illustration calls `useId()` → `cleanId()` and passes the result
- * down as `u` so gradient / filter ids never collide on the page.
- * ------------------------------------------------------------------ */
-
-export const EDGE = 'rgba(255,255,255,0.14)';
-export const EDGE_LIT = 'rgba(255,255,255,0.3)';
 export const PROFIT = '#34d399';
 export const LOSS = '#f43f5e';
 export const VIOLET = '#a78bfa';
@@ -70,7 +61,7 @@ export function IsoStyles(): ReactElement {
 const SHADOW_DIR: readonly [number, number] = [0.62, 0.22];
 
 /** Gradients + filters every illustration relies on. */
-export function IsoDefs({ u }: { u: string }): ReactElement {
+function IsoDefs({ u }: { u: string }): ReactElement {
   return (
     <defs>
       {/* top faces: brighter toward the back corner (closest to the light) */}
@@ -413,44 +404,6 @@ export function Cylinder({
   );
 }
 
-/** Soft contact shadow under an object, on the z=0 plane, cast toward the front-right. */
-export function Shadow({
-  x,
-  y,
-  r,
-  u,
-  opacity = 1,
-}: {
-  x: number;
-  y: number;
-  r: number;
-  u: string;
-  opacity?: number;
-}): ReactElement {
-  const core = isoEllipse(x, y, 0, r * 0.62);
-  const cast = isoEllipse(x + r * 0.28, y + r * 0.1, 0, r);
-  return (
-    <g opacity={opacity} pointerEvents="none">
-      <ellipse
-        cx={cast.cx}
-        cy={cast.cy}
-        rx={cast.rx}
-        ry={cast.ry}
-        fill={`url(#${u}-shadow)`}
-        opacity={0.75}
-      />
-      <ellipse
-        cx={core.cx}
-        cy={core.cy}
-        rx={core.rx}
-        ry={core.ry}
-        fill={`url(#${u}-ao)`}
-        opacity={0.6}
-      />
-    </g>
-  );
-}
-
 /**
  * Subtle ground plane: a large iso diamond with a radial sheen so objects
  * have something to sit on. Optional fine grid that fades with distance.
@@ -513,37 +466,6 @@ export function Floor({
         </g>
       ) : null}
     </g>
-  );
-}
-
-/** Radial spotlight / emissive bloom centred on a screen point. */
-export function Glow({
-  at,
-  rx,
-  ry,
-  u,
-  color = 'glow',
-  className,
-  style,
-}: {
-  at: Vec2;
-  rx: number;
-  ry?: number;
-  u: string;
-  color?: 'glow' | 'violet' | 'emerald' | 'rose';
-  className?: string;
-  style?: CSSVars;
-}): ReactElement {
-  return (
-    <ellipse
-      cx={at[0]}
-      cy={at[1]}
-      rx={rx}
-      ry={ry ?? rx}
-      fill={`url(#${u}-${color})`}
-      className={className}
-      style={style}
-    />
   );
 }
 

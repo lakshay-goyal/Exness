@@ -9,7 +9,6 @@
     "test:api": "bun smoke/test-api.ts"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "latest",
     "typescript": "^5.9.2",
@@ -22,13 +21,10 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@repo/trading-api-client": "workspace:*",
     "@repo/platform-config": "workspace:*",
     "@repo/trading-client-state": "workspace:*",
-    "@repo/trading-domain": "workspace:*",
     "@repo/shared-contracts": "workspace:*",
     "@repo/runtime-validation": "workspace:*",
-    "axios": "^1.12.2",
     "dotenv": "^17.2.3",
     "jsonwebtoken": "^9.0.2",
     "uuid": "^13.0.0",

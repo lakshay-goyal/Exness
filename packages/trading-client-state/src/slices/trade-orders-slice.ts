@@ -218,8 +218,4 @@ const tradesSlice = createSlice({
 
 export default tradesSlice.reducer;
 
-export type {
-  CreateOrderArgs,
-  ListState,
-  TradesState,
-} from '@repo/shared-contracts/trading-client-state/slices/trade-orders-slice';
+export type { CreateOrderArgs } from '@repo/shared-contracts/trading-client-state/slices/trade-orders-slice';

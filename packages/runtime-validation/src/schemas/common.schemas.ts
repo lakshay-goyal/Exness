@@ -1,6 +1,5 @@
 import {
   CANDLE_INTERVALS,
-  DEFAULTS,
   ERROR_MESSAGES,
   ORDER_SIDES,
   VALIDATION,
@@ -21,11 +20,6 @@ export const EmailSchema = z
   .min(1, 'Email is required')
   .max(254, 'Email must not exceed 254 characters')
   .pipe(z.email(ERROR_MESSAGES.INVALID_EMAIL));
-
-/**
- * UUID validation schema
- */
-export const UUIDSchema = z.uuid(ERROR_MESSAGES.INVALID_ID_FORMAT);
 
 /**
  * Opaque identifier (order id, user id) coming from a client
@@ -126,23 +120,6 @@ export const BooleanFlagSchema = z.union(
   ],
   { error: 'Value must be true or false' },
 );
-
-/**
- * Pagination parameters schema
- */
-export const PaginationSchema = z.object({
-  page: QueryIntegerSchema.pipe(z.number().min(1, 'Page must be at least 1'))
-    .optional()
-    .transform((val) => val ?? DEFAULTS.PAGINATION_PAGE),
-  limit: QueryIntegerSchema.pipe(
-    z
-      .number()
-      .min(1, 'Limit must be at least 1')
-      .max(DEFAULTS.MAX_PAGINATION_LIMIT, `Limit must not exceed ${DEFAULTS.MAX_PAGINATION_LIMIT}`),
-  )
-    .optional()
-    .transform((val) => val ?? DEFAULTS.PAGINATION_LIMIT),
-});
 
 /**
  * Authorization header carrying a bearer token. Express lower-cases header names.

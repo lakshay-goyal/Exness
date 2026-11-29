@@ -1,4 +1,3 @@
-// import "@repo/web-ui/styles.css";
 import './globals.css';
 
 import type { Metadata } from 'next';

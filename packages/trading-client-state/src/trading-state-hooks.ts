@@ -12,8 +12,8 @@ import {
 import type { TradingDispatch, TradingState } from './trading-store-contracts';
 
 /** Typed hooks for components that only read shared state. Apps with extra slices type their own. */
-export const useTradingDispatch = useDispatch.withTypes<TradingDispatch>();
-export const useTradingSelector = useSelector.withTypes<TradingState>();
+const useTradingDispatch = useDispatch.withTypes<TradingDispatch>();
+const useTradingSelector = useSelector.withTypes<TradingState>();
 
 /** Runs the live market feed while `enabled`. Options are read when the feed (re)starts. */
 export const useBinanceMarketPriceFeed = (

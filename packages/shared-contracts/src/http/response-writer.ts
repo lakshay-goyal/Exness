@@ -38,14 +38,6 @@ export default class ResponseWriter {
     });
   }
 
-  static forbidden(res: ExpressResponse, message: string = MESSAGES.FORBIDDEN): ExpressResponse {
-    return res.status(HTTP_STATUS.FORBIDDEN).json({
-      success: false,
-      statusCode: HTTP_STATUS.FORBIDDEN,
-      message,
-    });
-  }
-
   static notFound(res: ExpressResponse, message: string = MESSAGES.NOT_FOUND): ExpressResponse {
     return res.status(HTTP_STATUS.NOT_FOUND).json({
       success: false,

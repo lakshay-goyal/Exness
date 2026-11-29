@@ -37,7 +37,7 @@ All package imports use the matching workspace name. Tooling packages already ha
 | `@repo/tailwind-config`   | unchanged                     | Shared styling/PostCSS configuration                                                     |
 | `packages/assets`         | unchanged; no runtime package | Documentation screenshots, architecture artwork, and demos                               |
 
-The engine's mutable `InMemoryTradingState` and the clients' Redux state have different lifetimes and consumers. Use `@repo/trading-domain/in-memory-state` only for engine state; use `@repo/trading-client-state` for web/mobile state.
+The engine's mutable collections and the clients' Redux state have different lifetimes and consumers. Use `@repo/trading-domain/in-memory-state` only for engine state; use `@repo/trading-client-state` for web/mobile state.
 
 ## Folders and files
 
@@ -78,7 +78,7 @@ Functions use camelCase with a verb and the relevant object. Classes use PascalC
 | `closeOpenOrder`                    | `settleAndCloseOpenOrder`                                     | Settles balance/margin and publishes closed-order history        |
 | `dbStorageFunction`                 | `persistValidatedTradingEvent`                                | Validates an event before persistence                            |
 | `DBStorageWorker`                   | `TradePersistenceStreamConsumer`                              | Consumes Redis persistence work with acknowledgments and retries |
-| `TradingStateStore`                 | `InMemoryTradingState`                                        | Owns engine collections, distinct from client Redux              |
+| `TradingStateStore`                 | `users`, `openOrders`, `closeOrders`, `prices`                | Engine collections exported from the in-memory-state module      |
 | `Database` / `getDb`                | `ConvexServerClient` / `getTradingDatabase`                   | Authenticated server-side Convex access                          |
 | `EngineClient`                      | `TradingEngineRpcClient`                                      | Forwards API commands to the execution engine                    |
 | `redisStreams`                      | `createRedisStreamsClient`                                    | Constructs a Redis Streams adapter                               |

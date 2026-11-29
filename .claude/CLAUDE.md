@@ -13,11 +13,11 @@ Crypto CFD trading platform. Bun + Turborepo monorepo. Every human and agent rea
 
 ## Layers
 Backend (`apps/trading-api/src`), one home per concern, top to bottom, never skipping a layer:
-- `features/<name>/routes` or `routes/<name>.routes.ts` — wire middleware: auth → `validateBody/Query/Params(schema)` → controller.
+- `features/<name>/routes` or `routes/<name>.routes.ts` — wire middleware: auth → `validateBody/Query/Headers(schema)` → controller.
 - `features/<name>/controllers/<name>.controller.ts` — read request, call one service method, write the response through `ResponseWriter`. No business rules.
 - `features/<name>/services/<name>.service.ts` — decisions, business guards, engine/DB calls, logging.
 - `validation/schemas/<name>.schemas.ts` — zod request shapes (structural validation).
-- `validation/error-handler.ts` — `ApiError` factories + `globalErrorHandler` (the error → HTTP mapper).
+- `@repo/runtime-validation/error-handler` — `globalErrorHandler` (the error → HTTP mapper).
 - `infrastructure/` — clients for other systems (engine). Data access goes through `@repo/trading-database` `getTradingDatabase()`, never raw Convex clients.
 Engine: `features/<area>/<name>.handler.ts` exporting `handle<Operation>Command`, registered in `features/command-dispatch/engine-command-dispatcher.ts` (typed map, one handler per `EngineCommand['function']`). Pure trading math lives in `packages/trading-domain`, not in handlers.
 
@@ -34,11 +34,11 @@ Model each change on these; there is no second way to do something the repo alre
 - Shared type: `packages/shared-contracts/src/trading.ts` (`as const` array + derived type).
 
 ## Shared code to reuse
-`ResponseWriter` (`http/api-response-writer.ts`), `asyncHandler`, `validateBody/Query/Params`, `ApiError`, `getTradingEngineRpcClient(req)`, `getTradingDatabase()` (injects `serverSecret`), `assertServerSecret` (`convex/lib/server.ts`), `@repo/platform-config` streams wrapper and env loader, `@repo/trading-domain` math and symbol lists, `@repo/trading-api-client` `TradingApiClient`, `@repo/trading-client-state` slices/selectors/`createTradingStore`/`useBinanceMarketPriceFeed`/`useTradeAndBalancePolling`, `@repo/web-ui` components.
+`ResponseWriter` (`http/api-response-writer.ts`), `asyncHandler`, `validateBody/Query/Headers`, `getTradingEngineRpcClient(req)`, `getTradingDatabase()` (injects `serverSecret`), `assertServerSecret` (`convex/lib/server.ts`), `@repo/platform-config` streams wrapper and env loader, `@repo/trading-domain` math and symbol lists, `@repo/trading-api-client` `TradingApiClient`, `@repo/trading-client-state` slices/selectors/`createTradingStore`/`useBinanceMarketPriceFeed`/`useTradeAndBalancePolling`, `@repo/web-ui` components.
 
 ## Deliberate repetition and known debt
 - Controllers and services are exported singletons (`export const xService = new XService()`); keep the pattern.
-- Services return `{ ok, data } | { ok: false, error }` today and controllers map by string — debt. New code returns or throws `ApiError` (typed, carries status); do not add new string matching.
+- Services return `{ ok, data } | { ok: false, error }`; controllers translate failures into HTTP responses through `ResponseWriter`. Prefer typed failure discriminants when adding new cases.
 - Client state shared by web and mobile lives in `@repo/trading-client-state`; an app keeps only state no other client needs (web `ui` slice). Web backend calls go in `lib/store/api.ts` (axios, implements `TradingApiGateway`); mobile's in `src/lib/trading-api.ts` (wraps `@repo/trading-api-client`). Web keeps its own `components/ui`; new shared UI goes in `@repo/web-ui`.
 - `apps/mobile-trading-client/src/components/TradingDashboardScreens.tsx` (2600+ lines) is debt: new mobile screens go in their own component files.
 
