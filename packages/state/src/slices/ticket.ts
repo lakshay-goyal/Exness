@@ -1,25 +1,15 @@
 import {
-  createSlice,
-  isAnyOf,
   type PayloadAction,
   type ThunkAction,
   type UnknownAction,
+  createSlice,
+  isAnyOf,
 } from '@reduxjs/toolkit';
+import type { TicketField, TicketState } from '@repo/types/state/slices/ticket';
 import type { ThunkExtra } from '../gateway';
 import type { TradingState } from '../types';
 import { symbolSelected } from './market';
 import { sessionEnded, sessionStarted } from './session';
-
-/** Raw order-ticket inputs, kept as strings exactly as typed. */
-export interface TicketState {
-  volume: string;
-  leverage: string;
-  takeProfit: string;
-  stopLoss: string;
-  slippage: string;
-}
-
-export type TicketField = keyof TicketState;
 
 export const initialTicket: TicketState = {
   volume: '0.01',
@@ -61,3 +51,5 @@ export const selectMarket =
     dispatch(symbolSelected(symbol));
   };
 export default ticketSlice.reducer;
+
+export type { TicketField, TicketState } from '@repo/types/state/slices/ticket';

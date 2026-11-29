@@ -1,35 +1,15 @@
 'use client';
 
+import type { OrderTicketProps } from '@repo/types/web/components/dashboard/OrderTicket';
+
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Minus, Plus } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Minus, Plus } from 'lucide-react';
 import { cx, formatCurrency, formatMarketPrice, getMarketCode } from './format';
-import type { CryptoAsset } from './types';
 import { Panel, PanelHeader } from './ui';
 
 const LEVERAGE_PRESETS = [1, 5, 10, 50, 100];
 const SLIPPAGE_PRESETS = ['0.1', '0.5', '1'];
-
-type OrderTicketProps = {
-  asset: CryptoAsset | null;
-  orderVolume: string;
-  onOrderVolumeChange: (value: string) => void;
-  orderVolumeNumber: number;
-  leverage: string;
-  onLeverageChange: (value: string) => void;
-  leverageNumber: number;
-  leverageIsValid: boolean;
-  takeProfit: string;
-  onTakeProfitChange: (value: string) => void;
-  stopLoss: string;
-  onStopLossChange: (value: string) => void;
-  slippage: string;
-  onSlippageChange: (value: string) => void;
-  marginRequired: number | null;
-  estimatedFreeMargin: number | null;
-  loading: boolean;
-  onSubmit: (type: 'buy' | 'sell') => void;
-};
 
 function Field({
   label,

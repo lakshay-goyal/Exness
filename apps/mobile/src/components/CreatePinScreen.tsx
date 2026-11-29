@@ -1,16 +1,12 @@
+import type { CreatePinScreenProps } from '@repo/types/mobile/components/CreatePinScreen';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PressableScaleMotion } from '@/components/PressMotion';
 import { getAuthErrorMessage, logAuthEvent } from '@/lib/auth-logger';
 import { setMobilePin } from '@/lib/mobile-auth-api';
-
-type CreatePinScreenProps = {
-  onBack: () => void;
-  onComplete: () => void;
-};
 
 export function CreatePinScreen({ onBack, onComplete }: CreatePinScreenProps) {
   const [pin, setPin] = useState('');

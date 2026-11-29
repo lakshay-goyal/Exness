@@ -1,7 +1,7 @@
 import type {
-  BalanceResponse,
   BackendClosedTrade,
   BackendOpenTrade,
+  BalanceResponse,
   Candle,
   CandleInterval,
   CandlesResponse,
@@ -12,21 +12,11 @@ import type {
   OpenOrdersResponse,
   TradingProfileData,
 } from '@repo/types';
+import type {
+  ErrorResponse,
+  TradingApiClientOptions,
+} from '@repo/types/api-client/features/trading/trading-api-client';
 import { parseArray } from '../../shared/parsing/parse-array';
-
-export type AccessTokenProvider = () => string | null | Promise<string | null>;
-
-export interface TradingApiClientOptions {
-  baseUrl: string;
-  accessToken?: string | AccessTokenProvider;
-  fetcher?: typeof fetch;
-  headers?: HeadersInit;
-}
-
-interface ErrorResponse {
-  message?: string;
-  error?: string;
-}
 
 /**
  * The backend wraps every success as `{ success: true, data, message }`
@@ -193,3 +183,8 @@ export class TradingApiClient {
     return unwrapEnvelope((await response.json()) as unknown) as T;
   }
 }
+
+export type {
+  AccessTokenProvider,
+  TradingApiClientOptions,
+} from '@repo/types/api-client/features/trading/trading-api-client';

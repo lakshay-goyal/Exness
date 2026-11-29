@@ -1,5 +1,6 @@
 import { marketSymbolMapper, orderCalculator } from '@repo/trading-core';
 import type { OrderSide } from '@repo/types';
+import type { PricedOrder } from '@repo/types/state/domain';
 import type { CryptoAsset, OpenOrder, TradeSide } from './model';
 
 /**
@@ -10,8 +11,6 @@ import type { CryptoAsset, OpenOrder, TradeSide } from './model';
 export const toOrderSide = (side: TradeSide): OrderSide => (side === 'Buy' ? 'buy' : 'sell');
 
 export const toTradeSide = (side: OrderSide): TradeSide => (side === 'buy' ? 'Buy' : 'Sell');
-
-type PricedOrder = Pick<OpenOrder, 'type' | 'volume' | 'openPrice'>;
 
 export const getOrderPnl = (order: PricedOrder, exitPrice: number): number =>
   orderCalculator.getProfitLoss(

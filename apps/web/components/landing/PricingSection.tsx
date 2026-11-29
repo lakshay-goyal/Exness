@@ -1,25 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import type { ReactElement } from 'react';
-import { ArrowUpRight, Check, FlaskConical, Gem, Sparkles } from 'lucide-react';
+import type { Market, Tier } from '@repo/types/web/components/landing/PricingSection';
+
 import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
-
-type Market = 'majors' | 'alts';
-
-interface Tier {
-  name: string;
-  icon: typeof Check;
-  blurb: string;
-  deposit: string;
-  depositNote: string;
-  spread: Record<Market, string>;
-  stats: Array<[string, string]>;
-  features: string[];
-  cta: string;
-  popular?: boolean;
-}
+import { ArrowUpRight, Check, FlaskConical, Gem, Sparkles } from 'lucide-react';
+import type { ReactElement } from 'react';
+import { useState } from 'react';
 
 const TIERS: Tier[] = [
   {

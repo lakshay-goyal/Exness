@@ -1,11 +1,11 @@
-import type { Request } from 'express';
 import { api, getDb } from '@repo/db';
+import type { CreateOrderInput } from '@repo/validation/schemas/trading.schemas';
+import type { Request } from 'express';
 import {
   EngineTimeoutError,
   getEngineClient,
 } from '../../../infrastructure/engine/engine-client.js';
 import { parseStreamMessage } from '../../../shared/streams/stream-message.js';
-import type { CreateOrderInput } from '../../../validation/schemas/trading.schemas.js';
 
 class TradeService {
   // `input` was parsed by validateBody(CreateOrderSchema) on the route.

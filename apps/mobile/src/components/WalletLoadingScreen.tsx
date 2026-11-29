@@ -1,11 +1,8 @@
+import type { WalletLoadingScreenProps } from '@repo/types/mobile/components/WalletLoadingScreen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-type WalletLoadingScreenProps = {
-  onComplete: () => void;
-};
 
 function LoadingDots() {
   const progress = useRef(new Animated.Value(0)).current;

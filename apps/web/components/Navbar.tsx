@@ -1,19 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { ReactElement } from 'react';
-import Link from 'next/link';
-import { ArrowRight, LayoutDashboard, LogOut, Menu, RefreshCw, Wallet, X } from 'lucide-react';
-import { fetchBalance, selectBalance, selectBalanceLoading } from '@repo/state';
+import type { NavbarProps } from '@repo/types/web/components/Navbar';
+
+import { Logo, PillButton } from '@/components/shared/primitives';
 import { useAuth } from '@/context/AuthContext';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
-import { Logo, PillButton } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
-
-interface NavbarProps {
-  /** Marketing links (landing). `false` renders the compact full-width app bar. */
-  showNavLinks?: boolean;
-}
+import { fetchBalance, selectBalance, selectBalanceLoading } from '@repo/state';
+import { ArrowRight, LayoutDashboard, LogOut, Menu, RefreshCw, Wallet, X } from 'lucide-react';
+import Link from 'next/link';
+import type { ReactElement } from 'react';
+import { useEffect, useState } from 'react';
 
 const NAV_LINKS: ReadonlyArray<{ label: string; href: string }> = [
   { label: 'Features', href: '/#features' },

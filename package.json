@@ -10,9 +10,10 @@
     "format": "prettier --write \"**/*.{ts,tsx,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,md,css}\"",
     "docker:sync": "bun scripts/docker-sync.ts",
-    "test:api": "bun scripts/test-api.ts",
+    "test:api": "bun run --filter @repo/test-cases test:api",
     "convex:dev": "bun --filter @repo/db convex:dev",
-    "setup:local": "bun scripts/setup-local.ts"
+    "setup:local": "bun scripts/setup-local.ts",
+    "test": "bun run --filter @repo/test-cases test"
   },
   "devDependencies": {
     "eslint": "^9.33.0",

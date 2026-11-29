@@ -1,32 +1,13 @@
-import { useId, type ReactElement, type ReactNode } from 'react';
-import { cleanId, COS30, iso, pts, type Vec2 } from './isometric';
-import { CastShadow, Chip, IsoSvg, LOSS, PROFIT, type CSSVars } from './IsoKit';
-
-/* ==================================================================
- * Mini shading kit — local to the risk / offerings illustrations.
- * Curved and extruded solids are tessellated into small facets that are
- * lit per-facet (wrapped Lambert + Blinn specular + faint fresnel rim)
- * with the same key light as IsoKit: upper-left/back, so tops are
- * brightest, front-left faces mid, front-right faces darkest.
- * ================================================================== */
-
-export type V3 = readonly [number, number, number];
-export type P2 = readonly [number, number];
-type RGB = readonly [number, number, number];
-
-export interface Mat {
-  c: RGB;
-  amb?: number;
-  kd?: number;
-  ks?: number;
-  shin?: number;
-}
-
-export interface Face {
-  p: V3[];
-  fill: string;
-  d: number;
-}
+import type {
+  Extruded,
+  Face,
+  Mat,
+  P2,
+  V3,
+} from '@repo/types/web/components/landing/isometric/IsoShield';
+import { type ReactElement, type ReactNode, useId } from 'react';
+import { type CSSVars, CastShadow, Chip, IsoSvg, LOSS, PROFIT } from './IsoKit';
+import { type Vec2, cleanId, COS30, iso, pts } from './isometric';
 
 const vnorm = (v: V3): V3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -116,13 +97,6 @@ export function circle(r: number, seg = 48, cx = 0, cy = 0): P2[] {
     const a = (i / seg) * Math.PI * 2;
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   });
-}
-
-export interface Extruded {
-  sides: Face[];
-  cap: V3[];
-  near: string;
-  far: string;
 }
 
 /**
@@ -866,3 +840,11 @@ export function IsoShield({ className }: { className?: string }): ReactElement {
     </IsoSvg>
   );
 }
+
+export type {
+  Extruded,
+  Face,
+  Mat,
+  P2,
+  V3,
+} from '@repo/types/web/components/landing/isometric/IsoShield';

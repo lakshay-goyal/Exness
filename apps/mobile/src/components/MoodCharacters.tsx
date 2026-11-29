@@ -1,3 +1,4 @@
+import type { MoodCharactersProps } from '@repo/types/mobile/components/MoodCharacters';
 import { useEffect } from 'react';
 import Reanimated, {
   Easing,
@@ -40,11 +41,6 @@ function createTransformMatrix(
 
   return `matrix(${a}, ${b}, ${c}, ${d}, ${e}, ${f})`;
 }
-
-type MoodCharactersProps = {
-  width: number | string;
-  height: number | string;
-};
 
 export function MoodCharacters({ width, height }: MoodCharactersProps) {
   const greenEnter = useSharedValue(0);

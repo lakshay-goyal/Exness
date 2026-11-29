@@ -1,6 +1,5 @@
+import type { PulsarPresets } from '@repo/types/mobile/lib/trade-haptics';
 import { Platform, TurboModuleRegistry, Vibration } from 'react-native';
-
-type PulsarPresets = (typeof import('react-native-pulsar'))['Presets'];
 
 declare const require: (moduleName: string) => {
   Presets: PulsarPresets;

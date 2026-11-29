@@ -1,20 +1,17 @@
+import type { BiometricSetupScreenProps } from '@repo/types/mobile/components/BiometricSetupScreen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { PressableScaleMotion } from '@/components/PressMotion';
+import { logAuthEvent } from '@/lib/auth-logger';
 import {
   BiometricAvailability,
   enableBiometricAuthentication,
   getBiometricAvailability,
 } from '@/lib/biometric-auth';
-import { logAuthEvent } from '@/lib/auth-logger';
-
-type BiometricSetupScreenProps = {
-  onComplete: () => void;
-};
 
 function LockIllustration() {
   return (

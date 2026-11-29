@@ -1,8 +1,7 @@
 import type { DbStorageEvent } from '@repo/types';
+import type { PersistenceResult } from '@repo/types/db/persistence';
 import { api } from '../convex/_generated/api';
 import type { Database } from './client';
-
-export type PersistenceResult = 'applied' | 'duplicate' | 'skipped';
 
 const SYMBOLS = ['btc', 'sol', 'eth'] as const;
 const SIDES = ['buy', 'sell'] as const;
@@ -39,3 +38,5 @@ export const applyPersistenceEvent = async (db: Database, event: DbStorageEvent)
   }
   return outcome === 'duplicate' ? 'duplicate' : 'applied';
 };
+
+export type { PersistenceResult } from '@repo/types/db/persistence';

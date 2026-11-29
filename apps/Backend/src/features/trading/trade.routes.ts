@@ -1,12 +1,12 @@
+import { validateBody, validateQuery } from '@repo/validation/middleware';
+import {
+  CloseOrderSchema,
+  CreateOrderSchema,
+  GetOrdersQuerySchema,
+} from '@repo/validation/schemas/trading.schemas';
 import express from 'express';
 import { authMiddleware } from '../../middleware/auth.js';
 import { tradeController } from './controllers/trade.controller.js';
-import { validateBody, validateQuery } from '../../validation/middleware.js';
-import {
-  CreateOrderSchema,
-  CloseOrderSchema,
-  GetOrdersQuerySchema,
-} from '../../validation/schemas/trading.schemas.js';
 
 const tradeRouter = express.Router();
 

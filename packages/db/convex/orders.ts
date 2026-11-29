@@ -1,3 +1,4 @@
+import type { ClosedOrderRecord } from '@repo/types/db/convex/orders';
 import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
 import { findByUserId } from './lib/accounts';
@@ -5,24 +6,6 @@ import { assertServerSecret, serverSecret } from './lib/server';
 
 const symbol = v.union(v.literal('btc'), v.literal('sol'), v.literal('eth'));
 const side = v.union(v.literal('buy'), v.literal('sell'));
-
-export interface ClosedOrderRecord {
-  orderId: string;
-  userId: string;
-  symbol: 'btc' | 'sol' | 'eth';
-  type: 'buy' | 'sell';
-  quantity: number;
-  leverage: number;
-  openPrice: number;
-  closePrice: number;
-  openTime: number;
-  closeTime: number;
-  profitLoss: number;
-  takeProfit: number | null;
-  stopLoss: number | null;
-  stippage: number | null;
-  closeReason: string;
-}
 
 // Newest first, like Prisma's `orderBy: { closeTime: 'desc' }`.
 export const listClosedByUser = query({
@@ -97,3 +80,5 @@ export const recordClosed = mutation({
     return 'inserted';
   },
 });
+
+export type { ClosedOrderRecord } from '@repo/types/db/convex/orders';

@@ -1,10 +1,4 @@
-interface ErrorLike {
-  name?: unknown;
-  message?: unknown;
-  code?: unknown;
-  isAxiosError?: unknown;
-  response?: { data?: { message?: unknown; error?: unknown } };
-}
+import type { ErrorLike } from '@repo/types/state/errors';
 
 /** True for an aborted request (thunk abort, AbortController, axios cancel). */
 export const isCanceledError = (error: unknown): boolean => {

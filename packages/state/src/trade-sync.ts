@@ -1,12 +1,7 @@
+import type { TradeSyncOptions } from '@repo/types/state/trade-sync';
 import { fetchBalance } from './slices/account';
 import { fetchClosedOrders, fetchOpenOrders } from './slices/trades';
 import type { TradingDispatch } from './types';
-
-export interface TradeSyncOptions {
-  pollMs?: number;
-  /** Delay before the first refresh. */
-  initialDelayMs?: number;
-}
 
 /**
  * Polls trades and balance in the background. Polls never flip the UI back
@@ -38,3 +33,5 @@ export const startTradeSync = (
     inflight.clear();
   };
 };
+
+export type { TradeSyncOptions } from '@repo/types/state/trade-sync';

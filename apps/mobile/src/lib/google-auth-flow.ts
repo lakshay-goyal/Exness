@@ -1,27 +1,15 @@
 import { getCookie, getSetCookie } from '@better-auth/expo/client';
+import type { SocialSignInResponse, StoredCookie } from '@repo/types/mobile/lib/google-auth-flow';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
-import { authStorage } from './auth-storage';
 import { BACKEND_URL } from './auth-client';
 import { logAuthEvent } from './auth-logger';
+import { authStorage } from './auth-storage';
 
 const AUTH_COOKIE_KEY = 'exness_cookie';
 const COOKIE_PREFIX = 'better-auth';
-
-type SocialSignInResponse = {
-  redirect?: boolean;
-  url?: string;
-};
-
-type StoredCookie = Record<
-  string,
-  {
-    value?: string;
-    expires?: string | null;
-  }
->;
 
 function getStoredCookieJson() {
   return authStorage.getItem(AUTH_COOKIE_KEY) || '{}';

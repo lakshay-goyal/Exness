@@ -1,27 +1,8 @@
 import type { Dispatch } from '@reduxjs/toolkit';
 import { getBinanceCombinedBookTickerUrl, parseBinanceBookTickerMessage } from '@repo/trading-core';
+import type { MarketFeedOptions, SocketLike } from '@repo/types/state/market-feed';
 import type { MarketTick } from './model';
 import { historySampled, ticksReceived } from './slices/market';
-
-/** The subset of the WebSocket API the feed uses; browsers and React Native both provide it. */
-export interface SocketLike {
-  onopen: ((event: unknown) => void) | null;
-  onmessage: ((event: { data: unknown }) => void) | null;
-  onclose: ((event: unknown) => void) | null;
-  onerror: ((event: unknown) => void) | null;
-  close: () => void;
-}
-
-export interface MarketFeedOptions {
-  url?: string;
-  /** How often buffered ticks are flushed into the store. */
-  flushMs?: number;
-  historySampleMs?: number;
-  reconnectBaseMs?: number;
-  reconnectMaxMs?: number;
-  createSocket?: (url: string) => SocketLike;
-  now?: () => number;
-}
 
 const defaultCreateSocket = (url: string): SocketLike =>
   new WebSocket(url) as unknown as SocketLike;
@@ -106,3 +87,5 @@ export const startMarketFeed = (
     socket = null;
   };
 };
+
+export type { MarketFeedOptions, SocketLike } from '@repo/types/state/market-feed';

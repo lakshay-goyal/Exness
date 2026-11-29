@@ -1,6 +1,7 @@
+import type { EngineStatePosition, EngineStateUser } from '@repo/types/db/convex/engine';
 import { v } from 'convex/values';
-import { mutation, query } from './_generated/server';
 import type { Doc } from './_generated/dataModel';
+import { mutation, query } from './_generated/server';
 import { findByUserId } from './lib/accounts';
 import { assertServerSecret, serverSecret } from './lib/server';
 
@@ -24,26 +25,6 @@ const position = v.object({
   stopLoss: v.optional(v.number()),
   stippage: v.optional(v.number()),
 });
-
-export interface EngineStateUser {
-  userId: string;
-  userEmail: string;
-  balance: number;
-}
-
-export interface EngineStatePosition {
-  orderId: string;
-  userId: string;
-  symbol: 'btc' | 'sol' | 'eth';
-  type: 'buy' | 'sell';
-  quantity: number;
-  leverage: number;
-  openPrice: number;
-  openTime: number;
-  takeProfit?: number;
-  stopLoss?: number;
-  stippage?: number;
-}
 
 const toPosition = (row: Doc<'openOrders'>): EngineStatePosition => ({
   orderId: row.orderId,
@@ -138,3 +119,5 @@ export const closePosition = mutation({
     return { ok: true, balance };
   },
 });
+
+export type { EngineStatePosition, EngineStateUser } from '@repo/types/db/convex/engine';

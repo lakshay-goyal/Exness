@@ -1,11 +1,7 @@
+import type { AnimatedSplashProps } from '@repo/types/mobile/components/AnimatedSplash';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-
-type AnimatedSplashProps = {
-  visible: boolean;
-  onFinish: () => void;
-};
 
 export function AnimatedSplash({ visible, onFinish }: AnimatedSplashProps) {
   const opacity = useRef(new Animated.Value(1)).current;

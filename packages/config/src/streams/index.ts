@@ -1,28 +1,9 @@
-import { createClient, type RedisClientType } from 'redis';
-
-// Redis Streams over the standard Redis protocol. In production REDIS_URL
-// points at Upstash (`rediss://default:<password>@<host>:6379`); locally it is
-// the redis:7 container. Only long-running container processes use this —
-// the Worker never talks to Redis.
-//
-// Upstash bills per command, so the API is deliberately small: one XADD per
-// event (with approximate MAXLEN trimming so the stream cannot grow forever)
-// and long-blocking XREADGROUP reads on the consumer side.
-
-export interface StreamEntry<T = unknown> {
-  id: string;
-  data: T;
-}
-
-interface RawStreamMessage {
-  id: string;
-  message: Record<string, string>;
-}
-
-interface RawStreamResponse {
-  name: string;
-  messages: RawStreamMessage[];
-}
+import type {
+  RawStreamResponse,
+  ReadGroupOptions,
+  StreamEntry,
+} from '@repo/types/config/streams/index';
+import { type RedisClientType, createClient } from 'redis';
 
 // Every entry carries its JSON payload in a single `message` field.
 const PAYLOAD_FIELD = 'message';
@@ -38,17 +19,6 @@ const parsePayload = (message: Record<string, string>): unknown => {
     return null;
   }
 };
-
-export interface ReadGroupOptions {
-  stream: string;
-  group: string;
-  consumer: string;
-  /** Milliseconds to block waiting for new entries (keep high on Upstash). */
-  blockMs: number;
-  count: number;
-  /** Re-read this consumer's delivered-but-unacknowledged entries instead of new ones. */
-  pending?: boolean;
-}
 
 class RedisStreams {
   private readonly client: RedisClientType;
@@ -126,3 +96,5 @@ class RedisStreams {
 export type { RedisStreams };
 
 export const redisStreams = (url: string): RedisStreams => new RedisStreams(url);
+
+export type { ReadGroupOptions, StreamEntry } from '@repo/types/config/streams/index';

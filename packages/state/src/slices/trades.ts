@@ -1,6 +1,5 @@
 import { createAction, createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
-import { accountDataInvalidated } from './actions';
-import type { OrderSide } from '@repo/types';
+import type { CreateOrderArgs, ListState, TradesState } from '@repo/types/state/slices/trades';
 import { describeError, isCanceledError } from '../errors';
 import { toCloseOrder, toOpenOrder } from '../mappers';
 import type { CloseOrder, OpenOrder } from '../model';
@@ -8,26 +7,9 @@ import { reconcileById } from '../reconcile';
 import { validateTicket } from '../ticket-rules';
 import type { TradingThunkConfig } from '../types';
 import { fetchBalance } from './account';
+import { accountDataInvalidated } from './actions';
 import { sessionEnded, sessionStarted } from './session';
 import { ticketReset } from './ticket';
-
-export interface ListState<T> {
-  items: T[];
-  /** True once the first response arrived. Skeletons only show before this. */
-  loaded: boolean;
-  /** Id of the request whose result is accepted; null when idle. */
-  requestId: string | null;
-  error: string | null;
-}
-
-export interface TradesState {
-  open: ListState<OpenOrder>;
-  closed: ListState<CloseOrder>;
-  /** Side of the order being placed, or null. One submit at a time. */
-  creatingSide: OrderSide | null;
-  /** Orders with a close request in flight (per row, not one global spinner). */
-  closingIds: string[];
-}
 
 const emptyList = <T>(): ListState<T> => ({
   items: [],
@@ -92,12 +74,6 @@ export const refreshAccount = createAsyncThunk<undefined, undefined, TradingThun
     return undefined;
   },
 );
-
-export interface CreateOrderArgs {
-  side: OrderSide;
-  /** Market to trade; defaults to the selected market. */
-  symbol?: string;
-}
 
 /** Validates the ticket against the live quote, places the order, then refreshes. */
 export const createOrder = createAsyncThunk<
@@ -230,3 +206,5 @@ const tradesSlice = createSlice({
 });
 
 export default tradesSlice.reducer;
+
+export type { CreateOrderArgs, ListState, TradesState } from '@repo/types/state/slices/trades';

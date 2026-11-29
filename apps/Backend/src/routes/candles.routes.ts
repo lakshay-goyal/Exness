@@ -1,10 +1,10 @@
-import { Router } from 'express';
-import { candlesController } from '../features/candles/controllers/candles.controller.js';
-import { validateQuery, validateBody } from '../validation/middleware.js';
+import { validateBody, validateQuery } from '@repo/validation/middleware';
 import {
   GetCandlesQuerySchema,
   RefreshAggregatesSchema,
-} from '../validation/schemas/candles.schemas.js';
+} from '@repo/validation/schemas/candles.schemas';
+import { Router } from 'express';
+import { candlesController } from '../features/candles/controllers/candles.controller.js';
 
 const candleRouter = Router();
 

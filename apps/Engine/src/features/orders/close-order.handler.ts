@@ -1,18 +1,14 @@
-import type { ClosedOrder, CloseOrderCommand, CloseReason, EngineResponse, TradingUser } from '@repo/types';
 import { api, getDb } from '@repo/db';
 import { marketSymbolMapper, orderCalculator, priceNormalizer } from '@repo/trading-core';
-import { users } from '../state/users.js';
+import type { ClosedOrder, CloseOrderCommand, EngineResponse, TradingUser } from '@repo/types';
+import type {
+  CloseOpenOrderOptions,
+  CloseOutcome,
+} from '@repo/types/engine/features/orders/close-order.handler';
+import { publishPersistenceEvent } from '../../infrastructure/persistence-events.js';
 import { closeOrders, openOrders } from '../state/orders.js';
 import { prices } from '../state/prices.js';
-import { publishPersistenceEvent } from '../../infrastructure/persistence-events.js';
-
-type CloseOpenOrderOptions = {
-  orderId: string;
-  userId: string;
-  closeReason?: CloseReason;
-};
-
-type CloseOutcome = { success: true; order: ClosedOrder } | { success: false; error: string };
+import { users } from '../state/users.js';
 
 // Orders with a close in flight. Price ticks arrive many times per second, so
 // without this guard one SL/TP trigger would fire a Convex call per tick until

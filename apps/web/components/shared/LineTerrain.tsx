@@ -1,43 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import type { ReactElement } from 'react';
+import type { LineTerrainProps } from '@repo/types/web/components/shared/LineTerrain';
+
 import { cn } from '@/lib/utils';
-
-/**
- * Generative line-art terrain on a <canvas> — contour scanlines + stipple.
- *
- * A heightfield (a ridged-noise mountain massif rising out of soft rolling
- * hills) is sampled as horizontal scanlines receding into the distance. Rows
- * are painted back-to-front; each one first erases the area beneath it, so
- * nearer ridges occlude farther ones on any background (the classic
- * "Unknown Pleasures" technique). Lines are brighter on faces that catch the
- * key light, and lit faces get a stipple of fine dots, which gives the
- * etched / point-cloud look. Faint vertical dotted guides sit behind it.
- *
- * Motion is deliberately subtle: the foreground lines flow, a soft light
- * sweep crosses the range, dots shimmer, and the pointer acts as a torch.
- */
-
-interface LineTerrainProps {
-  className?: string;
-  /** Screen x (0..1) the main peak sits at. */
-  peakX?: number;
-  /** Peak height multiplier. */
-  peakHeight?: number;
-  /** Screen y (0..1) of the horizon. */
-  horizon?: number;
-  /** Number of scanlines (more = denser contour look). */
-  lines?: number;
-  /** Draw the vertical dotted guides. */
-  guides?: boolean;
-  /** Pointer acts as a torch over the terrain. */
-  interactive?: boolean;
-  /** Overall opacity multiplier. */
-  intensity?: number;
-  /** Noise seed (changes the mountain's shape). */
-  seed?: number;
-}
+import type { ReactElement } from 'react';
+import { useEffect, useRef } from 'react';
 
 /* ---------------- deterministic value noise ---------------- */
 

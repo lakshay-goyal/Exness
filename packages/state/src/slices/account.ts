@@ -1,18 +1,9 @@
 import { createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
+import type { AccountState } from '@repo/types/state/slices/account';
 import { describeError, isCanceledError } from '../errors';
 import type { TradingThunkConfig } from '../types';
 import { accountDataInvalidated } from './actions';
 import { sessionEnded, sessionStarted } from './session';
-
-export interface AccountState {
-  /** Cash available after open-position margin is reserved, as the engine reports it. */
-  balance: number | null;
-  /** True once the first balance response arrived; later polls refresh silently. */
-  balanceLoaded: boolean;
-  /** Id of the request whose result is accepted; null when idle. */
-  balanceRequestId: string | null;
-  error: string | null;
-}
 
 const initialState: AccountState = {
   balance: null,
@@ -65,3 +56,5 @@ const accountSlice = createSlice({
 });
 
 export default accountSlice.reducer;
+
+export type { AccountState } from '@repo/types/state/slices/account';

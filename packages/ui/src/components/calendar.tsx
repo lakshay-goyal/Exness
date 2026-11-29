@@ -1,16 +1,14 @@
 'use client';
 
-import * as React from 'react';
+import type { CalendarProps } from '@repo/types/ui/components/calendar';
+
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import * as React from 'react';
 import type { DayButton } from 'react-day-picker';
 import { DayPicker, getDefaultClassNames } from 'react-day-picker';
 
-import { cn } from '@repo/ui/lib/utils';
 import { Button, buttonVariants } from '@repo/ui/components/button';
-
-interface CalendarProps extends React.ComponentProps<typeof DayPicker> {
-  buttonVariant?: React.ComponentProps<typeof Button>['variant'];
-}
+import { cn } from '@repo/ui/lib/utils';
 
 const CalendarDayButton = ({
   className,

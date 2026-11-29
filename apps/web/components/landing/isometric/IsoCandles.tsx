@@ -1,16 +1,9 @@
-import { useId, type ReactElement, type ReactNode } from 'react';
-import { cleanId, iso, pathOf, planeMatrix, prism, pts, type Vec3 } from './isometric';
-import { Chip, IsoSvg, Packet, Prism, PROFIT, type CSSVars } from './IsoKit';
+import type { Bar } from '@repo/types/web/components/landing/isometric/IsoCandles';
+import { type ReactElement, type ReactNode, useId } from 'react';
+import { type CSSVars, Chip, IsoSvg, Packet, Prism, PROFIT } from './IsoKit';
+import { type Vec3, cleanId, iso, pathOf, planeMatrix, prism, pts } from './isometric';
 
 const AMBER = '#f0b90b';
-
-/** One OHLC bar in world z units (price axis). Listed oldest → newest. */
-interface Bar {
-  o: number;
-  h: number;
-  l: number;
-  c: number;
-}
 
 const BARS: Bar[] = [
   { o: 10, c: 24, l: 4, h: 29 },

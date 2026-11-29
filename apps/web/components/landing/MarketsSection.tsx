@@ -1,26 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
-import Link from 'next/link';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import type { Filter, PairSeed, Pt, Row } from '@repo/types/web/components/landing/MarketsSection';
+
 import { Container, PillButton, SectionHeading } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
-
-/* ------------------------------------------------------------------ */
-/* Data (dummy)                                                        */
-/* ------------------------------------------------------------------ */
-
-interface PairSeed {
-  sym: string;
-  name: string;
-  price: number;
-  chg: number;
-  volume: string;
-  decimals: number;
-  color: string;
-  glyph: string;
-}
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import Link from 'next/link';
+import type { ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const PAIRS: ReadonlyArray<PairSeed> = [
   {
@@ -133,14 +120,6 @@ function seedSeries(p: PairSeed, seed: number): number[] {
   return out;
 }
 
-interface Row extends PairSeed {
-  open: number;
-  live: number;
-  series: number[];
-  tick: number;
-  dir: 'up' | 'down' | null;
-}
-
 function initialRows(): Row[] {
   return PAIRS.map((p, i) => ({
     ...p,
@@ -155,12 +134,6 @@ function initialRows(): Row[] {
 function fmtPrice(v: number, d: number): string {
   return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
-
-/* ------------------------------------------------------------------ */
-/* Sparkline                                                           */
-/* ------------------------------------------------------------------ */
-
-type Pt = { x: number; y: number };
 
 /** Monotone cubic interpolation → bezier path (smooth, no overshoot). */
 function monotonePath(pts: Pt[]): string {
@@ -245,11 +218,6 @@ function Sparkline({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Section                                                             */
-/* ------------------------------------------------------------------ */
-
-type Filter = 'all' | 'gainers' | 'losers';
 const TABS: ReadonlyArray<{ id: Filter; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'gainers', label: 'Gainers' },

@@ -1,4 +1,7 @@
-import type { ReactElement } from 'react';
+import { ParticleWave } from '@/components/shared/ParticleWave';
+import { Container, Eyebrow, PillButton } from '@/components/shared/primitives';
+import { cn } from '@/lib/utils';
+import type { Pt } from '@repo/types/web/components/landing/HeroSection';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -11,15 +14,7 @@ import {
   Settings,
   Wallet,
 } from 'lucide-react';
-import { ParticleWave } from '@/components/shared/ParticleWave';
-import { Container, Eyebrow, PillButton } from '@/components/shared/primitives';
-import { cn } from '@/lib/utils';
-
-/* ------------------------------------------------------------------ */
-/* Chart helpers                                                       */
-/* ------------------------------------------------------------------ */
-
-type Pt = { x: number; y: number };
+import type { ReactElement } from 'react';
 
 /** Monotone cubic (Fritsch–Carlson) → smooth SVG path without overshoot. */
 function monotonePath(pts: Pt[]): string {
