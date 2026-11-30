@@ -58,3 +58,16 @@ resource "cloudflare_dns_record" "exness" {
 output "tunnel_id" {
   value = cloudflare_zero_trust_tunnel_cloudflared.exness.id
 }
+
+output "public_url" {
+  description = "Public HTTPS origin served by this Tunnel."
+  value       = "https://${local.hostname}"
+}
+
+output "zone_id" {
+  value = cloudflare_zone.site.id
+}
+
+output "nameservers" {
+  value = cloudflare_zone.site.name_servers
+}

@@ -1,7 +1,37 @@
 # Exness Infrastructure (Cloudflare)
 
-Every push to `main` deploys the platform to Cloudflare through GitHub Actions.
-Nothing runs on AWS.
+## Live production (Cloudflare Tunnel)
+
+[`tunnel/main.tf`](tunnel/main.tf) manages the Cloudflare zone for `lakshaygoyal.in`, the Tunnel,
+its ingress configuration and the proxied DNS record for `exness.lakshaygoyal.in`. Hostinger is the
+registrar. The web app, Express API, engine, persistence worker, Redis and Convex run in Docker
+on the Mac hosting the Tunnel connector.
+
+A push to `main`:
+
+1. Triggers GitHub Actions to validate Terraform and run the repository checks.
+2. Is picked up by the host's five-minute LaunchAgent poll when the latest commit has passed those checks. [The release script](../scripts/deploy-tunnel.sh) builds the app, applies Terraform, updates Convex functions and starts the Compose services using the existing persistent volumes.
+3. Appears as a verified release in [Deploy to Cloudflare Tunnel](../.github/workflows/deploy.yml) once the public site reports that commit and the API returns a healthy response. A newer push can supersede a pending commit.
+
+On the Docker host, Terraform state is stored at `~/.config/exness-deploy/tunnel.tfstate`.
+The deployment checkout is `~/.local/share/exness-deploy/repo`.
+
+```sh
+gh run list --workflow deploy.yml --branch main --limit 5
+curl -fsS https://exness.lakshaygoyal.in/.well-known/exness-release
+curl -fsS https://exness.lakshaygoyal.in/api/health
+tail -n 60 ~/.config/exness-deploy/deploy.error.log
+```
+
+For CLI setup and the Hostinger nameserver steps, see the [HTML runbook](../docs/deployment-runbook.html).
+
+## Optional Cloudflare-managed deployment
+
+[`deploy-managed.yml`](../.github/workflows/deploy-managed.yml) is enabled by setting the repository
+variable `EXNESS_MANAGED_DEPLOY=true`. It requires Workers Paid. Pause the Tunnel release scheduler
+before moving the same hostname to the Worker. This stack uses the Cloudflare R2 S3-compatible
+endpoint for Terraform state. The `AWS_*` variable names are the S3 client's convention for passing
+R2 credentials.
 
 ```
 infra/

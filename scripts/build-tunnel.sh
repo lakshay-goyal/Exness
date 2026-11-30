@@ -12,3 +12,5 @@ NEXT_PUBLIC_BACKEND_URL='' bunx turbo run build --filter=web-trading-client
 mkdir -p dist/tunnel/web
 rm -rf dist/tunnel/web/out
 cp -R apps/web-trading-client/out dist/tunnel/web/out
+mkdir -p dist/tunnel/web/out/.well-known
+git rev-parse HEAD > dist/tunnel/web/out/.well-known/exness-release

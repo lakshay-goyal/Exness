@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deploy Exness · Deployment Runbook</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #17252a;
+        --muted: #4a6368;
+        --teal: #005d53;
+        --line: #d3e0dc;
+        --paper: #f8faf7;
+        --code: #142b2b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font:
+          16px/1.64 system-ui,
+          sans-serif;
+      }
+      .wrap {
+        width: min(100% - 2.5rem, 960px);
+        margin-inline: auto;
+      }
+      .hero {
+        background: #113834;
+        color: #f5fff9;
+        padding: 3.8rem 0 3rem;
+      }
+      .context,
+      .meta {
+        color: #b3dad0;
+      }
+      .context {
+        margin-top: 0;
+        font-size: 0.86rem;
+        font-weight: 650;
+        letter-spacing: 0.06em;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(3rem, 9vw, 5.2rem);
+        margin: 0.3rem 0 0.65rem;
+      }
+      h2 {
+        font-size: clamp(1.65rem, 4vw, 2.35rem);
+        margin: 0 0 1rem;
+      }
+      h3 {
+        font-size: 1.24rem;
+        margin: 1.9rem 0 0.6rem;
+      }
+      .subtitle {
+        font-size: 1.05rem;
+        margin: 0;
+      }
+      .hero code {
+        background: #20534e;
+        color: #fff;
+      }
+      .meta {
+        margin-bottom: 0;
+        font-size: 0.83rem;
+      }
+      nav {
+        border-bottom: 1px solid var(--line);
+        background: #eef5ef;
+      }
+      nav .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        padding: 0.8rem 0;
+      }
+      a {
+        color: var(--teal);
+        font-weight: 600;
+        text-underline-offset: 0.18em;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      pre:focus-visible {
+        outline: 3px solid #00a38c;
+        outline-offset: 4px;
+      }
+      section {
+        padding: 2.65rem 0;
+        border-bottom: 1px solid var(--line);
+      }
+      section:last-child {
+        border: 0;
+      }
+      .options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+        gap: 1rem;
+      }
+      article {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        padding: 1.25rem;
+      }
+      article h3 {
+        margin: 0 0 0.6rem;
+      }
+      p {
+        margin: 0.75rem 0;
+      }
+      code {
+        font:
+          0.88em ui-monospace,
+          SFMono-Regular,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      :not(pre) > code {
+        background: #e7eeea;
+        border-radius: 0.24rem;
+        padding: 0.14em 0.29em;
+      }
+      figure {
+        margin: 1rem 0 1.3rem;
+        border-radius: 0.65rem;
+        overflow: hidden;
+        background: var(--code);
+        color: #ebf9f1;
+      }
+      figcaption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        background: #214343;
+        padding: 0.65rem 0.9rem;
+        font-size: 0.9rem;
+        font-weight: 620;
+      }
+      button {
+        appearance: none;
+        border: 1px solid #81a8a3;
+        border-radius: 0.32rem;
+        background: transparent;
+        color: inherit;
+        padding: 0.24rem 0.62rem;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #305c59;
+      }
+      pre {
+        margin: 0;
+        padding: 1rem;
+        overflow: auto;
+        tab-size: 2;
+        line-height: 1.52;
+      }
+      pre code {
+        overflow-wrap: normal;
+      }
+      .refs {
+        color: var(--muted);
+        font-size: 0.87rem;
+        margin-top: 1rem;
+      }
+      li + li,
+      dt:not(:first-child) {
+        margin-top: 0.65rem;
+      }
+      dt {
+        font-weight: 700;
+      }
+      dd {
+        margin-left: 0;
+      }
+      @media print {
+        body,
+        .hero,
+        nav,
+        figure,
+        figcaption {
+          background: white;
+          color: black;
+        }
+        .hero {
+          padding: 1rem 0;
+        }
+        .context,
+        .meta,
+        .hero code {
+          background: white;
+          color: black;
+        }
+        .wrap {
+          width: 100%;
+        }
+        button,
+        nav {
+          display: none;
+        }
+        figure {
+          border: 1px solid #aaa;
+        }
+        pre {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <p class="context">Exness · Deployment runbook</p>
+        <h1>Deploy Exness</h1>
+        <p class="subtitle">
+          <code>exness.lakshaygoyal.in</code> · Docker, Terraform, Cloudflare, Hostinger DNS and
+          GitHub Actions
+        </p>
+        <p class="meta">DNS and pricing checked 30 November 2026</p>
+      </div>
+    </header>
+    <nav aria-label="Contents">
+      <div class="wrap">
+        <a href="#local">Local Docker</a><a href="#dns">Hostinger DNS</a
+        ><a href="#free">Free Tunnel</a><a href="#managed">Cloudflare managed</a
+        ><a href="#redis">Redis Streams</a><a href="#verify">Verification</a>
+      </div>
+    </nav>
+    <main class="wrap">
+      <section>
+        <h2>Live deployment</h2>
+        <p>
+          Exness is already live through Cloudflare Tunnel. To release an update, push to
+          <code>main</code> and follow <strong>Deploy to Cloudflare Tunnel</strong> in GitHub
+          Actions. The Terraform, Docker and Hostinger setup below is for initial setup or recovery
+          on a new host.
+        </p>
+        <div class="options">
+          <article>
+            <h3>Free Cloudflare Tunnel</h3>
+            <p>
+              Run the web app, API, engine, persistence consumer, Convex and Redis on an existing
+              always-on Docker host. Cloudflare serves the public hostname and HTTPS. Terraform
+              manages the Tunnel and DNS. GitHub Actions gates releases.
+            </p>
+            <p>
+              <strong>$0 in additional hosting fees</strong> with an existing host. Domain renewal,
+              power and internet are separate costs.
+            </p>
+            <a href="#free">Follow the free path</a>
+          </article>
+          <article>
+            <h3>Cloudflare-managed runtime</h3>
+            <p>
+              Cloudflare runs the web app, API and engine container. Convex and Upstash are separate
+              managed services. Terraform provisions infrastructure and GitHub Actions publishes
+              releases.
+            </p>
+            <p>
+              <strong>$5/month minimum</strong> for Workers Paid, plus Container usage above
+              included allowances. The repo estimates about $7–8/month for its always-on
+              <code>lite</code> instance. Usage varies.
+            </p>
+            <a href="#managed">Follow the managed path</a>
+          </article>
+        </div>
+        <p>
+          The Cloudflare configuration relies on an always-on Container for Binance quotes, order
+          state, stop-loss and take-profit monitoring, and the Redis consumer. Cloudflare Free
+          provides no Container allowance. The Expo mobile app is distributed separately and can use
+          the public API URL.
+        </p>
+        <p class="refs">
+          <a href="https://developers.cloudflare.com/containers/platform/pricing/"
+            >Cloudflare Container pricing</a
+          >
+          · <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel plans</a> ·
+          <a href="../infra/README.md">Repository infrastructure</a>
+        </p>
+      </section>
+      <section id="local">
+        <h2>1. Run the full stack locally with Docker</h2>
+        <p>
+          Use a running Docker daemon, Compose v2, Node 22.12+ or 24 LTS, and Bun 1.3.14. On macOS,
+          start your existing Docker engine or Docker Desktop. Terraform, GitHub CLI,
+          <code>jq</code> and Hostinger CLI are needed later.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Tools and local startup</span><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre tabindex="0"><code># macOS: install only tools you are missing.
+brew install node@24 jq gh
+brew install hashicorp/tap/terraform
+brew install hostinger/tap/hostinger
+export PATH=&quot;$(brew --prefix node@24)/bin:$PATH&quot;
+curl -fsSL https://bun.sh/install | bash -s &quot;bun-v1.3.14&quot;  # if missing
+export PATH=&quot;$HOME/.bun/bin:$PATH&quot;
+
+cd &quot;$HOME/Desktop/profilr/Exness&quot;
+node --version
+bun --version
+docker info --format &#x27;{{.ServerVersion}}&#x27;
+docker compose version
+bun install --frozen-lockfile
+# A new .env gets generated secrets. An existing .env is reused.
+(umask 077; bun run setup:local)
+docker compose up -d --build --wait
+docker compose ps</code></pre>
+        </figure>
+        <p>
+          <code>setup:local</code> starts Redis, self-hosted Convex and its dashboard in Docker,
+          generates a local Convex admin key and deploys functions. If the existing
+          <code>.env</code> has placeholders, fill <code>CONVEX_SERVER_SECRET</code>,
+          <code>JWT_SECRET</code> and <code>BETTER_AUTH_SECRET</code> before rerunning. Use
+          <code>openssl rand -hex 24</code> for the Convex secret and
+          <code>openssl rand -base64 32</code> twice for the auth secrets. Google sign-in and email
+          verification require their respective OAuth and Gmail SMTP credentials. The local Google
+          callback is <code>http://localhost:3001/api/auth/callback/google</code>.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Check the web app, API, engine and stream</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre tabindex="0"><code>curl -fsS -o /dev/null http://localhost:3001/
+curl -fsS http://localhost:3001/api/health
+curl -fsS http://localhost:8000/api/health
+curl -fsS http://127.0.0.1:3210/version
+docker compose exec -T engine bun -e &#x27;const r = await fetch(&quot;http://localhost:8080/health&quot;); console.log(r.status, await r.text()); if (!r.ok) process.exit(1)&#x27;
+docker compose exec -T redis redis-cli XINFO GROUPS stream:dbStorage
+docker compose logs --tail=50 backend engine dbstorage
+# Stop when finished, keeping the named data volumes.
+docker compose down</code></pre>
+        </figure>
+        <p>
+          The web app is at <code>http://localhost:3001</code> and the Convex dashboard is at
+          <code>http://localhost:6791</code>. For occupied Redis or Convex ports, use the overrides
+          in <code>.env.example</code>. The web and API ports are defined in
+          <code>docker-compose.yml</code>.
+        </p>
+        <p class="refs">
+          <a href="../scripts/setup-local.ts">Local setup script</a> ·
+          <a href="../docker-compose.yml">Compose services</a> ·
+          <a href="https://github.com/hostinger/api-cli">Hostinger CLI installation</a>
+        </p>
+      </section>
+      <section id="dns">
+        <h2>2. Prepare the Hostinger domain</h2>
+        <p>
+          Both full-stack paths use Cloudflare DNS for <code>lakshaygoyal.in</code>. Hostinger is
+          the registrar. The live domain already uses Cloudflare nameservers. Use these steps for an
+          initial migration and verify the current DNS records before making changes.
+        </p>
+        <p>
+          Run the commands in Bash or zsh unless specified. Account signup, first Cloudflare API
+          token issuance, and paid product activation may require a browser. Hostinger CLI sign-in
+          can open a browser. Export an existing <code>HOSTINGER_API_TOKEN</code> for headless
+          access. Provisioning and releases below run in the terminal.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Back up the current zone before changing nameservers</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre tabindex="0"><code>export BASE_DOMAIN=lakshaygoyal.in
+export WEB_DOMAIN=exness.lakshaygoyal.in
+export OPS_DIR=&quot;$HOME/.config/exness-deploy&quot;
+(umask 077; mkdir -p &quot;$OPS_DIR&quot;)
+(
+  set -e
+  umask 077
+  hostinger domains portfolio get &quot;$BASE_DOMAIN&quot; --format json &gt; &quot;$OPS_DIR/hostinger-domain.json&quot;
+  hostinger dns records list &quot;$BASE_DOMAIN&quot; --format json &gt; &quot;$OPS_DIR/hostinger-dns.json&quot;
+  dig +short NS &quot;$BASE_DOMAIN&quot; &gt; &quot;$OPS_DIR/previous-nameservers.txt&quot;
+)
+dig +short A &quot;$WEB_DOMAIN&quot;
+dig +short AAAA &quot;$WEB_DOMAIN&quot;
+dig +short CNAME &quot;$WEB_DOMAIN&quot;
+dig +short MX &quot;$BASE_DOMAIN&quot;
+dig +short DS &quot;$BASE_DOMAIN&quot;
+jq . &quot;$OPS_DIR/hostinger-dns.json&quot;</code></pre>
+        </figure>
+        <p>
+          If Hostinger only provides DNS and the domain is registered elsewhere, use that
+          registrar’s CLI or API for the nameserver update. If the DS query returns a record, follow
+          Cloudflare’s DNSSEC migration steps and wait for the previous DS record to clear before
+          switching nameservers.
+        </p>
+        <p>
+          Use a Cloudflare bootstrap API token that can create and read zones on your account and
+          read or write DNS for this zone. For the Tunnel path, add
+          <strong>Cloudflare Tunnel Write</strong> on the account. Keep this bootstrap token off
+          GitHub.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Create or adopt the Cloudflare zone with Terraform</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre tabindex="0"><code>export CLOUDFLARE_ACCOUNT_ID=YOUR_CLOUDFLARE_ACCOUNT_ID
+export TF_VAR_cloudflare_account_id=&quot;$CLOUDFLARE_ACCOUNT_ID&quot;
+printf &#x27;Cloudflare bootstrap API token: &#x27;
+read -rs CLOUDFLARE_API_TOKEN; printf &#x27;\n&#x27;; export CLOUDFLARE_API_TOKEN
+export CF_API=https://api.cloudflare.com/client/v4
+terraform -chdir=infra/tunnel init -input=false -lockfile=readonly
+# For a Cloudflare zone that exists outside this state, import it first:
+# terraform -chdir=infra/tunnel import -state=&quot;$OPS_DIR/tunnel.tfstate&quot; cloudflare_zone.site YOUR_ZONE_ID
+# Initial DNS staging: create the zone before adding the Tunnel record.
+terraform -chdir=infra/tunnel apply -state=&quot;$OPS_DIR/tunnel.tfstate&quot; -target=cloudflare_zone.site
+export CLOUDFLARE_ZONE_ID=&quot;$(terraform -chdir=infra/tunnel output -state=&quot;$OPS_DIR/tunnel.tfstate&quot; -raw zone_id)&quot;
+terraform -chdir=infra/tunnel output -state=&quot;$OPS_DIR/tunnel.tfstate&quot; -json nameservers &gt; &quot;$OPS_DIR/cloudflare-nameservers.json&quot;</code></pre>
+        </figure>
+        <h3>Copy existing DNS records before the switch</h3>
+        <p>
+          Write a BIND file from <code>hostinger-dns.json</code> using a terminal editor. Copy
+          existing mail, verification TXT, CAA, wildcard, delegated subdomain and website records.
+          Cloudflare supplies its own apex SOA and NS. Set aside the current <code>exness</code> A,
+          AAAA or CNAME records for the deployment cutover. Use the real TTLs and values, preserve
+          MX/SRV priorities and use fully qualified destination names with a trailing period.
+        </p>
+        <p>
+          Compare Cloudflare’s export first in case the zone has preexisting records. Put the
+          missing records in <code>migration.bind</code> and resolve discrepancies in the staged
+          zone before updating nameservers.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Prepare and import the BIND file</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code>curl -fsS -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; \
+  &quot;$CF_API/zones/$CLOUDFLARE_ZONE_ID/dns_records/export&quot; &gt; &quot;$OPS_DIR/cloudflare-before.bind&quot;
+nano &quot;$OPS_DIR/migration.bind&quot;
+# Example syntax. Substitute actual Hostinger record data.
+# $ORIGIN lakshaygoyal.in.
+# @ 3600 IN A 192.0.2.10
+# www 3600 IN CNAME lakshaygoyal.in.
+# @ 3600 IN MX 10 mx.example.net.
+# @ 3600 IN TXT &quot;v=spf1 include:example.net -all&quot;
+
+curl -fsS -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; \
+  -F &quot;file=@$OPS_DIR/migration.bind&quot; -F proxied=false \
+  &quot;$CF_API/zones/$CLOUDFLARE_ZONE_ID/dns_records/import&quot; | jq -e &#x27;if .success then . else error(.errors|tostring) end&#x27;
+curl -fsS -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; \
+  &quot;$CF_API/zones/$CLOUDFLARE_ZONE_ID/dns_records/export&quot; &gt; &quot;$OPS_DIR/cloudflare-staged.bind&quot;
+cat &quot;$OPS_DIR/cloudflare-staged.bind&quot;</code></pre>
+        </figure>
+        <p>
+          Check the staged zone against the Hostinger backup and review the import response. If
+          Cloudflare already has an <code>exness</code> record, identify its owner before removing
+          the conflicting record. You can stage the free Tunnel from step 3A before switching
+          nameservers. The managed Worker custom domain attaches after the zone is active. Allow for
+          DNS caches and certificate provisioning.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Inspect conflicting records in the new Cloudflare zone</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code>curl -fsSG -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; \
+  --data-urlencode &quot;name=$WEB_DOMAIN&quot; \
+  &quot;$CF_API/zones/$CLOUDFLARE_ZONE_ID/dns_records&quot; \
+  | jq &#x27;.result[] | {id, name, type, content}&#x27;
+# Only if replacing a confirmed conflicting A, AAAA or CNAME in this zone:
+# Set RECORD_ID to the specific ID from the preceding lookup, then run:
+# curl -fsS -X DELETE -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; &quot;$CF_API/zones/$CLOUDFLARE_ZONE_ID/dns_records/$RECORD_ID&quot;</code></pre>
+        </figure>
+        <figure>
+          <figcaption>
+            <span>Switch nameservers at Hostinger and check activation</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code>hostinger domains portfolio update-nameservers &quot;$BASE_DOMAIN&quot; \
+  --ns1 &quot;$(jq -er &#x27;.[0]&#x27; &quot;$OPS_DIR/cloudflare-nameservers.json&quot;)&quot; \
+  --ns2 &quot;$(jq -er &#x27;.[1]&#x27; &quot;$OPS_DIR/cloudflare-nameservers.json&quot;)&quot;
+
+dig +short NS &quot;$BASE_DOMAIN&quot;
+dig +short MX &quot;$BASE_DOMAIN&quot;
+curl -fsS -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; \
+  &quot;$CF_API/zones/$CLOUDFLARE_ZONE_ID&quot; | jq -er &#x27;.result.status&#x27;</code></pre>
+        </figure>
+        <p>
+          Repeat the checks until Cloudflare reports <code>active</code>. For rollback, pass the two
+          original nameservers from <code>previous-nameservers.txt</code> to the same Hostinger
+          command and allow caches to expire. Check the previous provider’s zone and DNSSEC status
+          first. Back up the Cloudflare zone’s local Terraform state.
+        </p>
+        <p class="refs">
+          <a href="https://www.hostinger.com/support/11679133-how-to-use-hostinger-api-cli/"
+            >Hostinger CLI authentication</a
+          >
+          ·
+          <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/"
+            >Cloudflare token setup</a
+          >
+          ·
+          <a href="https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/"
+            >Cloudflare zone migration</a
+          >
+          ·
+          <a
+            href="https://developers.cloudflare.com/dns/manage-dns-records/how-to/import-and-export/"
+            >DNS import and export</a
+          >
+        </p>
+      </section>
+      <section id="free">
+        <h2>3A. Publish the full stack through a free Tunnel</h2>
+        <p>
+          Use an always-on Docker host with Git, Docker Compose v2.24.4+, Node, Bun, Terraform and
+          jq. Use the checkout and Terraform state from step 2, or transfer the state securely to
+          the Docker host. Keep the app environment, token and state private.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Prepare a fresh production checkout</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code>export EXNESS_DEPLOY_STATE_DIR=&quot;$HOME/.config/exness-deploy&quot;
+export EXNESS_DEPLOY_REPO=&quot;$HOME/.local/share/exness-deploy/repo&quot;
+export COMPOSE_FILE=docker-compose.yml:docker-compose.tunnel.yml
+(umask 077; mkdir -p &quot;$EXNESS_DEPLOY_STATE_DIR&quot;)
+# Use the existing deployment checkout if it is already present.
+git clone https://github.com/lakshay-goyal/Exness.git &quot;$EXNESS_DEPLOY_REPO&quot;
+cd &quot;$EXNESS_DEPLOY_REPO&quot;
+bun install --frozen-lockfile
+(
+  umask 077
+  printf &#x27;%s\n&#x27; &quot;$CLOUDFLARE_ACCOUNT_ID&quot; &gt; &quot;$EXNESS_DEPLOY_STATE_DIR/cloudflare-account-id&quot;
+  printf &#x27;%s\n&#x27; &quot;$CLOUDFLARE_API_TOKEN&quot; &gt; &quot;$EXNESS_DEPLOY_STATE_DIR/cloudflare-api-token&quot;
+  test -e .env || cp .env.example .env
+)
+nano .env
+# Set NODE_ENV=production, CONVEX_PORT=3320, CONVEX_SITE_PORT=3321
+# and CONVEX_DASHBOARD_PORT=6792. Replace JWT_SECRET, BETTER_AUTH_SECRET
+# and CONVEX_SERVER_SECRET placeholders with separate openssl rand -hex 32 values.
+# For Google sign-in, set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
+# Register this callback: https://exness.lakshaygoyal.in/api/auth/callback/google
+# For Gmail login, set USER_EMAIL and USER_PASSWORD (a Gmail app password).</code></pre>
+        </figure>
+        <h3>Release with the checked-in Terraform and GitHub workflows</h3>
+        <p>
+          <code>quality.yml</code> validates the Terraform and runs the code checks. After those
+          pass, the host release script pulls the latest <code>main</code>, builds the services,
+          applies <code>infra/tunnel</code>, deploys the Convex functions and starts Compose.
+          <code>deploy.yml</code> verifies the published commit and API from GitHub Actions. The
+          host polls every five minutes. A newer push can supersede an intermediate commit.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Review Terraform and run the first release</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre tabindex="0"><code>terraform -chdir=infra/tunnel init -input=false -lockfile=readonly
+terraform -chdir=infra/tunnel plan -state=&quot;$EXNESS_DEPLOY_STATE_DIR/tunnel.tfstate&quot;
+gh run list --workflow quality.yml --branch main --limit 3
+bash scripts/deploy-tunnel.sh
+curl -fsS https://exness.lakshaygoyal.in/.well-known/exness-release
+curl -fsS https://exness.lakshaygoyal.in/api/health</code></pre>
+        </figure>
+        <figure>
+          <figcaption>
+            <span>Schedule the release script on Linux with cron</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code># Run crontab -e as the Docker user and adapt the paths for that account.
+# PATH=/usr/local/bin:/usr/bin:/bin:/home/YOUR_USER/.bun/bin
+# */5 * * * * /bin/bash &quot;$HOME/.local/share/exness-deploy/repo/scripts/deploy-tunnel.sh&quot; &gt;&gt; &quot;$HOME/.config/exness-deploy/deploy.log&quot; 2&gt;&amp;1
+crontab -l</code></pre>
+        </figure>
+        <figure>
+          <figcaption>
+            <span>Install the macOS LaunchAgent for a new host</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code># Run as the logged-in Docker user, with Node, Bun and Terraform on PATH.
+mkdir -p &quot;$HOME/Library/LaunchAgents&quot;
+agent=&quot;$HOME/Library/LaunchAgents/in.lakshaygoyal.exness-deploy.plist&quot;
+deploy_path=&quot;$(dirname &quot;$(command -v node)&quot;):$(dirname &quot;$(command -v bun)&quot;):$(dirname &quot;$(command -v terraform)&quot;):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin&quot;
+cat &gt; &quot;$agent&quot; &lt;&lt;EOF
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;!DOCTYPE plist PUBLIC &quot;-//Apple//DTD PLIST 1.0//EN&quot; &quot;http://www.apple.com/DTDs/PropertyList-1.0.dtd&quot;&gt;
+&lt;plist version=&quot;1.0&quot;&gt;
+&lt;dict&gt;
+  &lt;key&gt;Label&lt;/key&gt;&lt;string&gt;in.lakshaygoyal.exness-deploy&lt;/string&gt;
+  &lt;key&gt;ProgramArguments&lt;/key&gt;
+  &lt;array&gt;&lt;string&gt;/bin/bash&lt;/string&gt;&lt;string&gt;$EXNESS_DEPLOY_REPO/scripts/deploy-tunnel.sh&lt;/string&gt;&lt;/array&gt;
+  &lt;key&gt;EnvironmentVariables&lt;/key&gt;
+  &lt;dict&gt;&lt;key&gt;PATH&lt;/key&gt;&lt;string&gt;$deploy_path&lt;/string&gt;&lt;/dict&gt;
+  &lt;key&gt;RunAtLoad&lt;/key&gt;&lt;true/&gt;
+  &lt;key&gt;StartInterval&lt;/key&gt;&lt;integer&gt;300&lt;/integer&gt;
+  &lt;key&gt;StandardOutPath&lt;/key&gt;&lt;string&gt;$EXNESS_DEPLOY_STATE_DIR/deploy.log&lt;/string&gt;
+  &lt;key&gt;StandardErrorPath&lt;/key&gt;&lt;string&gt;$EXNESS_DEPLOY_STATE_DIR/deploy.error.log&lt;/string&gt;
+&lt;/dict&gt;
+&lt;/plist&gt;
+EOF
+plutil -lint &quot;$agent&quot;
+launchctl bootstrap &quot;gui/$(id -u)&quot; &quot;$agent&quot;
+launchctl print &quot;gui/$(id -u)/in.lakshaygoyal.exness-deploy&quot;</code></pre>
+        </figure>
+        <figure>
+          <figcaption>
+            <span>Check a push to main</span><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre tabindex="0"><code>gh run list --workflow deploy.yml --branch main --limit 5
+# Replace RUN_ID with the ID for your commit.
+gh run watch RUN_ID --exit-status
+tail -n 60 &quot;$HOME/.config/exness-deploy/deploy.error.log&quot;</code></pre>
+        </figure>
+        <p>
+          Keep Docker running on the host. On macOS, the LaunchAgent runs under the logged-in user.
+          The script preserves the named Redis and Convex volumes and retries failed releases on its
+          next poll.
+        </p>
+        <p class="refs">
+          <a href="https://developers.cloudflare.com/tunnel/guides/terraform/"
+            >Terraform Tunnel setup</a
+          >
+          ·
+          <a
+            href="https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow"
+            >GitHub workflow runs API</a
+          >
+          ·
+          <a href="https://docs.github.com/en/actions/reference/security/secure-use"
+            >GitHub Actions security</a
+          >
+        </p>
+      </section>
+      <section id="managed">
+        <h2>3B. Deploy the managed stack using Terraform and GitHub Actions</h2>
+        <p>
+          This path requires Workers Paid and Container access. Keep the root zone on Cloudflare DNS
+          Free. Enable R2 for Terraform state and use a Standard bucket. Use a Convex Free project
+          and a free Upstash database if your usage fits their limits. The app deploy uses the
+          repo’s pinned Wrangler and Convex CLI. Terraform manages the state bucket, Redis database
+          and generated Convex secret. Wrangler attaches the Worker hostname. GitHub Actions runs
+          the application build and release commands so Wrangler can ship the bundled Worker, static
+          assets, Container image and Durable Object migration together.
+        </p>
+        <p>
+          Get a Cloudflare deployment API token scoped to this account and zone with Workers Scripts
+          Write, Workers Routes Write and the Containers/image permissions required by Wrangler. The
+          earlier bootstrap token needs R2 bucket write to run the next step. Use the separate R2 S3
+          key pair for state access, scoped to just this bucket. R2 activation or Workers Paid
+          billing setup can require Cloudflare’s dashboard. Get an Upstash management key under
+          Account → Management API in the Upstash console and keep the account on the Free plan if
+          you need Redis at $0.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Create the Terraform state bucket and initialize the repo’s stack</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code># The current token must have account-level Workers R2 Storage Write.
+terraform -chdir=infra/bootstrap init
+terraform -chdir=infra/bootstrap plan
+terraform -chdir=infra/bootstrap apply
+export TF_STATE_BUCKET=&quot;$(terraform -chdir=infra/bootstrap output -raw tf_state_bucket)&quot;
+# Create a bucket-scoped R2 S3 Object Read &amp; Write key pair in Cloudflare.
+printf &#x27;R2 access key ID: &#x27;; read -rs AWS_ACCESS_KEY_ID; printf &#x27;\n&#x27;
+printf &#x27;R2 secret access key: &#x27;; read -rs AWS_SECRET_ACCESS_KEY; printf &#x27;\n&#x27;
+export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+printf &#x27;Upstash account email: &#x27;; read -r UPSTASH_EMAIL
+printf &#x27;Upstash management API key: &#x27;; read -rs UPSTASH_API_KEY; printf &#x27;\n&#x27;
+export UPSTASH_EMAIL UPSTASH_API_KEY
+
+cat &gt; infra/cloudflare/backend.hcl &lt;&lt;EOF
+bucket    = &quot;$TF_STATE_BUCKET&quot;
+endpoints = { s3 = &quot;https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com&quot; }
+EOF
+terraform -chdir=infra/cloudflare init -backend-config=backend.hcl
+terraform -chdir=infra/cloudflare validate
+terraform -chdir=infra/cloudflare plan
+# Apply only when you have confirmed Upstash is on Free and has a free slot.
+terraform -chdir=infra/cloudflare apply
+terraform -chdir=infra/cloudflare output -raw upstash_database_id</code></pre>
+        </figure>
+        <p>
+          If the bucket or Redis instance is already provisioned for this repository, reuse its
+          existing state or import the existing resource before applying. Treat state as sensitive.
+          It includes the Redis password and Convex shared secret. Leave the state bucket private
+          and avoid applying locally while a CI release runs.
+        </p>
+        <h3>Set up Convex and supply GitHub Actions credentials</h3>
+        <p>
+          Use a clean checkout for cloud Convex setup so the self-hosted
+          <code>packages/trading-database/.env.local</code> cannot select the local database. In the
+          project wizard select a cloud development deployment and a Free project. Select or create
+          its default production deployment if needed. The production deployment key used by the
+          repo must have permission to deploy code and set environment variables. If the
+          CLI-generated key lacks the latter, adjust it in Convex or generate a production key with
+          both permissions.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Select the cloud Convex project and set GitHub Actions secrets</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code># In a clean checkout with bun install --frozen-lockfile already run.
+(
+  cd packages/trading-database || exit
+  bunx convex login
+  bunx convex dev --once --dev-deployment cloud
+  # Only if the project has no default production deployment:
+  # bunx convex deployment create --type prod --default
+)
+CONVEX_DEPLOY_KEY=$(cd packages/trading-database &amp;&amp; \
+  bunx convex deployment token create exness-github --deployment prod)
+export CONVEX_DEPLOY_KEY
+case &quot;$CONVEX_DEPLOY_KEY&quot; in
+  prod:*&#x27;|&#x27;*) ;; # The existing workflow derives the Convex URL from this format.
+  *) printf &#x27;%s\n&#x27; &#x27;Expected a production deployment key. Check the Convex project.&#x27; &gt;&amp;2 ;;
+esac
+
+export GH_REPO=lakshay-goyal/Exness
+printf &#x27;Cloudflare deployment API token: &#x27;
+read -rs CLOUDFLARE_API_TOKEN; printf &#x27;\n&#x27;; export CLOUDFLARE_API_TOKEN
+# Generate these once. Reuse them on later releases to preserve sessions.
+export JWT_SECRET=&quot;$(openssl rand -base64 32)&quot;
+export BETTER_AUTH_SECRET=&quot;$(openssl rand -base64 32)&quot;
+for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID TF_STATE_BUCKET \
+  UPSTASH_EMAIL UPSTASH_API_KEY CONVEX_DEPLOY_KEY JWT_SECRET BETTER_AUTH_SECRET; do
+  printf &#x27;%s&#x27; &quot;$(printenv &quot;$name&quot;)&quot; | gh secret set &quot;$name&quot; -R &quot;$GH_REPO&quot;
+done
+printf &#x27;%s&#x27; &quot;$AWS_ACCESS_KEY_ID&quot; | gh secret set R2_ACCESS_KEY_ID -R &quot;$GH_REPO&quot;
+printf &#x27;%s&#x27; &quot;$AWS_SECRET_ACCESS_KEY&quot; | gh secret set R2_SECRET_ACCESS_KEY -R &quot;$GH_REPO&quot;
+gh variable set WEB_DOMAIN --body exness.lakshaygoyal.in -R &quot;$GH_REPO&quot;
+gh secret list -R &quot;$GH_REPO&quot;</code></pre>
+        </figure>
+        <figure>
+          <figcaption>
+            <span>Check the account’s workers.dev setup</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code>curl -fsS -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; \
+  &quot;$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain&quot; | jq -er &#x27;.result.subdomain&#x27;
+# If the account has never had a workers.dev subdomain, register an available name:
+# curl -fsS -X PUT -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;subdomain&quot;:&quot;YOUR_UNIQUE_LABEL&quot;}&#x27; &quot;$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain&quot;</code></pre>
+        </figure>
+        <p>
+          For complete login coverage, add <code>GOOGLE_CLIENT_ID</code>,
+          <code>GOOGLE_CLIENT_SECRET</code>, <code>USER_EMAIL</code> and
+          <code>USER_PASSWORD</code> through <code>gh secret set NAME -R "$GH_REPO"</code> and its
+          interactive input. Register
+          <code>https://exness.lakshaygoyal.in/api/auth/callback/google</code> in the Google OAuth
+          client. CI passes the public URL as both <code>FRONTEND_URL</code> and
+          <code>BACKEND_URL</code>.
+        </p>
+        <h3>Enable the optional managed workflow</h3>
+        <p>
+          For a migration from the Tunnel, pause the host release scheduler before attaching the
+          hostname to the Worker. The Worker requires the hostname to be available. Enable this
+          workflow once the Workers Paid plan and the credentials above are ready.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Enable and follow the managed release</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code>gh variable set EXNESS_MANAGED_DEPLOY --body true -R &quot;$GH_REPO&quot;
+# Push a new release commit to main.
+git push origin main
+gh run list -R &quot;$GH_REPO&quot; --workflow deploy-managed.yml --branch main --limit 5
+# Replace RUN_ID with the ID for your commit.
+gh run watch RUN_ID -R &quot;$GH_REPO&quot; --exit-status</code></pre>
+        </figure>
+        <p class="refs">
+          <a href="https://developers.cloudflare.com/r2/get-started/s3/">R2 S3 keys</a> ·
+          <a href="https://docs.convex.dev/cli/deploy-key-types">Convex deploy keys</a> ·
+          <a href="https://developers.cloudflare.com/workers/configuration/routing/custom-domains/"
+            >Worker custom domains</a
+          >
+          ·
+          <a href="https://developers.cloudflare.com/api/resources/workers/subresources/subdomains/"
+            >Workers subdomain API</a
+          >
+          · <a href="../.github/workflows/deploy-managed.yml">Managed deployment workflow</a>
+        </p>
+      </section>
+      <section id="redis">
+        <h2>4. Use a free Redis Streams service</h2>
+        <p>
+          <strong>Use Upstash Redis Free for the managed deployment.</strong> It includes one
+          database, 500,000 commands/month, 250 MB of data and 10 GB/month of bandwidth. Confirm the
+          project is on the Free plan and avoid attaching a payment method to that Upstash account
+          if $0 is a hard requirement. The existing <code>infra/cloudflare</code> stack creates the
+          database with TLS and outputs a <code>rediss://</code> connection URL.
+        </p>
+        <p>
+          This repo uses Redis Streams and consumer groups. Its persistence consumer uses blocking
+          <code>XREADGROUP</code>, acknowledges entries after persistence and reads over Redis TCP
+          with TLS. Use the <code>rediss://</code> URL, since Upstash’s REST interface omits
+          blocking stream reads. The idle reader’s 30-second timeout corresponds to about 86,400
+          reads in a 30-day month before recovery, probes or trades. Monitor command use and
+          consumer lag. The Docker and Tunnel paths can use their existing free Redis 7 container
+          and named volume.
+        </p>
+        <p>
+          Cloudflare Queues uses a different queue interface. Adopting it would require changes to
+          the producer, persistence consumer, retries and acknowledgment behavior.
+        </p>
+        <figure>
+          <figcaption>
+            <span>Inspect the Upstash stream after the managed container starts</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre
+            tabindex="0"
+          ><code># Run in Bash or zsh at the repo root, with redis-cli 7+ installed.
+# Route the command through REDISCLI_AUTH to keep the password out of argv.
+(
+  set -e
+  url=$(terraform -chdir=infra/cloudflare output -raw redis_url)
+  credentials=${url#rediss://default:}
+  export REDISCLI_AUTH=&quot;${credentials%@*}&quot;
+  endpoint=&quot;${credentials##*@}&quot;
+  redis-cli --tls -h &quot;${endpoint%:*}&quot; -p &quot;${endpoint##*:}&quot; PING
+  redis-cli --tls -h &quot;${endpoint%:*}&quot; -p &quot;${endpoint##*:}&quot; \
+    XINFO GROUPS stream:dbStorage
+)</code></pre>
+        </figure>
+        <p class="refs">
+          <a href="https://upstash.com/pricing/redis">Upstash Free limits</a> ·
+          <a href="https://upstash.com/docs/redis/features/restapi"
+            >Upstash Redis protocol and REST differences</a
+          >
+          ·
+          <a href="https://upstash.com/docs/redis/howto/upgrade-database"
+            >Upstash billing behavior</a
+          >
+        </p>
+      </section>
+      <section id="verify">
+        <h2>5. Verify the release end to end</h2>
+        <p>
+          The health endpoint covers HTTP routing and API startup. Check the engine and stream
+          separately before considering trading ready.
+        </p>
+        <figure>
+          <figcaption>
+            <span>External DNS, TLS and API checks</span
+            ><button type="button" class="copy">Copy</button>
+          </figcaption>
+          <pre tabindex="0"><code>export PUBLIC_URL=https://exness.lakshaygoyal.in
+dig +short NS lakshaygoyal.in
+dig +short MX lakshaygoyal.in
+dig +short A exness.lakshaygoyal.in
+curl -fsS -o /dev/null &quot;$PUBLIC_URL/&quot;
+curl -fsSL -o /dev/null &quot;$PUBLIC_URL/login&quot;
+curl -fsS &quot;$PUBLIC_URL/api/health&quot;
+# Check Binance Futures availability from the deployment environment as well.
+curl -fsS https://fapi.binance.com/fapi/v1/ping</code></pre>
+        </figure>
+        <ul>
+          <li>
+            <strong>Free Tunnel</strong> · Inspect
+            <code>docker compose logs --tail=100 cloudflared backend engine dbstorage</code> with
+            the deployment Compose environment set. Run the engine and stream commands in step 1
+            from the host.
+          </li>
+          <li>
+            <strong>Managed</strong> · From <code>apps/trading-api</code>, run
+            <code>bunx wrangler deployments list</code> and <code>bunx wrangler tail</code>. Check
+            <code>bunx wrangler containers list</code> and inspect Worker logs for Engine health
+            failures. Check the Upstash consumer group. A successful HTTP response alone leaves the
+            engine and database unverified.
+          </li>
+          <li>
+            <strong>Trading flow</strong> · Sign in with a test account, place and close a paper
+            trade, then confirm the history entry appears and the consumer’s pending count settles.
+            The repo’s <code>bun run test:api</code> uses <code>API_BASE_URL</code> and the local
+            JWT secret. Prefer running that smoke suite against the local stack.
+          </li>
+        </ul>
+        <p>
+          To roll back an application change, revert the affected commit through your normal Git
+          workflow and let the selected release process publish the revert. Reverting app code does
+          not restore Convex or Redis data.
+        </p>
+        <h3>Common failure points</h3>
+        <dl>
+          <dt>Cloudflare deployment requests a paid plan</dt>
+          <dd>
+            The pinned Wrangler configuration includes Containers. Select the Tunnel path for free
+            full-stack hosting on your own machine.
+          </dd>
+          <dt>DNS resolves but HTTPS fails</dt>
+          <dd>
+            Check the zone is active, the previous <code>exness</code> record does not conflict, and
+            the certificate has been issued. Review CAA restrictions.
+          </dd>
+          <dt>Tunnel returns 502 or error 1033</dt>
+          <dd>
+            Check <code>cloudflared</code> is running and able to reach Cloudflare. Check the
+            <code>web</code> container and the <code>http://web:3001</code> ingress on the same
+            Docker network.
+          </dd>
+          <dt>API is healthy but orders time out</dt>
+          <dd>
+            Check engine startup and Binance Futures WebSocket connectivity from the deployment
+            location. Check the Redis TCP connection and Convex environment secret on both sides.
+          </dd>
+          <dt>GitHub ran checks but did not release</dt>
+          <dd>
+            Confirm you pushed <code>main</code>, the selected workflow is enabled, and the checks
+            passed. For the free path, check the Docker host’s deployment log and last successful
+            SHA.
+          </dd>
+        </dl>
+      </section>
+    </main>
+    <script>
+      for (const button of document.querySelectorAll('.copy')) {
+        button.addEventListener('click', async () => {
+          const code = button.closest('figure').querySelector('code');
+          try {
+            await navigator.clipboard.writeText(code.textContent);
+            button.textContent = 'Copied';
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            button.textContent = 'Selected';
+          }
+          window.setTimeout(() => {
+            button.textContent = 'Copy';
+          }, 1600);
+        });
+      }
+    </script>
+  </body>
+</html>

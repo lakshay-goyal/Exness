@@ -1,7 +1,8 @@
 # Exness — Cloudflare Architecture
 
-Companion to [infra/README.md](README.md) (setup and operations). This document
-explains the design and what changed from the AWS version.
+This document describes the optional Workers Paid deployment and its migration from AWS.
+See [live Cloudflare Tunnel production](README.md#live-production-cloudflare-tunnel) for the
+current architecture and release process.
 
 ## 1. Big picture
 

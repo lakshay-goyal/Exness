@@ -13,6 +13,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tunnel-terraform:
+    name: Validate Cloudflare Tunnel Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/tunnel
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '~1.10'
+          terraform_wrapper: false
+      - run: terraform fmt -check
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+      - run: terraform validate
+
   quality:
     name: Format, lint, types, and tests (all workspaces)
     runs-on: ubuntu-latest
