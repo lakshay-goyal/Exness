@@ -1,6 +1,6 @@
 # Exness Trading Platform
 
-A real-time cryptocurrency trading platform built as a Turborepo monorepo — web and mobile clients, an in-memory matching engine, Redis-stream-driven services, and a cost-first Cloudflare deployment (Workers + Containers, Convex, Upstash) managed by Terraform and GitHub Actions.
+A real-time cryptocurrency trading platform built as a Turborepo monorepo with web and mobile clients, an in-memory matching engine, and Redis Streams. The live app runs in Docker and is published through a Cloudflare Tunnel managed by Terraform.
 
 For the feature folder map and file boundaries, see the [code structure guide](docs/CODE_STRUCTURE.md). For naming rules, see the [naming guide](docs/NAMING_CONVENTIONS.md). Each workspace also has its own README.
 
@@ -11,10 +11,10 @@ For the feature folder map and file boundaries, see the [code structure guide](d
 **How data flows through the system:**
 
 1. **Live market data** — web and mobile clients stream bid/ask prices directly from Binance bookTicker WebSockets
-2. **Order placement** — the Backend API (a Cloudflare Worker) forwards trade requests to the Engine over HTTP through a Durable Object
-3. **Execution** — the Engine (an always-on Cloudflare Container) fills orders in memory at its own live Binance quote (the bid/ask a client sends is only the price the user saw, checked against their slippage tolerance; quotes older than 10 s are refused); margin and open positions are committed to Convex in one transaction
+2. **Order placement** — the API forwards trade requests to the engine over HTTP
+3. **Execution** — the always-on engine fills orders at its own live Binance quote, checks the client's slippage tolerance, and refuses quotes older than 10 s. It commits margin and open positions to Convex in one transaction
 4. **Risk monitoring** — the Engine subscribes to Binance bookTicker streams for execution prices and to trigger stop-loss / take-profit
-5. **Persistence** — the Engine publishes trade events to an Upstash Redis stream; the trade persistence worker consumes them (consumer group, at-least-once) and writes trade history to Convex. On restart the Engine reloads users and open positions from Convex
+5. **Persistence** — the engine publishes trade events to Redis Streams. The persistence worker consumes them in an at-least-once consumer group and writes trade history to Convex. On restart the engine reloads users and open positions from Convex
 6. **Historical data** — candle/chart data is fetched on-demand from the Binance Kline API
 
 ## 🖥️ Web UI
@@ -208,39 +208,28 @@ For Docker-based development with hot reload (bind-mounted source + `bun --watch
 bun run docker:sync   # applies the docker-compose.dev.yml overlay
 ```
 
-### Option 3 — Production (Cloudflare)
+### Option 3 — Production (Cloudflare Tunnel)
 
-Every push to `main` deploys via GitHub Actions (`.github/workflows/deploy.yml`):
+[exness.lakshaygoyal.in](https://exness.lakshaygoyal.in) uses Cloudflare DNS and Tunnel. The web app,
+API, engine, persistence worker, Redis, and Convex run on the Docker host. This uses the existing
+host with no additional Cloudflare hosting fees. Keep the host and Docker running for availability.
 
-```
-push to main (apps/mobile-trading-client/** ignored)
-  → checks: turbo check-types, then build  --filter='!mobile-trading-client'
-  → terraform apply (infra/cloudflare) → Upstash Redis + Convex server secret (state in R2)
-  → convex deploy (packages/trading-database)        → schema + functions
-  → wrangler deploy (apps/trading-api)     → Worker (API + static web) + engine container
-```
+1. Push to `main`. GitHub Actions runs the repository checks and validates [the Tunnel Terraform](infra/tunnel).
+2. The Docker host checks for the latest passing commit every five minutes. It builds the app, applies Terraform for the DNS zone, Tunnel, ingress and app record, updates the Convex functions, and updates Docker Compose.
+3. [Deploy to Cloudflare Tunnel](.github/workflows/deploy.yml) checks the live API and the exact commit at [the public release endpoint](https://exness.lakshaygoyal.in/.well-known/exness-release).
 
-| Piece                                 | Runs on                                   | Billing                                    |
-| ------------------------------------- | ----------------------------------------- | ------------------------------------------ |
-| Web (Next.js static export)           | Workers Static Assets                     | free                                       |
-| Backend API (Express)                 | Cloudflare Worker (serverless)            | included in Workers Paid ($5/mo)           |
-| Engine + the trade persistence worker | 1 always-on Cloudflare Container (`lite`) | ≈ $2–3/mo beyond the plan's included usage |
-| Database                              | Convex                                    | free tier                                  |
-| Event stream                          | Upstash Redis                             | free tier                                  |
-| Terraform state                       | Cloudflare R2                             | free tier                                  |
-
-About **$7–8/month** in total, compared with about $35/month for the old single EC2 instance. Setup, secrets and operations: [`infra/README.md`](infra/README.md). Design notes: [`infra/ARCHITECTURE.md`](infra/ARCHITECTURE.md).
+See [infrastructure and operations](infra/README.md) and the [CLI deployment runbook](docs/deployment-runbook.html). The repo also includes an optional Workers Paid deployment for the Cloudflare-managed runtime.
 
 ## 🛠️ Technology Stack
 
 - **Frontend**: Next.js, React, Tailwind CSS, lightweight-charts
 - **Mobile trading client**: Expo (React Native), NativeWind
 - **Trading API**: Express 5, TypeScript, better-auth (JWT + Google OAuth)
-- **Data**: Convex (users, positions, trade history, auth), Upstash Redis Streams (persistence events)
+- **Data**: Convex (users, positions, trade history, auth), Redis Streams (persistence events)
 - **Market data**: Binance WebSocket bookTicker + Kline REST API
 - **Monorepo**: Turborepo + Bun workspaces
-- **Infrastructure**: Cloudflare Workers, Containers, Durable Objects, R2; Terraform (Cloudflare + Upstash providers); Docker Compose for local
-- **CI/CD**: GitHub Actions — push-to-deploy (Terraform → Convex → Wrangler)
+- **Infrastructure**: Terraform, Cloudflare DNS and Tunnel, Docker Compose
+- **CI/CD**: GitHub Actions and the production Docker host
 
 ## Code quality
 

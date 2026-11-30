@@ -39,6 +39,7 @@ export TF_VAR_cloudflare_account_id="$(cat "$state_dir/cloudflare-account-id")"
 terraform -chdir=infra/tunnel init -input=false -lockfile=readonly
 terraform -chdir=infra/tunnel apply -input=false -auto-approve -state="$state_dir/tunnel.tfstate"
 tunnel_id=$(terraform -chdir=infra/tunnel output -state="$state_dir/tunnel.tfstate" -raw tunnel_id)
+public_url=$(terraform -chdir=infra/tunnel output -state="$state_dir/tunnel.tfstate" -raw public_url)
 connector_env=$(mktemp "$state_dir/connector.env.XXXXXX")
 trap 'rm -f "$connector_env"; rmdir "$lock_dir"' EXIT
 printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" \
@@ -57,6 +58,11 @@ docker compose --profile tunnel up -d cloudflared
 curl -fsS --connect-timeout 5 --max-time 10 --retry 8 --retry-delay 5 \
   --retry-max-time 75 --retry-all-errors http://127.0.0.1:3301/api/health
 curl -fsS --connect-timeout 5 --max-time 10 --retry 8 --retry-delay 5 \
-  --retry-max-time 75 --retry-all-errors https://exness.lakshaygoyal.in/api/health
+  --retry-max-time 75 --retry-all-errors "$public_url/api/health"
+served_release=$(curl -fsS --connect-timeout 5 --max-time 10 "$public_url/.well-known/exness-release")
+if [[ "$served_release" != "$release" ]]; then
+  printf 'Expected release %s at %s, found %s\n' "$release" "$public_url" "$served_release" >&2
+  exit 1
+fi
 printf '%s\n' "$release" > "$state_dir/release.next"
 mv "$state_dir/release.next" "$state_dir/release.sha"
