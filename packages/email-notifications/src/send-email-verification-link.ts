@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer';
 
 /** Sends a token-based verification link through Gmail SMTP using the configured sender credentials. */
 export const sendEmailVerificationLink = async (email: string, token: string): Promise<void> => {
-  if (config.USER_EMAIL === undefined || config.USER_PASSWORD === undefined) {
+  if (!config.USER_EMAIL || !config.USER_PASSWORD) {
     throw new Error('USER_EMAIL / USER_PASSWORD are not configured');
   }
 
