@@ -54,7 +54,9 @@ bun run setup:local
 docker compose up -d --build --wait --wait-timeout 120
 docker compose up -d --no-deps --force-recreate web
 docker compose --profile tunnel up -d cloudflared
-curl -fsS --retry 8 --retry-all-errors http://127.0.0.1:3301/api/health
-curl -fsS --retry 8 --retry-all-errors https://exness.lakshaygoyal.in/api/health
+curl -fsS --connect-timeout 5 --max-time 10 --retry 8 --retry-delay 5 \
+  --retry-max-time 75 --retry-all-errors http://127.0.0.1:3301/api/health
+curl -fsS --connect-timeout 5 --max-time 10 --retry 8 --retry-delay 5 \
+  --retry-max-time 75 --retry-all-errors https://exness.lakshaygoyal.in/api/health
 printf '%s\n' "$release" > "$state_dir/release.next"
 mv "$state_dir/release.next" "$state_dir/release.sha"
