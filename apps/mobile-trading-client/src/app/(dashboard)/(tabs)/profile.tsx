@@ -1,3 +1,3 @@
-import { ProfileDashboardTabScreen } from '@/components/TradingDashboardScreens';
+import { ProfileDashboardTabScreen } from '@/features/dashboard/screens/ProfileDashboardTabScreen';
 
 export default ProfileDashboardTabScreen;

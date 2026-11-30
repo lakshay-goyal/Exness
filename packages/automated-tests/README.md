@@ -9,7 +9,7 @@ Centralized unit/integration tests, architecture boundary checks, fixtures, and 
 | File or directory                                   | Responsibility and use case                                                                                 |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `apps and packages`                                 | Mirror production workspace ownership and module names; <responsibility>.test.ts tests that responsibility. |
-| `architecture.test.ts`                              | Checks that tests, named contracts, and production Zod imports stay inside their designated packages.       |
+| `architecture.test.ts`                              | Checks package boundaries, one class per production module, and acyclic local runtime imports.              |
 | `packages/trading-client-state/src/test-helpers.ts` | Fake TradingApiGateway, store factories, and shared client-state fixtures.                                  |
 | `smoke/test-api.ts`                                 | Exercises a running API. Run bun run test:api with API_BASE_URL and required auth environment settings.     |
 

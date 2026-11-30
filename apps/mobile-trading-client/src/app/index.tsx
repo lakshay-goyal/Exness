@@ -5,18 +5,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedSplash } from '@/components/AnimatedSplash';
-import { AuthBottomSheet } from '@/components/AuthBottomSheet';
-import { BiometricSetupScreen } from '@/components/BiometricSetupScreen';
-import { CreatePinScreen } from '@/components/CreatePinScreen';
-import { GoogleAuthSheet } from '@/components/GoogleAuthSheet';
-import { MoodCharacters } from '@/components/MoodCharacters';
-import { PressableScaleMotion } from '@/components/PressMotion';
-import { TradingSetupIllustration } from '@/components/TradingSetupIllustration';
-import { TradingValueIcon } from '@/components/TradingValueIcon';
-import { WalletLoadingScreen } from '@/components/WalletLoadingScreen';
-import { logAuthEvent } from '@/lib/auth-logger';
-import { restoreMobileSession } from '@/lib/mobile-auth-api';
+import { AuthBottomSheet } from '@/features/auth/components/AuthBottomSheet';
+import { BiometricSetupScreen } from '@/features/auth/components/BiometricSetupScreen';
+import { CreatePinScreen } from '@/features/auth/components/CreatePinScreen';
+import { GoogleAuthSheet } from '@/features/auth/components/GoogleAuthSheet';
+import { MoodCharacters } from '@/features/auth/components/MoodCharacters';
+import { TradingSetupIllustration } from '@/features/auth/components/TradingSetupIllustration';
+import { TradingValueIcon } from '@/features/auth/components/TradingValueIcon';
+import { logAuthEvent } from '@/features/auth/services/auth-logger';
+import { restoreMobileSession } from '@/features/auth/services/mobile-auth-api';
+import { AnimatedSplash } from '@/shared/loading/AnimatedSplash';
+import { WalletLoadingScreen } from '@/shared/loading/WalletLoadingScreen';
+import { PressableScaleMotion } from '@/shared/ui/PressMotion';
 
 export default function App() {
   const router = useRouter();

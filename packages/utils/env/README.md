@@ -60,7 +60,7 @@ Terraform resource settings remain in [Cloudflare variables](../../../infra/clou
 
 | Configuration                                  | Required location / owner                                                            |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Runtime env, constants, infrastructure helpers | This package: `src/env`, `src/constants`, `src/services`                             |
+| Runtime env, constants, infrastructure helpers | This package: `src/env`, `src/constants`, `src/infrastructure`                       |
 | Env examples and complete variable reference   | This directory; tooling copies refreshed by `env:sync`                               |
 | TypeScript presets                             | `packages/typescript-config/*.json`; per-workspace `tsconfig*.json` selects a preset |
 | ESLint presets                                 | `packages/eslint-config/*`; root `eslint.config.mjs` scopes rules                    |

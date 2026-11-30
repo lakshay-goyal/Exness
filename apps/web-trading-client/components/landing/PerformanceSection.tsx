@@ -4,7 +4,7 @@ import { ArrowUpRight, Gauge, Layers, ShieldAlert, Wallet, Zap } from 'lucide-re
 import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { monotonePath } from '@/components/dashboard/sparkline-svg-paths';
+import { monotonePath } from '@/components/dashboard/shared/sparkline-svg-paths';
 import { Container, Eyebrow, PillButton } from '@/components/shared/primitives';
 import { cn } from '@/lib/utils';
 

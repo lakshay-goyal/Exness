@@ -20,10 +20,10 @@
     "./env/schema": "./src/env/env.schema.ts",
     "./env/public": "./src/env/public-config.ts",
     "./env/runtime": "./src/env/runtime.ts",
-    "./redis-streams": "./src/services/redis-streams-client.ts",
+    "./redis-streams": "./src/infrastructure/redis/redis-streams-client.ts",
     "./load-environment": "./src/env/load-dotenv.ts",
     "./env/convex": "./src/env/convex.ts",
-    "./http-response-writer": "./src/services/http-response-writer.ts"
+    "./http-response-writer": "./src/infrastructure/http/http-response-writer.ts"
   },
   "peerDependencies": {
     "typescript": "^5"
