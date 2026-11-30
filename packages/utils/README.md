@@ -4,12 +4,12 @@
 
 This is the common home for environment configuration, platform constants, and infrastructure utilities. Application code imports settings from this package. Named type contracts remain in `@repo/shared-contracts/utils`.
 
-| Folder           | Contents                                                                                                                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/env/`       | Server env schema, lazy config reader, public config factories, runtime flags, Convex secret reader, and optional local dotenv loader        |
-| `src/constants/` | HTTP/API/auth/validation/trading constants, default endpoints, storage keys, market-feed settings, retry policies, email and Worker settings |
-| `src/services/`  | Explicitly imported Redis Streams client and HTTP response writer                                                                            |
-| `env/`           | Canonical env examples for every service and client, plus the full environment reference                                                     |
+| Folder                | Contents                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/env/`            | Server env schema, lazy config reader, public config factories, runtime flags, Convex secret reader, and optional local dotenv loader        |
+| `src/constants/`      | HTTP/API/auth/validation/trading constants, default endpoints, storage keys, market-feed settings, retry policies, email and Worker settings |
+| `src/infrastructure/` | Explicitly imported Redis Streams client and HTTP response writer                                                                            |
+| `env/`                | Canonical env examples for every service and client, plus the full environment reference                                                     |
 
 ```ts
 // Constants: safe in browsers, Expo, Workers, and Convex.

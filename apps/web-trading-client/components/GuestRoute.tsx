@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type React from 'react';
 import { useEffect } from 'react';
 
-import { LoginSkeleton } from '@/components/PageSkeletons';
+import { LoginSkeleton } from '@/components/shared/loading/PageSkeletons';
 import { useAuth } from '@/context/AuthContext';
 
 export const GuestRoute: React.FC<GuestRouteProps> = ({ children, redirectTo = '/dashboard' }) => {

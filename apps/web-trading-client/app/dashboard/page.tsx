@@ -8,8 +8,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
-import { displayNameFromEmail } from '@/components/dashboard/format';
-import { OrdersTable } from '@/components/dashboard/OrdersTable';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import {
   DashboardKpiCards,
   DashboardMarketCards,
@@ -20,8 +19,9 @@ import {
   DashboardTickerStrip,
   DashboardTopbar,
   DashboardTradeDetails,
-} from '@/components/dashboard/StoreConnectedDashboard';
-import { ProtectedRoute } from '@/components/ProtectedRoute';
+} from '@/components/dashboard/layout/StoreConnectedDashboard';
+import { OrdersTable } from '@/components/dashboard/orders/OrdersTable';
+import { displayNameFromEmail } from '@/components/dashboard/shared/format';
 import { useAuth } from '@/context/AuthContext';
 import { useAppDispatch } from '@/lib/store/hooks';
 

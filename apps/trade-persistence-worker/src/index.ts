@@ -1,6 +1,6 @@
 import '@repo/utils/load-environment';
 
-import { TradePersistenceStreamConsumer } from './trade-persistence-stream-consumer.js';
+import { TradePersistenceStreamConsumer } from './infrastructure/streams/trade-persistence-stream-consumer.js';
 
 const worker = new TradePersistenceStreamConsumer();
 

@@ -2,18 +2,23 @@
 
 `apps/mobile-trading-client` · `mobile-trading-client`
 
-Expo application for mobile authentication, live market trading, wallet balances, and account settings.
+Expo application for authentication, live trading, balances, and account settings.
 
-## Files and responsibilities
+| Directory                                               | Responsibility                                                                                       |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/app`                                               | Expo Router routes, layouts, and URL parameters                                                      |
+| `src/features/auth/components`                          | Google sign-in, PIN and biometric setup, and onboarding views                                        |
+| `src/features/auth/services`                            | Authentication client, logging, storage, biometrics, Google flow, and focused session/PIN operations |
+| `src/features/dashboard/screens`                        | Store-connected wallet, trades, profile, and crypto-detail screens                                   |
+| `src/features/dashboard/markets`                        | Market list items, candle chart, and order-entry form                                                |
+| `src/features/dashboard/orders`                         | Open/closed trade cards, trade details, and order tabs                                               |
+| `src/features/dashboard/wallet` and `profile`           | Wallet and account views                                                                             |
+| `src/features/dashboard/context`, `hooks`, and `shared` | Dashboard feed ownership, action context, interaction hooks, and shared display components           |
+| `src/features/trading/services`                         | Trading API adapter and trade haptics                                                                |
+| `src/store`                                             | Mobile Redux store                                                                                   |
+| `src/shared`                                            | Platform adapters, public environment config, loading views, and reusable UI                         |
+| `assets`                                                | Icons, fonts, and splash resources                                                                   |
 
-| File or directory                            | Responsibility and use case                                                                                                                             |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app`                                    | Expo Router routes, tab layouts, and symbol detail URLs; \_layout.tsx and [symbol].tsx are framework conventions.                                       |
-| `src/components/TradingDashboardScreens.tsx` | Shared dashboard provider and trade, wallet, profile, and crypto detail screen implementations. This replaces the misleading HelloWorldScreen filename. |
-| `src/components`                             | Reusable authentication, PIN/biometric setup, loading, animation, and trading interface components.                                                     |
-| `src/lib/trading-api.ts`                     | Adapts TradingApiClient to the TradingApiGateway used by shared Redux thunks.                                                                           |
-| `src/lib/store.ts`                           | Creates the mobile Redux store using shared trading reducers.                                                                                           |
-| `src/lib/*auth*`                             | Google sign-in, session/token storage, local biometrics, and authentication logging.                                                                    |
-| `assets`                                     | Expo icons, splash images, fonts, and other mobile resources.                                                                                           |
+Routes compose feature screens. The dashboard provider owns foreground feed/polling cleanup; each screen subscribes only to the data it renders.
 
-See [the naming conventions](../../docs/NAMING_CONVENTIONS.md) for naming rules and the migration map.
+See the [code structure guide](../../docs/CODE_STRUCTURE.md) and [naming conventions](../../docs/NAMING_CONVENTIONS.md).

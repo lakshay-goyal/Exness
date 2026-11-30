@@ -1,4 +1,4 @@
-import type { SessionUser } from '@repo/shared-contracts/trading-client-state/trading-view-models';
+import type { SessionUser } from '@repo/shared-contracts/trading-client-state/shared/models/trading-view-models';
 
 export interface AuthState {
   isAuthenticated: boolean;

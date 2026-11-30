@@ -14,6 +14,6 @@ Hand-written interfaces, type aliases, wire messages, contract literals, and reu
 | `src/trading-api, src/order-execution-engine, src/web-trading-client, and src/mobile-trading-client` | Application-owned contracts mirror the owning source responsibility.                                                          |
 | `src/trading-database, src/utils, src/trading-domain, src/trading-api-client, and src/web-ui`        | Package-owned contracts mirror the owning package.                                                                            |
 | `src/automated-tests`                                                                                | Fixtures, fakes, and smoke-test contracts owned by the centralized test package.                                              |
-| `src/errors`                                                                                         | Engine errors; the response writer lives in `@repo/utils/http-response-writer`.                                               |
+| `src/errors`                                                                                         | One engine error class per file; the response writer lives in `@repo/utils/http-response-writer`.                             |
 
 See [the naming conventions](../../docs/NAMING_CONVENTIONS.md) for naming rules and the migration map.

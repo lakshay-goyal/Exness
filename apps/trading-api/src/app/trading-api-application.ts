@@ -7,7 +7,11 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 
+import assetRouter from '../features/assets/assets.routes.js';
+import authRouter from '../features/auth/auth.routes.js';
 import { auth } from '../features/auth/services/better-auth.js';
+import balanceRouter from '../features/balance/balance.routes.js';
+import candleRouter from '../features/candles/candles.routes.js';
 import { historicalCandlesService } from '../features/candles/services/historical-candles.service.js';
 import tradeRouter from '../features/trading/trade.routes.js';
 import ResponseWriter from '../http/api-response-writer.js';
@@ -15,10 +19,6 @@ import {
   type EngineFetch,
   TradingEngineRpcClient,
 } from '../infrastructure/engine/trading-engine-rpc-client.js';
-import assetRouter from '../routes/assets.routes.js';
-import authRouter from '../routes/auth.routes.js';
-import balanceRouter from '../routes/balance.routes.js';
-import candleRouter from '../routes/candles.routes.js';
 
 /** Builds the Express trading API with authentication, request validation, feature routes, error responses, and the engine client. */
 export class TradingApiApplication {

@@ -1,1 +1,1 @@
-export { WebsiteSkeleton as default } from '@/components/PageSkeletons';
+export { WebsiteSkeleton as default } from '@/components/shared/loading/PageSkeletons';

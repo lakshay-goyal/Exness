@@ -1,5 +1,5 @@
-import type { TradingThunkDependencies } from '@repo/shared-contracts/trading-client-state/trading-api-gateway';
-import type { SessionUser } from '@repo/shared-contracts/trading-client-state/trading-view-models';
+import type { TradingThunkDependencies } from '@repo/shared-contracts/trading-client-state/shared/api/trading-api-gateway';
+import type { SessionUser } from '@repo/shared-contracts/trading-client-state/shared/models/trading-view-models';
 import type { VerifyResult } from '@repo/shared-contracts/web-trading-client/lib/store/api';
 import type {
   AppDispatch,

@@ -2,7 +2,7 @@
 
 A real-time cryptocurrency trading platform built as a Turborepo monorepo — web and mobile clients, an in-memory matching engine, Redis-stream-driven services, and a cost-first Cloudflare deployment (Workers + Containers, Convex, Upstash) managed by Terraform and GitHub Actions.
 
-For package responsibilities and descriptive naming rules, see the [naming guide](docs/NAMING_CONVENTIONS.md). Each workspace also has its own README.
+For the feature folder map and file boundaries, see the [code structure guide](docs/CODE_STRUCTURE.md). For naming rules, see the [naming guide](docs/NAMING_CONVENTIONS.md). Each workspace also has its own README.
 
 ## 🏗️ System Architecture
 
@@ -107,7 +107,7 @@ App directories contain executable application logic and views. Hand-written nam
 interfaces and type aliases live in `packages/shared-contracts/src`, grouped by their owning
 app or package. Import contracts with `import type` from `@repo/shared-contracts` or a subpath
 such as `@repo/shared-contracts/trading-client-state`, `@repo/shared-contracts/runtime-validation`, or
-`@repo/shared-contracts/web-trading-client/components/dashboard/PriceChart`. Internal contract import paths follow their owning workspace and module names. Framework-generated declarations stay with
+`@repo/shared-contracts/web-trading-client/components/dashboard/chart/PriceChart`. Internal contract import paths follow their owning workspace and module names. Framework-generated declarations stay with
 their generators. Controllers, services, stores, and workers retain their runtime
 implementations alongside their logic. Shared error classes use `@repo/shared-contracts/errors/*`;
 the HTTP response writer uses `@repo/utils/http-response-writer`.
@@ -134,7 +134,7 @@ bun run test:api      # API smoke tests; requires the running stack and JWT_SECR
 
 The API smoke script still reads the root `.env` and supports `API_BASE_URL`.
 Package boundary tests prevent new suites, named type declarations, and Zod
-schemas from drifting back into application code.
+schemas from drifting back into application code. They also enforce one class per production file and reject circular local runtime imports.
 
 ## 🚀 Getting Started
 

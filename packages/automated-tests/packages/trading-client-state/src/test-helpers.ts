@@ -4,12 +4,12 @@ import type {
   TestStore,
 } from '@repo/shared-contracts/automated-tests/packages/trading-client-state/test-helpers';
 
+import { sessionStarted } from '../../../../trading-client-state/src/features/session/authenticated-session-slice';
+import type { TradingApiGateway } from '../../../../trading-client-state/src/shared/api/trading-api-gateway';
 import {
   createTradingStore,
   tradingRootReducer,
-} from '../../../../trading-client-state/src/create-trading-store';
-import { sessionStarted } from '../../../../trading-client-state/src/slices/authenticated-session-slice';
-import type { TradingApiGateway } from '../../../../trading-client-state/src/trading-api-gateway';
+} from '../../../../trading-client-state/src/store/create-trading-store';
 
 export const makeFakeGateway = (): FakeGateway => {
   const gateway: FakeGateway = {
