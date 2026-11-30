@@ -1,5 +1,5 @@
-import '../global.css';
 import 'react-native-ease/nativewind';
+import '../global.css';
 
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,8 +11,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
-import { getKeyboardControllerPackage } from '@/lib/keyboard-controller';
-import { makeStore } from '@/lib/store';
+import { getKeyboardControllerPackage } from '@/shared/platform/keyboard-controller';
+import { makeStore } from '@/store/store';
 
 SplashScreen.preventAutoHideAsync().catch((error: unknown) => console.warn(error));
 SplashScreen.setOptions({

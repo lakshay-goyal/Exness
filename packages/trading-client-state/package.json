@@ -9,7 +9,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./trading-state-hooks": "./src/trading-state-hooks.ts"
+    "./trading-state-hooks": "./src/hooks/trading-state-hooks.ts"
   },
   "dependencies": {
     "@repo/trading-domain": "workspace:*",

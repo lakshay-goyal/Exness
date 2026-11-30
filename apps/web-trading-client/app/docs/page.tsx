@@ -10,7 +10,7 @@ import { DocsOverview } from '@/components/docs/DocsOverview';
 import { DocsMobileNav, DocsSidebar } from '@/components/docs/DocsSidebar';
 import { getEndpointGroups } from '@/components/docs/endpoint-data';
 import { SiteFooter } from '@/components/landing/SiteFooter';
-import { Navbar } from '@/components/Navbar';
+import { Navbar } from '@/components/navigation/Navbar';
 import { ArchitectureDiagram } from '@/components/shared/ArchitectureDiagram';
 import { ParticleWave } from '@/components/shared/ParticleWave';
 import { Container, Eyebrow } from '@/components/shared/primitives';

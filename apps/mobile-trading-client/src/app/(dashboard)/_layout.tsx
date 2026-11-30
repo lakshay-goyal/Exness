@@ -3,9 +3,12 @@ import { Redirect, router, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { DashboardTabsProvider } from '@/components/TradingDashboardScreens';
-import { logoutMobileSession, restoreMobileSession } from '@/lib/mobile-auth-api';
-import { useAppDispatch, useAppSelector } from '@/lib/store';
+import {
+  logoutMobileSession,
+  restoreMobileSession,
+} from '@/features/auth/services/mobile-auth-api';
+import { DashboardTabsProvider } from '@/features/dashboard/context/dashboard-actions';
+import { useAppDispatch, useAppSelector } from '@/store/store';
 
 export default function DashboardLayout() {
   const dispatch = useAppDispatch();

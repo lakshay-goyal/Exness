@@ -3,11 +3,11 @@ import type {
   BackendOpenTrade,
   CreateTradePayload,
 } from '@repo/shared-contracts';
-import type { TradingStore } from '@repo/shared-contracts/trading-client-state/create-trading-store';
 import type {
   TradingApiGateway,
   TradingApiRequestContext,
-} from '@repo/shared-contracts/trading-client-state/trading-api-gateway';
+} from '@repo/shared-contracts/trading-client-state/shared/api/trading-api-gateway';
+import type { TradingStore } from '@repo/shared-contracts/trading-client-state/store/create-trading-store';
 
 export type TestStore = TradingStore;
 

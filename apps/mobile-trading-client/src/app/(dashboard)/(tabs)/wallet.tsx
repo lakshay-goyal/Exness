@@ -1,3 +1,3 @@
-import { WalletDashboardTabScreen } from '@/components/TradingDashboardScreens';
+import { WalletDashboardTabScreen } from '@/features/dashboard/screens/WalletDashboardTabScreen';
 
 export default WalletDashboardTabScreen;

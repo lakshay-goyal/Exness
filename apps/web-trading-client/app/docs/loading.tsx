@@ -1,1 +1,1 @@
-export { DocsSkeleton as default } from '@/components/PageSkeletons';
+export { DocsSkeleton as default } from '@/components/shared/loading/PageSkeletons';

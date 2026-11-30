@@ -1,1 +1,1 @@
-export { DashboardSkeleton as default } from '@/components/dashboard/LoadingSkeletons';
+export { DashboardSkeleton as default } from '@/components/dashboard/shared/LoadingSkeletons';

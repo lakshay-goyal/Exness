@@ -5,8 +5,8 @@ import type {
 } from '@repo/shared-contracts/web-trading-client/lib/store/slices/uiSlice';
 import { sessionEnded, sessionStarted, type TradeSelection } from '@repo/trading-client-state';
 
-import type { NavKey } from '@/components/dashboard/Sidebar';
-import type { Timeframe } from '@/components/dashboard/types';
+import type { NavKey } from '@/components/dashboard/markets/Sidebar';
+import type { Timeframe } from '@/components/dashboard/shared/types';
 
 const initialState: UiState = {
   timeframe: '1m',

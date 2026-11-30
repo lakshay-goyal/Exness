@@ -17,7 +17,18 @@
   "module": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts"
+    "./*": "./src/*.ts",
+    "./engine-command": "./src/engine/engine-command.ts",
+    "./engine-response": "./src/engine/engine-response.ts",
+    "./trading-persistence-event.schemas": "./src/persistence/trading-persistence-event.schemas.ts",
+    "./binance": "./src/market-data/binance.ts",
+    "./middleware": "./src/http/middleware.ts",
+    "./error-handler": "./src/http/error-handler.ts",
+    "./schemas/auth.schemas": "./src/features/auth/auth.schemas.ts",
+    "./schemas/trading.schemas": "./src/features/trading/trading.schemas.ts",
+    "./schemas/candles.schemas": "./src/features/candles/candles.schemas.ts",
+    "./schemas/common.schemas": "./src/shared/common.schemas.ts",
+    "./schemas/index": "./src/features/index.ts"
   },
   "dependencies": {
     "@repo/shared-contracts": "workspace:*",

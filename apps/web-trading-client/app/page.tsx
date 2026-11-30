@@ -13,7 +13,7 @@ import { PricingSection } from '@/components/landing/PricingSection';
 import { SiteFooter } from '@/components/landing/SiteFooter';
 import { TestimonialsSection } from '@/components/landing/TestimonialsSection';
 import { WhyChooseSection } from '@/components/landing/WhyChooseSection';
-import { Navbar } from '@/components/Navbar';
+import { Navbar } from '@/components/navigation/Navbar';
 
 export default function Page(): ReactElement {
   return (
