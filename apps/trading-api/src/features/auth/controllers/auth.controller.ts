@@ -52,8 +52,8 @@ class AuthController {
       if (result.error === 'Email is required') {
         return ResponseWriter.badRequest(res, result.error);
       }
-      if (result.error === 'Server configuration error') {
-        return ResponseWriter.internalServerError(res, result.error);
+      if ('statusCode' in result && result.statusCode !== undefined) {
+        return ResponseWriter.error(res, result.statusCode, result.error);
       }
       return ResponseWriter.internalServerError(res, result.error);
     }

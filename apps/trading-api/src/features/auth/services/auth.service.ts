@@ -187,6 +187,11 @@ class AuthService {
             'Failed to send verification email:',
             emailError instanceof Error ? emailError.message : emailError,
           );
+          return {
+            ok: false as const,
+            statusCode: 503,
+            error: 'Could not send the sign-in link. Please try again.',
+          };
         }
       }
 
@@ -216,13 +221,14 @@ class AuthService {
     const { userId, email: userEmail } = linkPayload;
 
     try {
-      const result = await this.ensureEngineUser(req, userId, userEmail);
+      const account = await ensureTradingUser(userId, userEmail);
+      const result = await this.ensureEngineUser(req, account.userID, account.email);
       if (result.function === 'createUser') {
-        if (result.message === userId || result.message === 'user Already Exist') {
+        if (result.message === account.userID || result.message === 'user Already Exist') {
           return {
             ok: true as const,
             redirect: `${config.FRONTEND_URL}/dashboard?token=${encodeURIComponent(
-              createLegacyJwt({ id: userId, email: userEmail }),
+              createLegacyJwt({ id: account.userID, email: account.email }),
             )}`,
           };
         }
