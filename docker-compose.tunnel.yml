@@ -1,0 +1,71 @@
+name: exness-public
+
+services:
+  convex:
+    container_name: !reset null
+    ports: !override
+      - '127.0.0.1:${CONVEX_PORT:-3320}:3210'
+      - '127.0.0.1:${CONVEX_SITE_PORT:-3321}:3211'
+    environment:
+      INSTANCE_NAME: exness-public
+    restart: unless-stopped
+
+  convex-dashboard:
+    container_name: !reset null
+    ports: !override
+      - '127.0.0.1:${CONVEX_DASHBOARD_PORT:-6792}:6791'
+    restart: unless-stopped
+
+  redis:
+    container_name: !reset null
+    ports: !reset []
+    restart: unless-stopped
+
+  engine:
+    container_name: !reset null
+    build: !override
+      context: ./dist/tunnel/engine
+      dockerfile: ../../../apps/docker/tunnel-runtime.Dockerfile
+      target: bun-runtime
+
+  dbstorage:
+    container_name: !reset null
+    build: !override
+      context: ./dist/tunnel/dbstorage
+      dockerfile: ../../../apps/docker/tunnel-runtime.Dockerfile
+      target: bun-runtime
+
+  backend:
+    container_name: !reset null
+    build: !override
+      context: ./dist/tunnel/backend
+      dockerfile: ../../../apps/docker/tunnel-runtime.Dockerfile
+      target: bun-runtime
+    ports: !reset []
+    environment:
+      FRONTEND_URL: https://exness.lakshaygoyal.in
+      BACKEND_URL: https://exness.lakshaygoyal.in
+
+  web:
+    container_name: !reset null
+    build: !override
+      context: ./dist/tunnel/web
+      dockerfile: ../../../apps/docker/tunnel-runtime.Dockerfile
+      target: web-runtime
+    ports: !override
+      - '127.0.0.1:3301:3001'
+    volumes:
+      - ./apps/docker/web-nginx.tunnel.conf:/etc/nginx/conf.d/default.conf:ro
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.0
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    env_file:
+      - path: ${EXNESS_DEPLOY_STATE_DIR}/connector.env
+        required: false
+    depends_on:
+      - web
+    networks:
+      - exness-network
+    restart: unless-stopped
