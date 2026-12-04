@@ -1,8 +1,10 @@
 # Exness — Cloudflare Architecture
 
-This document describes the optional Workers Paid deployment and its migration from AWS.
-See [live Cloudflare Tunnel production](README.md#live-production-cloudflare-tunnel) for the
-current architecture and release process.
+This document describes the Workers Paid runtime design and its migration from AWS. That runtime
+has no deployment pipeline: its Terraform stacks (`infra/bootstrap`, `infra/cloudflare`) and the
+`deploy-managed.yml` workflow were removed because production never used them. See
+[live Cloudflare Tunnel production](README.md#live-production-cloudflare-tunnel) for the current
+architecture and release process.
 
 ## 1. Big picture
 
@@ -15,7 +17,6 @@ current architecture and release process.
                       │  └─ DO EngineContainer ──▶ Container (lite, always on)               │
                       │                              ├─ engine     :8080 /rpc /health        │
                       │                              └─ dbstorage  stream consumer           │
-                      │  R2: Terraform state                                                 │
                       └──────────────┬───────────────────────────────┬───────────────────────┘
                                      │ HTTPS                         │ rediss://
                               ┌──────▼──────┐                 ┌──────▼──────┐
@@ -29,20 +30,19 @@ current architecture and release process.
 
 ## 2. Service mapping (AWS → Cloudflare)
 
-| Before (AWS)                         | After                                | Notes                                                                          |
-| ------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------ |
-| EC2 + Docker Compose (6 containers)  | Worker + 1 Container                 | only the stateful engine is always on                                          |
-| Next.js `next start` server          | Workers Static Assets                | every page is a client component, so it exports statically                     |
-| Express on EC2 :8000                 | Same Express app in a Worker         | `httpServerHandler` from `cloudflare:node`                                     |
-| Postgres + Prisma                    | Convex                               | `packages/trading-database/convex/*`; better-auth uses a custom Convex adapter |
-| MongoDB snapshots (`snap-shotting`)  | removed                              | open positions are written transactionally to Convex instead                   |
-| Self-hosted Redis                    | Upstash Redis                        | persistence stream only                                                        |
-| Redis streams for backend↔engine RPC | HTTP through a Durable Object        | no polling, no shared reply stream                                             |
-| ECR                                  | Cloudflare container registry        | `wrangler deploy` builds and pushes                                            |
-| SSM Parameter Store                  | Worker secrets + Convex env          | values come from Terraform outputs and GitHub secrets                          |
-| S3 (state + deploy artifacts)        | R2 (state)                           | deploy artifacts are no longer needed                                          |
-| nginx + Let's Encrypt + EIP          | Cloudflare edge                      | TLS and the custom domain come from the Worker route                           |
-| GitHub OIDC → IAM role               | Cloudflare / R2 / Upstash API tokens | Cloudflare has no OIDC federation for deploys                                  |
+| Before (AWS)                         | After                           | Notes                                                                          |
+| ------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------ |
+| EC2 + Docker Compose (6 containers)  | Worker + 1 Container            | only the stateful engine is always on                                          |
+| Next.js `next start` server          | Workers Static Assets           | every page is a client component, so it exports statically                     |
+| Express on EC2 :8000                 | Same Express app in a Worker    | `httpServerHandler` from `cloudflare:node`                                     |
+| Postgres + Prisma                    | Convex                          | `packages/trading-database/convex/*`; better-auth uses a custom Convex adapter |
+| MongoDB snapshots (`snap-shotting`)  | removed                         | open positions are written transactionally to Convex instead                   |
+| Self-hosted Redis                    | Upstash Redis                   | persistence stream only                                                        |
+| Redis streams for backend↔engine RPC | HTTP through a Durable Object   | no polling, no shared reply stream                                             |
+| ECR                                  | Cloudflare container registry   | `wrangler deploy` builds and pushes                                            |
+| SSM Parameter Store                  | Worker secrets + Convex env     | values come from GitHub secrets                                                |
+| nginx + Let's Encrypt + EIP          | Cloudflare edge                 | TLS and the custom domain come from the Worker route                           |
+| GitHub OIDC → IAM role               | Cloudflare / Upstash API tokens | Cloudflare has no OIDC federation for deploys                                  |
 
 ## 3. Design decisions
 
@@ -75,7 +75,7 @@ the event to Convex directly.
 
 **Convex access control.** Every Convex function is public at the HTTP API, so
 each one requires a `secret` argument. It must match the deployment env var
-`CONVEX_SERVER_SECRET`, which is generated by Terraform. `@repo/trading-database` injects it
+`CONVEX_SERVER_SECRET`. `@repo/trading-database` injects it
 automatically.
 
 **Always-on container.** `EngineContainer.onActivityExpired` is a no-op, so the
