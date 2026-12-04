@@ -237,8 +237,7 @@
     <nav aria-label="Contents">
       <div class="wrap">
         <a href="#local">Local Docker</a><a href="#dns">Hostinger DNS</a
-        ><a href="#free">Free Tunnel</a><a href="#managed">Cloudflare managed</a
-        ><a href="#redis">Redis Streams</a><a href="#verify">Verification</a>
+        ><a href="#free">Free Tunnel</a><a href="#verify">Verification</a>
       </div>
     </nav>
     <main class="wrap">
@@ -264,32 +263,10 @@
             </p>
             <a href="#free">Follow the free path</a>
           </article>
-          <article>
-            <h3>Cloudflare-managed runtime</h3>
-            <p>
-              Cloudflare runs the web app, API and engine container. Convex and Upstash are separate
-              managed services. Terraform provisions infrastructure and GitHub Actions publishes
-              releases.
-            </p>
-            <p>
-              <strong>$5/month minimum</strong> for Workers Paid, plus Container usage above
-              included allowances. The repo estimates about $7–8/month for its always-on
-              <code>lite</code> instance. Usage varies.
-            </p>
-            <a href="#managed">Follow the managed path</a>
-          </article>
         </div>
-        <p>
-          The Cloudflare configuration relies on an always-on Container for Binance quotes, order
-          state, stop-loss and take-profit monitoring, and the Redis consumer. Cloudflare Free
-          provides no Container allowance. The Expo mobile app is distributed separately and can use
-          the public API URL.
-        </p>
+        <p>The Expo mobile app is distributed separately and can use the public API URL.</p>
         <p class="refs">
-          <a href="https://developers.cloudflare.com/containers/platform/pricing/"
-            >Cloudflare Container pricing</a
-          >
-          · <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel plans</a> ·
+          <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel plans</a> ·
           <a href="../infra/README.md">Repository infrastructure</a>
         </p>
       </section>
@@ -466,9 +443,8 @@ cat &quot;$OPS_DIR/cloudflare-staged.bind&quot;</code></pre>
         <p>
           Check the staged zone against the Hostinger backup and review the import response. If
           Cloudflare already has an <code>exness</code> record, identify its owner before removing
-          the conflicting record. You can stage the free Tunnel from step 3A before switching
-          nameservers. The managed Worker custom domain attaches after the zone is active. Allow for
-          DNS caches and certificate provisioning.
+          the conflicting record. You can stage the free Tunnel from step 3 before switching
+          nameservers. Allow for DNS caches and certificate provisioning.
         </p>
         <figure>
           <figcaption>
@@ -527,7 +503,7 @@ curl -fsS -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; \
         </p>
       </section>
       <section id="free">
-        <h2>3A. Publish the full stack through a free Tunnel</h2>
+        <h2>3. Publish the full stack through a free Tunnel</h2>
         <p>
           Use an always-on Docker host with Git, Docker Compose v2.24.4+, Node, Bun, Terraform and
           jq. Use the checkout and Terraform state from step 2, or transfer the state securely to
@@ -655,220 +631,8 @@ tail -n 60 &quot;$HOME/.config/exness-deploy/deploy.error.log&quot;</code></pre>
           >
         </p>
       </section>
-      <section id="managed">
-        <h2>3B. Deploy the managed stack using Terraform and GitHub Actions</h2>
-        <p>
-          This path requires Workers Paid and Container access. Keep the root zone on Cloudflare DNS
-          Free. Enable R2 for Terraform state and use a Standard bucket. Use a Convex Free project
-          and a free Upstash database if your usage fits their limits. The app deploy uses the
-          repo’s pinned Wrangler and Convex CLI. Terraform manages the state bucket, Redis database
-          and generated Convex secret. Wrangler attaches the Worker hostname. GitHub Actions runs
-          the application build and release commands so Wrangler can ship the bundled Worker, static
-          assets, Container image and Durable Object migration together.
-        </p>
-        <p>
-          Get a Cloudflare deployment API token scoped to this account and zone with Workers Scripts
-          Write, Workers Routes Write and the Containers/image permissions required by Wrangler. The
-          earlier bootstrap token needs R2 bucket write to run the next step. Use the separate R2 S3
-          key pair for state access, scoped to just this bucket. R2 activation or Workers Paid
-          billing setup can require Cloudflare’s dashboard. Get an Upstash management key under
-          Account → Management API in the Upstash console and keep the account on the Free plan if
-          you need Redis at $0.
-        </p>
-        <figure>
-          <figcaption>
-            <span>Create the Terraform state bucket and initialize the repo’s stack</span
-            ><button type="button" class="copy">Copy</button>
-          </figcaption>
-          <pre
-            tabindex="0"
-          ><code># The current token must have account-level Workers R2 Storage Write.
-terraform -chdir=infra/bootstrap init
-terraform -chdir=infra/bootstrap plan
-terraform -chdir=infra/bootstrap apply
-export TF_STATE_BUCKET=&quot;$(terraform -chdir=infra/bootstrap output -raw tf_state_bucket)&quot;
-# Create a bucket-scoped R2 S3 Object Read &amp; Write key pair in Cloudflare.
-printf &#x27;R2 access key ID: &#x27;; read -rs AWS_ACCESS_KEY_ID; printf &#x27;\n&#x27;
-printf &#x27;R2 secret access key: &#x27;; read -rs AWS_SECRET_ACCESS_KEY; printf &#x27;\n&#x27;
-export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
-printf &#x27;Upstash account email: &#x27;; read -r UPSTASH_EMAIL
-printf &#x27;Upstash management API key: &#x27;; read -rs UPSTASH_API_KEY; printf &#x27;\n&#x27;
-export UPSTASH_EMAIL UPSTASH_API_KEY
-
-cat &gt; infra/cloudflare/backend.hcl &lt;&lt;EOF
-bucket    = &quot;$TF_STATE_BUCKET&quot;
-endpoints = { s3 = &quot;https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com&quot; }
-EOF
-terraform -chdir=infra/cloudflare init -backend-config=backend.hcl
-terraform -chdir=infra/cloudflare validate
-terraform -chdir=infra/cloudflare plan
-# Apply only when you have confirmed Upstash is on Free and has a free slot.
-terraform -chdir=infra/cloudflare apply
-terraform -chdir=infra/cloudflare output -raw upstash_database_id</code></pre>
-        </figure>
-        <p>
-          If the bucket or Redis instance is already provisioned for this repository, reuse its
-          existing state or import the existing resource before applying. Treat state as sensitive.
-          It includes the Redis password and Convex shared secret. Leave the state bucket private
-          and avoid applying locally while a CI release runs.
-        </p>
-        <h3>Set up Convex and supply GitHub Actions credentials</h3>
-        <p>
-          Use a clean checkout for cloud Convex setup so the self-hosted
-          <code>packages/trading-database/.env.local</code> cannot select the local database. In the
-          project wizard select a cloud development deployment and a Free project. Select or create
-          its default production deployment if needed. The production deployment key used by the
-          repo must have permission to deploy code and set environment variables. If the
-          CLI-generated key lacks the latter, adjust it in Convex or generate a production key with
-          both permissions.
-        </p>
-        <figure>
-          <figcaption>
-            <span>Select the cloud Convex project and set GitHub Actions secrets</span
-            ><button type="button" class="copy">Copy</button>
-          </figcaption>
-          <pre
-            tabindex="0"
-          ><code># In a clean checkout with bun install --frozen-lockfile already run.
-(
-  cd packages/trading-database || exit
-  bunx convex login
-  bunx convex dev --once --dev-deployment cloud
-  # Only if the project has no default production deployment:
-  # bunx convex deployment create --type prod --default
-)
-CONVEX_DEPLOY_KEY=$(cd packages/trading-database &amp;&amp; \
-  bunx convex deployment token create exness-github --deployment prod)
-export CONVEX_DEPLOY_KEY
-case &quot;$CONVEX_DEPLOY_KEY&quot; in
-  prod:*&#x27;|&#x27;*) ;; # The existing workflow derives the Convex URL from this format.
-  *) printf &#x27;%s\n&#x27; &#x27;Expected a production deployment key. Check the Convex project.&#x27; &gt;&amp;2 ;;
-esac
-
-export GH_REPO=lakshay-goyal/Exness
-printf &#x27;Cloudflare deployment API token: &#x27;
-read -rs CLOUDFLARE_API_TOKEN; printf &#x27;\n&#x27;; export CLOUDFLARE_API_TOKEN
-# Generate these once. Reuse them on later releases to preserve sessions.
-export JWT_SECRET=&quot;$(openssl rand -base64 32)&quot;
-export BETTER_AUTH_SECRET=&quot;$(openssl rand -base64 32)&quot;
-for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID TF_STATE_BUCKET \
-  UPSTASH_EMAIL UPSTASH_API_KEY CONVEX_DEPLOY_KEY JWT_SECRET BETTER_AUTH_SECRET; do
-  printf &#x27;%s&#x27; &quot;$(printenv &quot;$name&quot;)&quot; | gh secret set &quot;$name&quot; -R &quot;$GH_REPO&quot;
-done
-printf &#x27;%s&#x27; &quot;$AWS_ACCESS_KEY_ID&quot; | gh secret set R2_ACCESS_KEY_ID -R &quot;$GH_REPO&quot;
-printf &#x27;%s&#x27; &quot;$AWS_SECRET_ACCESS_KEY&quot; | gh secret set R2_SECRET_ACCESS_KEY -R &quot;$GH_REPO&quot;
-gh variable set WEB_DOMAIN --body exness.lakshaygoyal.in -R &quot;$GH_REPO&quot;
-gh secret list -R &quot;$GH_REPO&quot;</code></pre>
-        </figure>
-        <figure>
-          <figcaption>
-            <span>Check the account’s workers.dev setup</span
-            ><button type="button" class="copy">Copy</button>
-          </figcaption>
-          <pre
-            tabindex="0"
-          ><code>curl -fsS -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; \
-  &quot;$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain&quot; | jq -er &#x27;.result.subdomain&#x27;
-# If the account has never had a workers.dev subdomain, register an available name:
-# curl -fsS -X PUT -H &quot;Authorization: Bearer $CLOUDFLARE_API_TOKEN&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;subdomain&quot;:&quot;YOUR_UNIQUE_LABEL&quot;}&#x27; &quot;$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain&quot;</code></pre>
-        </figure>
-        <p>
-          For complete login coverage, add <code>GOOGLE_CLIENT_ID</code>,
-          <code>GOOGLE_CLIENT_SECRET</code>, <code>USER_EMAIL</code> and
-          <code>USER_PASSWORD</code> through <code>gh secret set NAME -R "$GH_REPO"</code> and its
-          interactive input. Register
-          <code>https://exness.lakshaygoyal.in/api/auth/callback/google</code> in the Google OAuth
-          client. CI passes the public URL as both <code>FRONTEND_URL</code> and
-          <code>BACKEND_URL</code>.
-        </p>
-        <h3>Enable the optional managed workflow</h3>
-        <p>
-          For a migration from the Tunnel, pause the host release scheduler before attaching the
-          hostname to the Worker. The Worker requires the hostname to be available. Enable this
-          workflow once the Workers Paid plan and the credentials above are ready.
-        </p>
-        <figure>
-          <figcaption>
-            <span>Enable and follow the managed release</span
-            ><button type="button" class="copy">Copy</button>
-          </figcaption>
-          <pre
-            tabindex="0"
-          ><code>gh variable set EXNESS_MANAGED_DEPLOY --body true -R &quot;$GH_REPO&quot;
-# Push a new release commit to main.
-git push origin main
-gh run list -R &quot;$GH_REPO&quot; --workflow deploy-managed.yml --branch main --limit 5
-# Replace RUN_ID with the ID for your commit.
-gh run watch RUN_ID -R &quot;$GH_REPO&quot; --exit-status</code></pre>
-        </figure>
-        <p class="refs">
-          <a href="https://developers.cloudflare.com/r2/get-started/s3/">R2 S3 keys</a> ·
-          <a href="https://docs.convex.dev/cli/deploy-key-types">Convex deploy keys</a> ·
-          <a href="https://developers.cloudflare.com/workers/configuration/routing/custom-domains/"
-            >Worker custom domains</a
-          >
-          ·
-          <a href="https://developers.cloudflare.com/api/resources/workers/subresources/subdomains/"
-            >Workers subdomain API</a
-          >
-          · <a href="../.github/workflows/deploy-managed.yml">Managed deployment workflow</a>
-        </p>
-      </section>
-      <section id="redis">
-        <h2>4. Use a free Redis Streams service</h2>
-        <p>
-          <strong>Use Upstash Redis Free for the managed deployment.</strong> It includes one
-          database, 500,000 commands/month, 250 MB of data and 10 GB/month of bandwidth. Confirm the
-          project is on the Free plan and avoid attaching a payment method to that Upstash account
-          if $0 is a hard requirement. The existing <code>infra/cloudflare</code> stack creates the
-          database with TLS and outputs a <code>rediss://</code> connection URL.
-        </p>
-        <p>
-          This repo uses Redis Streams and consumer groups. Its persistence consumer uses blocking
-          <code>XREADGROUP</code>, acknowledges entries after persistence and reads over Redis TCP
-          with TLS. Use the <code>rediss://</code> URL, since Upstash’s REST interface omits
-          blocking stream reads. The idle reader’s 30-second timeout corresponds to about 86,400
-          reads in a 30-day month before recovery, probes or trades. Monitor command use and
-          consumer lag. The Docker and Tunnel paths can use their existing free Redis 7 container
-          and named volume.
-        </p>
-        <p>
-          Cloudflare Queues uses a different queue interface. Adopting it would require changes to
-          the producer, persistence consumer, retries and acknowledgment behavior.
-        </p>
-        <figure>
-          <figcaption>
-            <span>Inspect the Upstash stream after the managed container starts</span
-            ><button type="button" class="copy">Copy</button>
-          </figcaption>
-          <pre
-            tabindex="0"
-          ><code># Run in Bash or zsh at the repo root, with redis-cli 7+ installed.
-# Route the command through REDISCLI_AUTH to keep the password out of argv.
-(
-  set -e
-  url=$(terraform -chdir=infra/cloudflare output -raw redis_url)
-  credentials=${url#rediss://default:}
-  export REDISCLI_AUTH=&quot;${credentials%@*}&quot;
-  endpoint=&quot;${credentials##*@}&quot;
-  redis-cli --tls -h &quot;${endpoint%:*}&quot; -p &quot;${endpoint##*:}&quot; PING
-  redis-cli --tls -h &quot;${endpoint%:*}&quot; -p &quot;${endpoint##*:}&quot; \
-    XINFO GROUPS stream:dbStorage
-)</code></pre>
-        </figure>
-        <p class="refs">
-          <a href="https://upstash.com/pricing/redis">Upstash Free limits</a> ·
-          <a href="https://upstash.com/docs/redis/features/restapi"
-            >Upstash Redis protocol and REST differences</a
-          >
-          ·
-          <a href="https://upstash.com/docs/redis/howto/upgrade-database"
-            >Upstash billing behavior</a
-          >
-        </p>
-      </section>
       <section id="verify">
-        <h2>5. Verify the release end to end</h2>
+        <h2>4. Verify the release end to end</h2>
         <p>
           The health endpoint covers HTTP routing and API startup. Check the engine and stream
           separately before considering trading ready.
@@ -896,13 +660,6 @@ curl -fsS https://fapi.binance.com/fapi/v1/ping</code></pre>
             from the host.
           </li>
           <li>
-            <strong>Managed</strong> · From <code>apps/trading-api</code>, run
-            <code>bunx wrangler deployments list</code> and <code>bunx wrangler tail</code>. Check
-            <code>bunx wrangler containers list</code> and inspect Worker logs for Engine health
-            failures. Check the Upstash consumer group. A successful HTTP response alone leaves the
-            engine and database unverified.
-          </li>
-          <li>
             <strong>Trading flow</strong> · Sign in with a test account, place and close a paper
             trade, then confirm the history entry appears and the consumer’s pending count settles.
             The repo’s <code>bun run test:api</code> uses <code>API_BASE_URL</code> and the local
@@ -911,16 +668,11 @@ curl -fsS https://fapi.binance.com/fapi/v1/ping</code></pre>
         </ul>
         <p>
           To roll back an application change, revert the affected commit through your normal Git
-          workflow and let the selected release process publish the revert. Reverting app code does
+          workflow and let the Tunnel release process publish the revert. Reverting app code does
           not restore Convex or Redis data.
         </p>
         <h3>Common failure points</h3>
         <dl>
-          <dt>Cloudflare deployment requests a paid plan</dt>
-          <dd>
-            The pinned Wrangler configuration includes Containers. Select the Tunnel path for free
-            full-stack hosting on your own machine.
-          </dd>
           <dt>DNS resolves but HTTPS fails</dt>
           <dd>
             Check the zone is active, the previous <code>exness</code> record does not conflict, and
@@ -939,9 +691,8 @@ curl -fsS https://fapi.binance.com/fapi/v1/ping</code></pre>
           </dd>
           <dt>GitHub ran checks but did not release</dt>
           <dd>
-            Confirm you pushed <code>main</code>, the selected workflow is enabled, and the checks
-            passed. For the free path, check the Docker host’s deployment log and last successful
-            SHA.
+            Confirm you pushed <code>main</code> and the checks passed, then check the Docker host’s
+            deployment log and last successful SHA.
           </dd>
         </dl>
       </section>
