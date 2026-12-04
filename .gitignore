@@ -101,7 +101,6 @@ packages/web-ui/dist/
 .dev.vars.*
 !.dev.vars.example
 .wrangler/
-infra/cloudflare/backend.hcl
 
 # Claude Code: per-spec worktrees and personal settings
 .claude/worktrees/

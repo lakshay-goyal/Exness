@@ -52,9 +52,7 @@ Compose supplies image-specific settings in [docker-compose.yml](../../../docker
 
 ## Deployment configuration
 
-[The deployment workflow](../../../.github/workflows/deploy.yml) reads `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `TF_STATE_BUCKET`, `UPSTASH_EMAIL`, `UPSTASH_API_KEY`, `CONVEX_DEPLOY_KEY`, and the API auth/email secrets listed above from GitHub secrets. `WEB_DOMAIN` and `PUBLIC_URL` are GitHub variables. Terraform outputs supply Redis and Convex server secrets; the Convex URL is derived from the deployment key. CI maps the R2 credentials to `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` for Terraform state access. No deployment credentials belong in either public client env.
-
-Terraform resource settings remain in [Cloudflare variables](../../../infra/cloudflare/variables.tf) (`project_name`, `upstash_primary_region`) and [bootstrap variables](../../../infra/bootstrap/variables.tf) (`cloudflare_account_id`, `project_name`, `state_bucket_location`). See [infra setup](../../../infra/README.md) for provisioning and CI configuration.
+[The release script](../../../scripts/deploy-tunnel.sh) runs on the Docker host and reads `cloudflare-api-token` and `cloudflare-account-id` from `~/.config/exness-deploy` (or `EXNESS_DEPLOY_STATE_DIR`). It exports them as `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` for [the Tunnel Terraform](../../../infra/tunnel/main.tf), whose state is kept at `tunnel.tfstate` in the same directory. App secrets come from the repository `.env`. The GitHub workflows need no deployment secrets. No deployment credentials belong in either public client env. See [infra setup](../../../infra/README.md) for operations.
 
 ## Configuration file inventory
 
