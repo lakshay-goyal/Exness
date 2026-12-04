@@ -218,7 +218,7 @@ host with no additional Cloudflare hosting fees. Keep the host and Docker runnin
 2. The Docker host checks for the latest passing commit every five minutes. It builds the app, applies Terraform for the DNS zone, Tunnel, ingress and app record, updates the Convex functions, and updates Docker Compose.
 3. [Deploy to Cloudflare Tunnel](.github/workflows/deploy.yml) checks the live API and the exact commit at [the public release endpoint](https://exness.lakshaygoyal.in/.well-known/exness-release).
 
-See [infrastructure and operations](infra/README.md) and the [CLI deployment runbook](docs/deployment-runbook.html). The repo also includes an optional Workers Paid deployment for the Cloudflare-managed runtime.
+See [infrastructure and operations](infra/README.md) and the [CLI deployment runbook](docs/deployment-runbook.html).
 
 ## 🛠️ Technology Stack
 
