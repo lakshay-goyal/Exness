@@ -2,6 +2,7 @@ import {
   createOrder,
   type CryptoAsset,
   estimateOrderTicketMargin,
+  parseOrderTicketNumber,
   selectAccountMetrics,
   selectCreatingSide,
   selectFreeMargin,
@@ -59,8 +60,7 @@ export function MarketTradeDetailsView({
     min: number,
     digits = 2,
   ) => {
-    const parsed = Number.parseFloat(value);
-    const next = Math.max(min, (Number.isFinite(parsed) ? parsed : fallback) + delta);
+    const next = Math.max(min, (parseOrderTicketNumber(value) ?? fallback) + delta);
     return digits === 0 ? String(Math.round(next)) : next.toFixed(digits);
   };
 

@@ -27,3 +27,10 @@ interface BinanceKlineError {
 }
 
 export type KlineResult = BinanceKlineResponse | BinanceKlineError;
+
+/** Optional window for a candle request; omitted values fall back to the interval's default range. */
+export interface CandleWindow {
+  limit?: number | undefined;
+  startTime?: number | undefined;
+  endTime?: number | undefined;
+}

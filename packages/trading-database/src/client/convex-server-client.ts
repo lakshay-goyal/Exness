@@ -7,17 +7,30 @@ import { config } from '@repo/utils/env';
 import { ConvexHttpClient } from 'convex/browser';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
+/** A hung Convex call (lost response, stalled socket) fails after this long instead of blocking its caller. */
+const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+
 /** Server-only Convex HTTP adapter that adds the shared server secret to each query and mutation. */
 export class ConvexServerClient {
   private readonly client: ConvexHttpClient;
   private readonly secret: string;
 
-  constructor({ url, secret, fetch }: ConvexServerClientOptions) {
+  constructor({
+    url,
+    secret,
+    fetch: baseFetch = globalThis.fetch,
+    requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  }: ConvexServerClientOptions) {
+    const fetchWithTimeout = ((input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+      baseFetch(input, {
+        ...init,
+        signal: init?.signal ?? AbortSignal.timeout(requestTimeoutMs),
+      })) as typeof globalThis.fetch;
     this.client = new ConvexHttpClient(url, {
       // Self-hosted / local (`npx convex dev`) deployments are not *.convex.cloud.
       skipConvexDeploymentUrlCheck: !url.includes('.convex.cloud'),
       logger: false,
-      ...(fetch === undefined ? {} : { fetch }),
+      fetch: fetchWithTimeout,
     });
     this.secret = secret;
   }

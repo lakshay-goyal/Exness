@@ -1,4 +1,10 @@
-export { ACCESS_TOKEN_ERRORS, AUTH_CONFIG, AUTH_MODELS, STORAGE_KEYS } from './auth/auth-config';
+export {
+  ACCESS_TOKEN_ERRORS,
+  AUTH_CONFIG,
+  AUTH_MODELS,
+  LOGIN_RATE_LIMIT,
+  STORAGE_KEYS,
+} from './auth/auth-config';
 export { EMAIL_CONFIG } from './email/email-config';
 export {
   BINANCE_CONFIG,
