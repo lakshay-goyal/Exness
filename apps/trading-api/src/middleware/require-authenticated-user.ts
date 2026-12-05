@@ -46,8 +46,11 @@ const authMiddlewareFunc = async (req: AuthenticatedRequest, res: Response, next
     };
     next();
   } catch (error) {
+    // Token problems were answered with 401 above; anything thrown here is an
+    // infrastructure failure (e.g. Convex unreachable) and must not log the
+    // client out, so it goes to the global error handler as a 5xx.
     console.error('Auth middleware error:', error);
-    ResponseWriter.unauthorized(res, MESSAGES.INVALID_TOKEN);
+    next(error);
   }
 };
 

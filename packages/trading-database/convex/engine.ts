@@ -8,6 +8,7 @@ import type { Doc } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
 import { findByUserId } from './lib/accounts';
 import { assertServerSecret, serverSecret } from './lib/server';
+import { closedOrder, insertClosedOrderOnce } from './orders';
 
 // Durable side of the in-memory matching engine. Every position change is a
 // single serializable Convex transaction: margin moves and the open-position
@@ -67,7 +68,9 @@ export const loadState = query({
 });
 
 // Reserve margin and record the position atomically. Replaces the old
-// findUnique → updateMany(balance gte) → findUnique sequence.
+// findUnique → updateMany(balance gte) → findUnique sequence. Idempotent on
+// orderId: the engine retries with the same orderId when a response is lost,
+// and a retry of an already-committed reservation must not debit again.
 export const openPosition = mutation({
   args: { ...serverSecret, position, margin: v.number() },
   handler: async (
@@ -84,6 +87,13 @@ export const openPosition = mutation({
     if (user === null) {
       return { ok: false, reason: 'user_not_found' };
     }
+    const existing = await ctx.db
+      .query('openOrders')
+      .withIndex('by_orderId', (q) => q.eq('orderId', next.orderId))
+      .first();
+    if (existing !== null && existing.userId === next.userId) {
+      return { ok: true, balance: user.balance };
+    }
     if (user.balance < margin) {
       return { ok: false, reason: 'insufficient_balance', balance: user.balance };
     }
@@ -95,16 +105,27 @@ export const openPosition = mutation({
   },
 });
 
-// Release margin ± P&L and drop the open position atomically. A second close
-// of the same order (manual close racing a stop-loss) finds no row and is
-// rejected, so the balance can never be credited twice.
+// Release margin ± P&L, drop the open position and (when the engine sends it)
+// write the closed-trade history row atomically. A second close of the same
+// order (manual close racing a stop-loss) finds no open row and is rejected, so
+// the balance can never be credited twice. A retry of a close that already
+// committed (lost response) finds this order's history row and is reported as
+// `alreadyClosed` with the current balance instead of failing.
+// `closedOrder` is optional so an engine built before it existed keeps working.
 export const closePosition = mutation({
-  args: { ...serverSecret, orderId: v.string(), userId: v.string(), balanceAdjustment: v.number() },
+  args: {
+    ...serverSecret,
+    orderId: v.string(),
+    userId: v.string(),
+    balanceAdjustment: v.number(),
+    closedOrder: v.optional(closedOrder),
+  },
   handler: async (
     ctx,
-    { secret, orderId, userId, balanceAdjustment },
+    { secret, orderId, userId, balanceAdjustment, closedOrder: history },
   ): Promise<
-    { ok: true; balance: number } | { ok: false; reason: 'order_not_found' | 'user_not_found' }
+    | { ok: true; balance: number; alreadyClosed?: true }
+    | { ok: false; reason: 'order_not_found' | 'user_not_found' }
   > => {
     assertServerSecret(secret);
 
@@ -113,6 +134,16 @@ export const closePosition = mutation({
       .withIndex('by_orderId', (q) => q.eq('orderId', orderId))
       .first();
     if (row?.userId !== userId) {
+      if (history !== undefined) {
+        const closed = await ctx.db
+          .query('orders')
+          .withIndex('by_orderId', (q) => q.eq('orderId', orderId))
+          .first();
+        const user = closed?.userId === userId ? await findByUserId(ctx, userId) : null;
+        if (user !== null) {
+          return { ok: true, balance: user.balance, alreadyClosed: true };
+        }
+      }
       return { ok: false, reason: 'order_not_found' };
     }
 
@@ -124,6 +155,9 @@ export const closePosition = mutation({
     const balance = user.balance + balanceAdjustment;
     await ctx.db.patch(user._id, { balance });
     await ctx.db.delete(row._id);
+    if (history?.orderId === orderId && history.userId === userId) {
+      await insertClosedOrderOnce(ctx, history);
+    }
     return { ok: true, balance };
   },
 });

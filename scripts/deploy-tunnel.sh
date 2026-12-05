@@ -10,9 +10,38 @@ export COMPOSE_FILE=docker-compose.yml:docker-compose.tunnel.yml
 export TF_PLUGIN_CACHE_DIR="$state_dir/provider-cache"
 mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
+# One deploy at a time. The lock records its owner's PID and boot id; a lock
+# left behind by a crashed run or a reboot (owner gone, or a different boot) is
+# broken instead of silently blocking every later deploy. A lock without an
+# owner file (older script, or a run killed right after mkdir) is treated as
+# stale once it is 10 minutes old.
 lock_dir="$state_dir/deploy.lock"
-mkdir "$lock_dir" 2>/dev/null || exit 0
-trap 'rmdir "$lock_dir"' EXIT
+boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)
+release_lock() { rm -f "$lock_dir/owner"; rmdir "$lock_dir" 2>/dev/null || true; }
+lock_is_stale() {
+  local owner_pid owner_boot
+  if [[ ! -f "$lock_dir/owner" ]]; then
+    [[ -n "$(find "$lock_dir" -maxdepth 0 -mmin +10 2>/dev/null)" ]]
+    return
+  fi
+  read -r owner_pid owner_boot < "$lock_dir/owner" || true
+  [[ -z "$owner_pid" || "$owner_boot" != "$boot_id" ]] && return 0
+  ! kill -0 "$owner_pid" 2>/dev/null
+}
+if ! mkdir "$lock_dir" 2>/dev/null; then
+  if ! lock_is_stale; then
+    printf 'Deploy lock %s is held by a running deploy; skipping.\n' "$lock_dir" >&2
+    exit 0
+  fi
+  printf 'Breaking stale deploy lock %s.\n' "$lock_dir" >&2
+  release_lock
+  if ! mkdir "$lock_dir" 2>/dev/null; then
+    printf 'Another deploy took the lock; skipping.\n' >&2
+    exit 0
+  fi
+fi
+printf '%s %s\n' "$$" "$boot_id" > "$lock_dir/owner"
+trap release_lock EXIT
 
 git fetch --quiet origin main
 release=$(git rev-parse FETCH_HEAD)
@@ -41,7 +70,7 @@ terraform -chdir=infra/tunnel apply -input=false -auto-approve -state="$state_di
 tunnel_id=$(terraform -chdir=infra/tunnel output -state="$state_dir/tunnel.tfstate" -raw tunnel_id)
 public_url=$(terraform -chdir=infra/tunnel output -state="$state_dir/tunnel.tfstate" -raw public_url)
 connector_env=$(mktemp "$state_dir/connector.env.XXXXXX")
-trap 'rm -f "$connector_env"; rmdir "$lock_dir"' EXIT
+trap 'rm -f "$connector_env"; release_lock' EXIT
 printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" \
   | curl -fsS --header @- \
       "https://api.cloudflare.com/client/v4/accounts/$TF_VAR_cloudflare_account_id/cfd_tunnel/$tunnel_id/token" \

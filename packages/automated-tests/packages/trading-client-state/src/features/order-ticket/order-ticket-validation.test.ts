@@ -6,6 +6,7 @@ import {
 } from '../../../../../../trading-client-state/src/features/order-ticket/order-ticket-draft-slice';
 import {
   estimateOrderTicketMargin,
+  parseOrderTicketNumber,
   parsePositiveOrderTicketPrice,
   validateOrderTicketForSubmission,
 } from '../../../../../../trading-client-state/src/features/order-ticket/order-ticket-validation';
@@ -54,7 +55,17 @@ describe('validateOrderTicketForSubmission', () => {
     ['no market', {}, undefined, 'buy', 'Select a market first.'],
     ['no quote', {}, { ...asset, bid: 0 }, 'buy', 'Live bid and ask'],
     ['zero volume', { volume: '0' }, asset, 'buy', 'Volume must be greater than 0.'],
-    ['text volume', { volume: 'abc' }, asset, 'buy', 'Volume must be greater than 0.'],
+    ['text volume', { volume: 'abc' }, asset, 'buy', 'Volume must be a number'],
+    ['volume with trailing text', { volume: '0.01abc' }, asset, 'buy', 'Volume must be a number'],
+    ['volume in exponent form', { volume: '1e3' }, asset, 'buy', 'Volume must be a number'],
+    [
+      'take profit with thousands separator',
+      { takeProfit: '60,000' },
+      asset,
+      'buy',
+      'Take profit and stop loss must be positive',
+    ],
+    ['slippage with trailing text', { slippage: '0.5%' }, asset, 'buy', 'Slippage must be zero'],
     [
       'fractional leverage',
       { leverage: '1.5' },
@@ -115,6 +126,16 @@ describe('validateOrderTicketForSubmission', () => {
     });
   }
 
+  test('reads a decimal comma as a decimal point', () => {
+    const result = validateOrderTicketForSubmission(
+      ticket({ volume: '1,5', takeProfit: '120,5' }),
+      asset,
+      'buy',
+    );
+    expect(result.ok && result.body.quantity).toBe(1.5);
+    expect(result.ok && result.body.takeProfit).toBe(120.5);
+  });
+
   test('empty slippage, TP and SL are omitted', () => {
     const result = validateOrderTicketForSubmission(ticket({ slippage: '' }), asset, 'sell');
     expect(result.ok && result.body.slippage).toBeUndefined();
@@ -140,4 +161,32 @@ test('parsePositiveOrderTicketPrice keeps only positive numbers', () => {
   expect(parsePositiveOrderTicketPrice('12.5')).toBe(12.5);
   expect(parsePositiveOrderTicketPrice('')).toBeUndefined();
   expect(parsePositiveOrderTicketPrice('-1')).toBeUndefined();
+  expect(parsePositiveOrderTicketPrice('60,000')).toBeUndefined();
+});
+
+describe('parseOrderTicketNumber', () => {
+  const cases: [string, number | null][] = [
+    ['0.01', 0.01],
+    [' 2 ', 2],
+    ['.5', 0.5],
+    ['1,5', 1.5],
+    ['60,000', null],
+    ['1,000,000', null],
+    ['1e3', null],
+    ['0.01abc', null],
+    ['-1', null],
+    ['1.2.3', null],
+    ['1,2.3', null],
+    ['', null],
+  ];
+  for (const [input, expected] of cases) {
+    test(`parses ${JSON.stringify(input)} as ${String(expected)}`, () => {
+      expect(parseOrderTicketNumber(input)).toBe(expected);
+    });
+  }
+
+  test('margin estimate treats an ambiguous volume as zero instead of truncating it', () => {
+    expect(estimateOrderTicketMargin(ticket({ volume: '1,000' }), asset, 500).volume).toBe(0);
+    expect(estimateOrderTicketMargin(ticket({ volume: '1,5' }), asset, 500).volume).toBe(1.5);
+  });
 });

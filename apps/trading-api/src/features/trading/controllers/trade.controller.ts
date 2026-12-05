@@ -2,7 +2,9 @@ import { asyncHandler } from '@repo/runtime-validation/error-handler';
 import type {
   CloseOrderInput,
   CreateOrderInput,
+  GetOrdersQueryInput,
 } from '@repo/runtime-validation/schemas/trading.schemas';
+import { HTTP_STATUS } from '@repo/utils/constants';
 import type { Request, Response } from 'express';
 
 import ResponseWriter from '../../../http/api-response-writer.js';
@@ -26,20 +28,16 @@ class TradeController {
     const result = await tradeService.createOrder(req, userId, req.body as CreateOrderInput);
 
     if (!result.ok) {
-      if ('timeout' in result && result.timeout) {
-        return ResponseWriter.error(res, 408, result.error);
+      switch (result.reason) {
+        case 'timeout':
+          return ResponseWriter.error(res, HTTP_STATUS.REQUEST_TIMEOUT, result.error);
+        case 'unavailable':
+          return ResponseWriter.error(res, HTTP_STATUS.SERVICE_UNAVAILABLE, result.error);
+        case 'internal':
+          return ResponseWriter.internalServerError(res, result.message);
+        case 'rejected':
+          return ResponseWriter.badRequest(res, result.error);
       }
-      if (
-        result.error.includes('Missing required') ||
-        result.error.includes('Failed to create order') ||
-        result.error.includes('Order')
-      ) {
-        return ResponseWriter.badRequest(res, result.error);
-      }
-      if (result.error.includes('Unexpected response')) {
-        return ResponseWriter.internalServerError(res, result.error);
-      }
-      return ResponseWriter.badRequest(res, result.error);
     }
 
     return ResponseWriter.success(res, result.data);
@@ -76,10 +74,14 @@ class TradeController {
     const result = await tradeService.closeOrder(req, userId, orderId);
 
     if (!result.ok) {
-      if (result.error === 'Failed to close order') {
-        return ResponseWriter.internalServerError(res, result.error);
+      switch (result.reason) {
+        case 'unavailable':
+          return ResponseWriter.error(res, HTTP_STATUS.SERVICE_UNAVAILABLE, result.error);
+        case 'internal':
+          return ResponseWriter.internalServerError(res, result.error);
+        case 'rejected':
+          return ResponseWriter.badRequest(res, result.error);
       }
-      return ResponseWriter.badRequest(res, result.error);
     }
 
     return ResponseWriter.success(res, result.data);
@@ -93,7 +95,9 @@ class TradeController {
       return ResponseWriter.unauthorized(res, 'Unauthorized');
     }
 
-    const result = await tradeService.getCloseOrders(req, userId);
+    // validateQuery(GetOrdersQuerySchema) replaced req.query with the parsed limit/offset.
+    const page = req.query as GetOrdersQueryInput;
+    const result = await tradeService.getCloseOrders(req, userId, page);
 
     if (!result.ok) {
       return ResponseWriter.internalServerError(res, result.error);

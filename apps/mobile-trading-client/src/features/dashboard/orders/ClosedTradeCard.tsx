@@ -1,4 +1,5 @@
 import { type CloseOrder } from '@repo/trading-client-state';
+import { memo } from 'react';
 import { Text, View } from 'react-native';
 
 import { PressableScaleMotion } from '@/shared/ui/PressMotion';
@@ -6,7 +7,17 @@ import { PressableScaleMotion } from '@/shared/ui/PressMotion';
 import { formatCurrency, formatDate, formatSignedCurrency } from '../shared/format';
 import { TradeMetric } from './TradeMetric';
 
-export function ClosedTradeCard({ onPress, trade }: { onPress: () => void; trade: CloseOrder }) {
+/**
+ * Memoized: the Trade screen re-renders on every live-price flush, but a closed
+ * trade never changes, so with a stable `onSelect` the history list is skipped.
+ */
+export const ClosedTradeCard = memo(function ClosedTradeCard({
+  onSelect,
+  trade,
+}: {
+  onSelect: (orderId: string) => void;
+  trade: CloseOrder;
+}) {
   const { pnl } = trade;
   const isPositive = pnl >= 0;
   const symbol = `${trade.symbol}/USD`;
@@ -15,7 +26,7 @@ export function ClosedTradeCard({ onPress, trade }: { onPress: () => void; trade
     <PressableScaleMotion
       accessibilityRole="button"
       className="rounded-[22px] bg-[#292C2B] px-5 py-5"
-      onPress={onPress}
+      onPress={() => onSelect(trade.id)}
     >
       <View className="flex-row items-start justify-between">
         <View>
@@ -44,4 +55,4 @@ export function ClosedTradeCard({ onPress, trade }: { onPress: () => void; trade
       </View>
     </PressableScaleMotion>
   );
-}
+});

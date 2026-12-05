@@ -2,7 +2,7 @@ import type {
   Call,
   Routes,
 } from '@repo/shared-contracts/automated-tests/packages/trading-api-client/features/trading/trading-api-client';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, jest, test } from 'bun:test';
 
 import { TradingApiClient } from '../../../../../../trading-api-client/src/features/trading/trading-api-client';
 
@@ -109,13 +109,66 @@ describe('TradingApiClient', () => {
     expect(await errorMessageOf(client.closeTrade('x'))).toBe('Order not found');
   });
 
-  test('passes the abort signal through', async () => {
-    const { client, calls } = makeClient([
-      ['/api/v1/trade/open', { body: envelope({ message: [] }) }],
-    ]);
+  // A backend that accepts the request and never answers; it only settles on
+  // abort. `started` resolves once the request is on the wire.
+  const hangingClient = (): { client: TradingApiClient; started: Promise<void> } => {
+    let markStarted = (): void => undefined;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const client = new TradingApiClient({
+      baseUrl: 'http://api',
+      accessToken: () => 'tok',
+      fetcher: ((_input: string | URL | Request, init: RequestInit = {}) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => {
+            reject(new DOMException('The operation was aborted.', 'AbortError'));
+          });
+          markStarted();
+        })) as typeof fetch,
+    });
+    return { client, started };
+  };
+
+  test('a caller abort (superseded poll) still cancels the request', async () => {
+    const { client, started } = hangingClient();
     const controller = new AbortController();
-    await client.fetchOpenTrades(controller.signal);
-    expect(calls[0]?.init.signal).toBe(controller.signal);
+    const pending = errorMessageOf(client.fetchOpenTrades(controller.signal));
+    await started;
+    controller.abort();
+    expect(await pending).toBe('The operation was aborted.');
+  });
+
+  test('a read that never answers fails with a timeout instead of hanging', async () => {
+    jest.useFakeTimers();
+    try {
+      const { client, started } = hangingClient();
+      const pending = errorMessageOf(client.fetchOpenTrades());
+      await started;
+      jest.advanceTimersByTime(10_001);
+      expect(await pending).toBe('The server took too long to respond. Please try again.');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('an order request gets a longer timeout than a read', async () => {
+    jest.useFakeTimers();
+    try {
+      const { client, started } = hangingClient();
+      let settled = false;
+      const pending = errorMessageOf(client.closeTrade('o1')).finally(() => {
+        settled = true;
+      });
+      await started;
+      jest.advanceTimersByTime(10_001);
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      jest.advanceTimersByTime(10_000);
+      expect(await pending).toBe('The server took too long to respond. Please try again.');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test('refuses authenticated calls without a token', async () => {

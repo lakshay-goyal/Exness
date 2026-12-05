@@ -10,6 +10,7 @@ import type {
 } from '@repo/shared-contracts/order-execution-engine/features/orders/close-order.handler';
 import { api, getTradingDatabase } from '@repo/trading-database';
 import { marketSymbolMapper, orderCalculator, priceNormalizer } from '@repo/trading-domain';
+import { ENGINE_CONFIG } from '@repo/utils';
 
 import { publishPersistenceEvent } from '../../infrastructure/trade-persistence-event-publisher.js';
 import { prices } from '../engine-state/live-execution-prices.js';
@@ -50,22 +51,73 @@ export const settleAndCloseOpenOrder = async ({
     );
     return { success: false, error: 'Price data not found' };
   }
+  // SL/TP closes run on the tick that just updated this price. A manual close
+  // must not settle on a quote left over from before a feed outage.
+  if (
+    closeReason === 'manual' &&
+    !priceNormalizer.isFresh(priceData, Date.now(), ENGINE_CONFIG.MAX_PRICE_AGE_MS)
+  ) {
+    console.error('No fresh market price for close', { orderId, userId, symbol: order.symbol });
+    return { success: false, error: 'Market price unavailable. Please try again in a moment.' };
+  }
 
   // Buy orders close at the bid, sell orders at the ask.
   const closePrice = priceNormalizer.getExitPrice(order, priceData);
   const profitLoss = orderCalculator.getProfitLoss(order, closePrice);
   const reservedMargin = orderCalculator.getMargin(order.quantity, order.openPrice, order.leverage);
+  const closedOrder: ClosedOrder = {
+    orderId: order.orderId,
+    userId: order.userId,
+    symbol: order.symbol,
+    type: order.type,
+    quantity: order.quantity,
+    leverage: order.leverage,
+    takeProfit: order.takeProfit ?? null,
+    stopLoss: order.stopLoss ?? null,
+    stippage: order.stippage ?? null,
+    openPrice: order.openPrice,
+    closePrice,
+    openTime: order.openTime,
+    closeTime: new Date(),
+    profitLoss,
+    closeReason,
+  };
+  const historyRecord = {
+    orderId: closedOrder.orderId,
+    userId: closedOrder.userId,
+    symbol: closedOrder.symbol,
+    type: closedOrder.type,
+    quantity: closedOrder.quantity,
+    leverage: closedOrder.leverage,
+    openPrice: closedOrder.openPrice,
+    closePrice: closedOrder.closePrice,
+    openTime: closedOrder.openTime.getTime(),
+    closeTime: closedOrder.closeTime.getTime(),
+    profitLoss: closedOrder.profitLoss,
+    takeProfit: closedOrder.takeProfit ?? null,
+    stopLoss: closedOrder.stopLoss ?? null,
+    stippage: closedOrder.stippage ?? null,
+    closeReason,
+  };
 
   closing.add(orderId);
   try {
-    // Credit margin ± P&L and delete the open position in one transaction; a
-    // concurrent second close of the same order is rejected by Convex.
-    let settlement;
-    try {
-      settlement = await getTradingDatabase().mutation(api.engine.closePosition, {
+    // Credit margin ± P&L, delete the open position and write the history row
+    // in one transaction; a concurrent second close of the same order is
+    // rejected by Convex. One retry covers a lost response: Convex reports a
+    // close that already committed as `alreadyClosed` instead of crediting twice.
+    const settle = () =>
+      getTradingDatabase().mutation(api.engine.closePosition, {
         orderId,
         userId,
         balanceAdjustment: reservedMargin + profitLoss,
+        closedOrder: historyRecord,
+      });
+    let settlement;
+    try {
+      settlement = await settle().catch((firstError: unknown) => {
+        console.error('closePosition failed, retrying once:', { orderId, userId }, firstError);
+        return settle();
       });
     } catch (balanceUpdateError) {
       console.error('Failed to update user balance while closing order:', balanceUpdateError);
@@ -86,45 +138,15 @@ export const settleAndCloseOpenOrder = async ({
       inMemoryUser.balance = settlement.balance;
     }
 
-    const closedOrder: ClosedOrder = {
-      orderId: order.orderId,
-      userId: order.userId,
-      symbol: order.symbol,
-      type: order.type,
-      quantity: order.quantity,
-      leverage: order.leverage,
-      takeProfit: order.takeProfit ?? null,
-      stopLoss: order.stopLoss ?? null,
-      stippage: order.stippage ?? null,
-      openPrice: order.openPrice,
-      closePrice,
-      openTime: order.openTime,
-      closeTime: new Date(),
-      profitLoss,
-      closeReason,
-    };
     closeOrders.unshift(closedOrder);
+    if (closeOrders.length > ENGINE_CONFIG.MAX_IN_MEMORY_CLOSED_ORDERS) {
+      closeOrders.length = ENGINE_CONFIG.MAX_IN_MEMORY_CLOSED_ORDERS;
+    }
 
-    await publishPersistenceEvent({
-      function: 'createCloseOrder',
-      message: {
-        orderId: closedOrder.orderId,
-        userId: closedOrder.userId,
-        symbol: closedOrder.symbol,
-        type: closedOrder.type,
-        quantity: closedOrder.quantity,
-        leverage: closedOrder.leverage,
-        openPrice: closedOrder.openPrice,
-        closePrice: closedOrder.closePrice,
-        openTime: closedOrder.openTime.getTime(),
-        closeTime: closedOrder.closeTime.getTime(),
-        profitLoss: closedOrder.profitLoss,
-        takeProfit: closedOrder.takeProfit ?? null,
-        stopLoss: closedOrder.stopLoss ?? null,
-        stippage: closedOrder.stippage ?? null,
-        closeReason,
-      },
-    });
+    // The history row is already written by closePosition; the stream event is
+    // kept for engines/Convex deployments that predate that and is applied
+    // idempotently (recordClosed returns 'duplicate').
+    await publishPersistenceEvent({ function: 'createCloseOrder', message: historyRecord });
 
     return { success: true, order: closedOrder };
   } finally {

@@ -144,10 +144,12 @@ export const handleCreateOrderCommand = async (
       ...(slippage === undefined ? {} : { stippage: slippage }),
     };
 
-    // Margin reservation + position record in one Convex transaction.
-    let reservation;
-    try {
-      reservation = await getTradingDatabase().mutation(api.engine.openPosition, {
+    // Margin reservation + position record in one Convex transaction. One
+    // retry with the same orderId covers a lost response: openPosition is
+    // idempotent on orderId, so a committed first attempt is not debited twice
+    // and the position still reaches engine memory.
+    const reserve = () =>
+      getTradingDatabase().mutation(api.engine.openPosition, {
         margin,
         position: {
           orderId: order.orderId,
@@ -162,6 +164,16 @@ export const handleCreateOrderCommand = async (
           ...(stopLoss === undefined ? {} : { stopLoss }),
           ...(slippage === undefined ? {} : { stippage: slippage }),
         },
+      });
+    let reservation;
+    try {
+      reservation = await reserve().catch((firstError: unknown) => {
+        console.error(
+          'openPosition failed, retrying once:',
+          { orderId: order.orderId, userId: order.userId },
+          firstError,
+        );
+        return reserve();
       });
     } catch (dbError) {
       console.error('Error reserving margin in database:', dbError);
@@ -193,7 +205,8 @@ export const handleCreateOrderCommand = async (
       message: 'Order created successfully',
     });
   } catch (error: unknown) {
+    // Internal details stay in the log; the client gets a generic message.
     console.error('Error in handleCreateOrderCommand:', error);
-    return failure(command, error instanceof Error ? error.message : 'Failed to create order');
+    return failure(command, 'Failed to create order');
   }
 };
