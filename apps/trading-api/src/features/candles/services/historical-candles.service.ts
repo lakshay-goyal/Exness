@@ -1,3 +1,4 @@
+import type { CandleWindow } from '@repo/shared-contracts/trading-api/features/candles/services/binance-kline.service';
 import { CANDLE_INTERVALS } from '@repo/utils';
 
 import { binanceKlineService } from './binance-kline.service.js';
@@ -27,7 +28,7 @@ class HistoricalCandlesService {
     return symbolMapping[inputSymbol] || inputSymbol;
   }
 
-  async getCandles(symbol: string, interval: string) {
+  async getCandles(symbol: string, interval: string, window: CandleWindow = {}) {
     if (!allowedIntervals.includes(interval)) {
       return {
         ok: false as const,
@@ -37,7 +38,7 @@ class HistoricalCandlesService {
     }
 
     const inputSymbol = symbol.toUpperCase();
-    const result = await binanceKlineService.getCandles(inputSymbol, interval);
+    const result = await binanceKlineService.getCandles(inputSymbol, interval, window);
 
     if (!result.ok) {
       return {

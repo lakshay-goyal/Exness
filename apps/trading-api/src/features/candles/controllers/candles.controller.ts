@@ -11,9 +11,14 @@ import { historicalCandlesService } from '../services/historical-candles.service
 class CandlesController {
   getCandles = asyncHandler(async (req: Request, res: Response) => {
     // validateQuery(GetCandlesQuerySchema) replaced req.query with the parsed value
-    const { symbol, interval } = req.query as unknown as GetCandlesQueryInput;
+    const { symbol, interval, limit, startTime, endTime } =
+      req.query as unknown as GetCandlesQueryInput;
 
-    const result = await historicalCandlesService.getCandles(symbol, interval);
+    const result = await historicalCandlesService.getCandles(symbol, interval, {
+      limit,
+      startTime,
+      endTime,
+    });
 
     if (!result.ok) {
       return ResponseWriter.badRequest(res, result.error);

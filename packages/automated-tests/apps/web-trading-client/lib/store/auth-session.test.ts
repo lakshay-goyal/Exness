@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { VerifyResult } from '../../../../../../apps/web-trading-client/lib/store/api';
 import {
   decodeTokenUser,
+  takeTokenFromUrl,
   verifySession,
 } from '../../../../../../apps/web-trading-client/lib/store/auth-session';
 
@@ -93,5 +94,31 @@ describe('verifySession', () => {
     const { verify, calls } = sequence({ status: 'valid' });
     expect((await verifySession('garbage', { verify, wait: noWait })).status).toBe('invalid');
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('takeTokenFromUrl', () => {
+  test('reads the magic-link token from the fragment and strips it', () => {
+    expect(takeTokenFromUrl('https://app.test/dashboard#token=abc.def')).toEqual({
+      token: 'abc.def',
+      cleanedUrl: 'https://app.test/dashboard',
+    });
+  });
+
+  test('still accepts a legacy ?token= link and strips it', () => {
+    expect(takeTokenFromUrl('https://app.test/dashboard?token=abc&tab=open')).toEqual({
+      token: 'abc',
+      cleanedUrl: 'https://app.test/dashboard?tab=open',
+    });
+  });
+
+  test('keeps other fragment values and reports no token when absent', () => {
+    expect(takeTokenFromUrl('https://app.test/dashboard#token=t&x=1').cleanedUrl).toBe(
+      'https://app.test/dashboard#x=1',
+    );
+    expect(takeTokenFromUrl('https://app.test/dashboard#section')).toEqual({
+      token: null,
+      cleanedUrl: 'https://app.test/dashboard#section',
+    });
   });
 });

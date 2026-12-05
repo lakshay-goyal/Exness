@@ -1,6 +1,7 @@
 'use client';
 
 import type { Trade } from '@repo/shared-contracts/web-trading-client/components/dashboard/orders/TradeDetails';
+import { getOrderMargin } from '@repo/trading-client-state';
 import { X } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect } from 'react';
@@ -45,9 +46,8 @@ export function TradeDetails({
     return () => window.removeEventListener('keydown', onKey);
   }, [trade, onDismiss]);
 
-  const margin = trade
-    ? (trade.volume * trade.openPrice) / (trade.leverage > 0 ? trade.leverage : 100)
-    : null;
+  // Same rule as the engine and the rest of the UI (full notional is reserved).
+  const margin = trade ? getOrderMargin(trade) : null;
 
   const details: Array<{ label: string; value: ReactNode }> = trade
     ? [

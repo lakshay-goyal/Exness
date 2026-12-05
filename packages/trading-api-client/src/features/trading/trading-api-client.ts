@@ -26,6 +26,40 @@ import { parseArrayResponsePayload } from '../../shared/parsing/parse-array-resp
  */
 const CONTENT_TYPE = HTTP_HEADERS.CONTENT_TYPE;
 
+/** Reads give up after this long; a hung request must not keep a spinner or poll stuck. */
+const READ_TIMEOUT_MS = 10_000;
+/** Order create/close may wait on the engine (whose own RPC timeout is 10s) and Convex. */
+const MUTATION_TIMEOUT_MS = 20_000;
+
+/**
+ * Signal that aborts when `timeoutMs` elapses or when `outer` aborts, without
+ * relying on AbortSignal.timeout/any (not available on every Hermes build).
+ */
+const timeoutSignal = (
+  timeoutMs: number,
+  outer: AbortSignal | null | undefined,
+): { signal: AbortSignal; timedOut: () => boolean; dispose: () => void } => {
+  const controller = new AbortController();
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+    controller.abort();
+  }, timeoutMs);
+  const forwardAbort = (): void => {
+    controller.abort();
+  };
+  if (outer?.aborted) controller.abort();
+  else outer?.addEventListener('abort', forwardAbort);
+  return {
+    signal: controller.signal,
+    timedOut: () => expired,
+    dispose: () => {
+      clearTimeout(timer);
+      outer?.removeEventListener('abort', forwardAbort);
+    },
+  };
+};
+
 const unwrapEnvelope = (body: unknown): unknown => {
   if (body !== null && typeof body === 'object' && 'success' in body && 'data' in body) {
     return (body as { data: unknown }).data;
@@ -125,17 +159,25 @@ export class TradingApiClient {
   }
 
   private async mutate<T>(path: string, token: string, body: unknown): Promise<T> {
-    return this.request<T>(path, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${token}`,
-        [CONTENT_TYPE]: 'application/json',
+    return this.request<T>(
+      path,
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token}`,
+          [CONTENT_TYPE]: 'application/json',
+        },
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body),
-    });
+      MUTATION_TIMEOUT_MS,
+    );
   }
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    timeoutMs: number = READ_TIMEOUT_MS,
+  ): Promise<T> {
     const headersInit: Record<string, string> = {};
 
     const { headers: optionsHeaders } = this.options;
@@ -162,18 +204,31 @@ export class TradingApiClient {
       }
     }
 
-    const response = await this.fetcher(`${this.options.baseUrl}${path}`, {
-      ...init,
-      headers: headersInit,
-    });
+    // A caller's abort (superseded poll) still rejects with the fetch abort
+    // error; only an expired timeout is reported as a timeout.
+    const deadline = timeoutSignal(timeoutMs, init.signal);
+    try {
+      const response = await this.fetcher(`${this.options.baseUrl}${path}`, {
+        ...init,
+        headers: headersInit,
+        signal: deadline.signal,
+      });
 
-    if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as ErrorResponse | null;
-      const message = body?.message ?? body?.error ?? `Backend request failed: ${path}`;
-      throw new Error(message);
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as ErrorResponse | null;
+        const message = body?.message ?? body?.error ?? `Backend request failed: ${path}`;
+        throw new Error(message);
+      }
+
+      return unwrapEnvelope((await response.json()) as unknown) as T;
+    } catch (error) {
+      if (deadline.timedOut()) {
+        throw new Error('The server took too long to respond. Please try again.');
+      }
+      throw error;
+    } finally {
+      deadline.dispose();
     }
-
-    return unwrapEnvelope((await response.json()) as unknown) as T;
   }
 }
 

@@ -87,57 +87,56 @@ class AuthService {
       return { ok: false as const, error: 'Refresh token is required' };
     }
 
-    try {
-      const refreshUser = verifyMobileRefreshToken(refreshToken);
+    // Token checks return null instead of throwing, so anything thrown below is
+    // a database/infrastructure failure and propagates as a 5xx instead of a
+    // 401 that would sign the mobile user out.
+    const refreshUser = verifyMobileRefreshToken(refreshToken);
 
-      if (!refreshUser) {
-        return { ok: false as const, error: 'Invalid refresh token' };
-      }
-
-      const tradingUser = await getTradingDatabase().query(api.users.getByUserIdOrEmail, {
-        userId: refreshUser.id,
-        email: refreshUser.email,
-      });
-
-      if (!tradingUser || tradingUser.email !== refreshUser.email) {
-        return { ok: false as const, error: 'Invalid refresh token' };
-      }
-
-      const authUser = await getTradingDatabase().query(api.authUsers.getByEmail, {
-        email: tradingUser.email,
-      });
-
-      const accessToken = createLegacyJwt({
-        id: tradingUser.userID,
-        email: tradingUser.email,
-      });
-
-      try {
-        await this.ensureEngineUser(req, tradingUser.userID, tradingUser.email);
-      } catch (error) {
-        console.error('Failed to ensure refreshed mobile user in Engine:', error);
-      }
-
-      return {
-        ok: true as const,
-        data: {
-          token: accessToken,
-          accessToken,
-          refreshToken,
-          accessTokenExpiresIn: 60 * 60 * 24 * 7,
-          refreshTokenExpiresIn: 60 * 60 * 24 * 30,
-          user: {
-            id: tradingUser.userID,
-            email: tradingUser.email,
-            name: authUser?.name || tradingUser.email,
-            image: authUser?.image,
-            hasMobilePin: Boolean(authUser?.mobilePinHash),
-          },
-        },
-      };
-    } catch {
-      return { ok: false as const, error: 'Invalid or expired refresh token' };
+    if (!refreshUser) {
+      return { ok: false as const, error: 'Invalid refresh token' };
     }
+
+    const tradingUser = await getTradingDatabase().query(api.users.getByUserIdOrEmail, {
+      userId: refreshUser.id,
+      email: refreshUser.email,
+    });
+
+    if (!tradingUser || tradingUser.email !== refreshUser.email) {
+      return { ok: false as const, error: 'Invalid refresh token' };
+    }
+
+    const authUser = await getTradingDatabase().query(api.authUsers.getByEmail, {
+      email: tradingUser.email,
+    });
+
+    const accessToken = createLegacyJwt({
+      id: tradingUser.userID,
+      email: tradingUser.email,
+    });
+
+    try {
+      await this.ensureEngineUser(req, tradingUser.userID, tradingUser.email);
+    } catch (error) {
+      console.error('Failed to ensure refreshed mobile user in Engine:', error);
+    }
+
+    return {
+      ok: true as const,
+      data: {
+        token: accessToken,
+        accessToken,
+        refreshToken,
+        accessTokenExpiresIn: 60 * 60 * 24 * 7,
+        refreshTokenExpiresIn: 60 * 60 * 24 * 30,
+        user: {
+          id: tradingUser.userID,
+          email: tradingUser.email,
+          name: authUser?.name || tradingUser.email,
+          image: authUser?.image,
+          hasMobilePin: Boolean(authUser?.mobilePinHash),
+        },
+      },
+    };
   }
 
   async setMobilePin(req: Request, pin: unknown) {
@@ -201,9 +200,7 @@ class AuthService {
       };
     } catch (error: unknown) {
       console.error('Login error:', error);
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to process login request';
-      return { ok: false as const, error: errorMessage };
+      return { ok: false as const, error: 'Failed to process login request' };
     }
   }
 
@@ -224,10 +221,12 @@ class AuthService {
       const account = await ensureTradingUser(userId, userEmail);
       const result = await this.ensureEngineUser(req, account.userID, account.email);
       if (result.function === 'createUser') {
-        if (result.message === account.userID || result.message === 'user Already Exist') {
+        if (result.message === account.userID) {
+          // The access token travels in the URL fragment, which browsers never
+          // send to a server, so it stays out of proxy and access logs.
           return {
             ok: true as const,
-            redirect: `${config.FRONTEND_URL}/dashboard?token=${encodeURIComponent(
+            redirect: `${config.FRONTEND_URL}/dashboard#token=${encodeURIComponent(
               createLegacyJwt({ id: account.userID, email: account.email }),
             )}`,
           };
@@ -235,8 +234,13 @@ class AuthService {
 
         return { ok: true as const, text: 'User already existed' };
       }
-    } catch {
-      return { ok: false as const, error: 'Trade not placed', statusCode: 411 };
+    } catch (error) {
+      console.error('Sign-in link exchange failed:', { userId }, error);
+      return {
+        ok: false as const,
+        error: 'Sign-in is temporarily unavailable. Please try the link again in a moment.',
+        statusCode: 503,
+      };
     }
 
     return { ok: false as const, error: 'Invalid token ❌' };
@@ -342,7 +346,7 @@ class AuthService {
           data: {
             success: true,
             message:
-              result.message === canonicalUserId || result.message === 'user Already Exist'
+              result.message === canonicalUserId
                 ? 'User ensured in Engine and DBStorage'
                 : 'User creation initiated',
             userId: canonicalUserId,

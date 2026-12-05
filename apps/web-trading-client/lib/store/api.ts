@@ -47,6 +47,11 @@ const parseTradeList = <T>(message: unknown): T[] => {
 
 /* ------------------------------------------------------------ trading */
 
+/** Order create/close wait on the engine (10s RPC timeout) and Convex; give up well after that. */
+const MUTATION_TIMEOUT_MS = 20000;
+/** Auth calls that a page waits on. */
+const AUTH_TIMEOUT_MS = 15000;
+
 export const webTradingGateway: TradingApiGateway = {
   async fetchBalance({ token, signal }) {
     const response = await axios.get<Envelope<{ status?: string; message?: unknown }>>(
@@ -81,7 +86,7 @@ export const webTradingGateway: TradingApiGateway = {
     const response = await axios.post<Envelope<{ orderId?: string }>>(
       `${getBackendUrl()}/api/v1/trade/create`,
       payload,
-      { headers: authHeaders(requireToken(token)) },
+      { headers: authHeaders(requireToken(token)), timeout: MUTATION_TIMEOUT_MS },
     );
     return { orderId: payloadOf(response.data)?.orderId };
   },
@@ -90,7 +95,7 @@ export const webTradingGateway: TradingApiGateway = {
     await axios.post(
       `${getBackendUrl()}/api/v1/trade/close`,
       { orderId },
-      { headers: authHeaders(requireToken(token)) },
+      { headers: authHeaders(requireToken(token)), timeout: MUTATION_TIMEOUT_MS },
     );
   },
 };
@@ -128,7 +133,7 @@ export async function requestLoginLink(email: string): Promise<void> {
   await axios.post(
     `${getBackendUrl()}/api/v1/auth/login`,
     { email },
-    { headers: backendRequestHeaders },
+    { headers: backendRequestHeaders, timeout: AUTH_TIMEOUT_MS },
   );
 }
 
@@ -142,7 +147,7 @@ export async function requestVerifyUser(token: string): Promise<VerifyResult> {
     const response = await axios.post<Envelope<{ exists?: boolean; userId?: string }>>(
       `${getBackendUrl()}/api/v1/auth/verify-user`,
       {},
-      { headers: authHeaders(token) },
+      { headers: authHeaders(token), timeout: AUTH_TIMEOUT_MS },
     );
     const payload = payloadOf(response.data);
     return { status: 'valid', userId: payload?.userId };
@@ -163,7 +168,7 @@ export async function requestEnsureUser(token: string): Promise<void> {
     await axios.post(
       `${getBackendUrl()}/api/v1/auth/ensure-user`,
       {},
-      { headers: authHeaders(token) },
+      { headers: authHeaders(token), timeout: AUTH_TIMEOUT_MS },
     );
   } catch (error) {
     console.error('Error ensuring user:', error);

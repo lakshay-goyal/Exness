@@ -89,6 +89,10 @@ export function TradesTab({
     },
     [onCloseTrade],
   );
+  // Stable so memoized closed cards skip the per-price-flush re-render.
+  const selectClosedTrade = useCallback((id: string) => {
+    setSelectedTrade({ status: 'closed', id });
+  }, []);
   const switchTradeKind = useCallback(
     (nextKind: TradeKind) => {
       if (nextKind === kind) return;
@@ -203,11 +207,7 @@ export function TradesTab({
                 ))
               ) : (
                 closedOrders.map((trade) => (
-                  <ClosedTradeCard
-                    key={trade.id}
-                    onPress={() => setSelectedTrade({ status: 'closed', id: trade.id })}
-                    trade={trade}
-                  />
+                  <ClosedTradeCard key={trade.id} onSelect={selectClosedTrade} trade={trade} />
                 ))
               )}
             </View>

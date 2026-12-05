@@ -5,7 +5,7 @@ import {
   parseBinanceBookTickerMessage,
   priceNormalizer,
 } from '@repo/trading-domain';
-import { BINANCE_CONFIG } from '@repo/utils/constants';
+import { BINANCE_CONFIG, ENGINE_CONFIG } from '@repo/utils/constants';
 import WebSocket from 'ws';
 
 import { type Prices, prices } from '../engine-state/live-execution-prices.js';
@@ -13,19 +13,29 @@ import { openOrders } from '../engine-state/open-and-closed-orders.js';
 import { settleAndCloseOpenOrder } from '../orders/close-order.handler.js';
 
 const MAX_RECONNECT_DELAY_MS = BINANCE_CONFIG.ENGINE_RECONNECT_MAX_MS;
+const SILENCE_LIMIT_MS = ENGINE_CONFIG.MARKET_FEED_SILENCE_MS;
 
 export class BinanceMarketDataService {
   private ws: WebSocket | undefined;
   private reconnectAttempts = 0;
   private stopped = false;
+  private lastMessageAt = 0;
+  private watchdog: ReturnType<typeof setInterval> | undefined;
 
   start(): void {
     this.stopped = false;
     this.connect();
+    // A half-open socket never emits 'close', so prices would silently go
+    // stale; terminate a silent socket and let the close handler reconnect.
+    this.watchdog ??= setInterval(() => {
+      this.terminateSilentSocket();
+    }, SILENCE_LIMIT_MS / 3);
   }
 
   stop(): void {
     this.stopped = true;
+    clearInterval(this.watchdog);
+    this.watchdog = undefined;
     this.ws?.close();
   }
 
@@ -39,6 +49,7 @@ export class BinanceMarketDataService {
   private connect(): void {
     const ws = new WebSocket(getBinanceCombinedBookTickerUrl());
     this.ws = ws;
+    this.lastMessageAt = Date.now();
 
     ws.on('open', () => {
       this.reconnectAttempts = 0;
@@ -63,10 +74,22 @@ export class BinanceMarketDataService {
     });
 
     ws.on('message', (data: WebSocket.RawData) => {
+      this.lastMessageAt = Date.now();
       this.handleMessage(data).catch((error: unknown) => {
         console.error('Error handling Binance market data:', error);
       });
     });
+  }
+
+  private terminateSilentSocket(): void {
+    const ws = this.ws;
+    if (this.stopped || ws === undefined) return;
+    if (ws.readyState !== WebSocket.OPEN && ws.readyState !== WebSocket.CONNECTING) return;
+    const silentMs = Date.now() - this.lastMessageAt;
+    if (silentMs < SILENCE_LIMIT_MS) return;
+    console.error(`Binance WebSocket silent for ${silentMs}ms; terminating to reconnect`);
+    this.lastMessageAt = Date.now();
+    ws.terminate();
   }
 
   private async handleMessage(data: WebSocket.RawData): Promise<void> {
