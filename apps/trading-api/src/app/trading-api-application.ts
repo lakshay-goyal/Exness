@@ -19,6 +19,7 @@ import {
   type EngineFetch,
   TradingEngineRpcClient,
 } from '../infrastructure/engine/trading-engine-rpc-client.js';
+import { createCorsOriginPolicy } from './cors-origin-policy.js';
 
 /** Builds the Express trading API with authentication, request validation, feature routes, error responses, and the engine client. */
 export class TradingApiApplication {
@@ -47,9 +48,16 @@ export class TradingApiApplication {
 
   private configureSecurity() {
     this.app.use(helmet());
+    const isAllowedOrigin = createCorsOriginPolicy({
+      frontendUrl: config.FRONTEND_URL,
+      backendUrl: config.BACKEND_URL,
+      nodeEnv: config.NODE_ENV,
+    });
     this.app.use(
       cors({
-        origin: true,
+        origin: (origin, callback) => {
+          callback(null, isAllowedOrigin(origin));
+        },
         credentials: true,
       }),
     );
@@ -70,8 +78,9 @@ export class TradingApiApplication {
   }
 
   private configureBodyParsing() {
-    this.app.use(express.json({ limit: '10mb' }));
-    this.app.use(express.urlencoded({ extended: true }));
+    // Every JSON body this API accepts is a few hundred bytes.
+    this.app.use(express.json({ limit: '100kb' }));
+    this.app.use(express.urlencoded({ extended: true, limit: '100kb' }));
     this.app.use(cookieParser());
   }
 

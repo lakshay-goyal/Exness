@@ -15,4 +15,6 @@ export interface ConvexServerClientOptions {
   url: string;
   secret: string;
   fetch?: typeof globalThis.fetch;
+  /** Aborts a Convex HTTP call that has not answered within this many milliseconds. */
+  requestTimeoutMs?: number;
 }

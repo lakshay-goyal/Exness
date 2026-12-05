@@ -77,8 +77,8 @@ class AuthController {
     }
 
     if (!result.ok) {
-      if ('statusCode' in result && result.statusCode === 411) {
-        return ResponseWriter.error(res, 411, result.error);
+      if ('statusCode' in result && result.statusCode !== undefined) {
+        return ResponseWriter.text(res, result.statusCode, result.error);
       }
       return ResponseWriter.text(res, 401, result.error);
     }

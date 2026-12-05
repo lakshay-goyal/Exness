@@ -1,13 +1,22 @@
 import type { CreateOrderCommand } from '@repo/shared-contracts';
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
-// Fake Convex: record the reservation and approve it.
-const mutations: Array<{ margin: number; position: { openPrice: number } }> = [];
+// Fake Convex: record the reservation and approve it, unless a test scripted
+// a thrown transport error for the next call.
+const mutations: { margin: number; position: { openPrice: number; orderId: string } }[] = [];
+let transportFailures = 0;
 await mock.module('@repo/trading-database', () => ({
   api: { engine: { openPosition: 'engine:openPosition' } },
   getTradingDatabase: () => ({
-    mutation: (_ref: unknown, args: { margin: number; position: { openPrice: number } }) => {
+    mutation: (
+      _ref: unknown,
+      args: { margin: number; position: { openPrice: number; orderId: string } },
+    ) => {
       mutations.push(args);
+      if (transportFailures > 0) {
+        transportFailures -= 1;
+        return Promise.reject(new Error('fetch failed'));
+      }
       return Promise.resolve({ ok: true, balance: 1_000_000 });
     },
   }),
@@ -55,6 +64,7 @@ const result = async (command: CreateOrderCommand) =>
 
 beforeEach(() => {
   mutations.length = 0;
+  transportFailures = 0;
   openOrders.length = 0;
   users.splice(0, users.length, { userId: 'u1', userEmail: 'a@b.co', balance: 1_000_000 });
   setLivePrice(99_990, 100_000);
@@ -121,5 +131,24 @@ describe('handleCreateOrderCommand pricing', () => {
     const res = await result(order({ ask: 100_000, takeProfit: 100_050 }));
     expect(res.success).toBe(false);
     expect(res.error).toContain('take profit must be above');
+  });
+});
+
+describe('handleCreateOrderCommand reservation retry', () => {
+  test('retries a lost reservation once with the same order id and opens the position', async () => {
+    transportFailures = 1;
+    const res = await result(order());
+    expect(res.success).toBe(true);
+    expect(openOrders).toHaveLength(1);
+    const openedId = openOrders[0]?.orderId ?? 'missing';
+    expect(mutations.map((call) => call.position.orderId)).toEqual([openedId, openedId]);
+  });
+
+  test('reports a database failure without opening the position when the retry also fails', async () => {
+    transportFailures = 2;
+    const res = await result(order());
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('Failed to update balance in database');
+    expect(openOrders).toHaveLength(0);
   });
 });

@@ -9,7 +9,8 @@
 # First run: `bun run setup:local` (starts redis + convex, generates the admin
 # key, pushes packages/trading-database/convex functions and sets CONVEX_SERVER_SECRET).
 # All services read the root .env; Docker-specific hosts are overridden below.
-# Host ports are overridable from .env (REDIS_HOST_PORT, CONVEX_PORT, ...).
+# Host ports are overridable from .env (REDIS_HOST_PORT, CONVEX_PORT, ...) and
+# bound to 127.0.0.1: Redis has no password and Convex/backend are internal.
 
 x-app-env: &app-env
   REDIS_URL: redis://redis:6379
@@ -26,8 +27,8 @@ services:
     stop_grace_period: 10s
     stop_signal: SIGINT
     ports:
-      - '${CONVEX_PORT:-3210}:3210'
-      - '${CONVEX_SITE_PORT:-3211}:3211'
+      - '127.0.0.1:${CONVEX_PORT:-3210}:3210'
+      - '127.0.0.1:${CONVEX_SITE_PORT:-3211}:3211'
     volumes:
       - convex_data:/convex/data
     environment:
@@ -50,7 +51,7 @@ services:
     stop_grace_period: 10s
     stop_signal: SIGINT
     ports:
-      - '${CONVEX_DASHBOARD_PORT:-6791}:6791'
+      - '127.0.0.1:${CONVEX_DASHBOARD_PORT:-6791}:6791'
     environment:
       NEXT_PUBLIC_DEPLOYMENT_URL: http://127.0.0.1:${CONVEX_PORT:-3210}
     depends_on:
@@ -63,7 +64,7 @@ services:
     image: redis:7-alpine
     container_name: exness-redis
     ports:
-      - '${REDIS_HOST_PORT:-6379}:6379'
+      - '127.0.0.1:${REDIS_HOST_PORT:-6379}:6379'
     volumes:
       - redis_data:/data
     healthcheck:
@@ -91,6 +92,20 @@ services:
         condition: service_healthy
       convex:
         condition: service_healthy
+    # /health answers once state is restored from Convex and the RPC port is
+    # open, so `docker compose up --wait` (deploy) fails on a dead engine.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bun',
+          '-e',
+          "fetch('http://127.0.0.1:8080/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     networks:
       - exness-network
     restart: unless-stopped
@@ -132,9 +147,23 @@ services:
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     ports:
-      - '8000:8000'
+      - '127.0.0.1:8000:8000'
+    # Images are bun-only (no curl): bun's fetch probes the HTTP health route.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bun',
+          '-e',
+          "fetch('http://127.0.0.1:8000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     depends_on:
-      - engine
+      engine:
+        condition: service_healthy
     networks:
       - exness-network
     restart: unless-stopped
@@ -145,7 +174,7 @@ services:
       dockerfile: apps/docker/web-trading-client.Dockerfile
     container_name: exness-web
     ports:
-      - '3001:3001'
+      - '127.0.0.1:3001:3001'
     depends_on:
       - backend
     networks:

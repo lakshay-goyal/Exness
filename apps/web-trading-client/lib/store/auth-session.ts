@@ -32,6 +32,25 @@ export const decodeTokenUser = (token: string): SessionUser | null => {
   }
 };
 
+/**
+ * Pulls the magic-link token out of a URL. The backend now redirects with
+ * `#token=` (a fragment never reaches servers or their logs); `?token=` is still
+ * read so links issued before that change keep working. Returns the URL with
+ * the token removed, for `history.replaceState`.
+ */
+export const takeTokenFromUrl = (href: string): { token: string | null; cleanedUrl: string } => {
+  const url = new URL(href);
+  const fragment = new URLSearchParams(url.hash.replace(/^#/, ''));
+  const token = fragment.get('token') ?? url.searchParams.get('token');
+  if (fragment.has('token')) {
+    fragment.delete('token');
+    const rest = fragment.toString();
+    url.hash = rest ? `#${rest}` : '';
+  }
+  url.searchParams.delete('token');
+  return { token: token || null, cleanedUrl: url.toString() };
+};
+
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -70,7 +89,7 @@ const storage = (): StorageLike | null =>
  */
 export const createSessionThunks = (deps: VerifyDeps = {}) => {
   /**
-   * Restores the session from `?token=` (magic link) or localStorage. Resolves
+   * Restores the session from the magic-link token (see takeTokenFromUrl) or localStorage. Resolves
    * to whether the user is signed in. Stored tokens survive a transient
    * verification error so a reload can retry.
    */

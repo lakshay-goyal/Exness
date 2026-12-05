@@ -8,14 +8,35 @@ import { orderCalculator } from '@repo/trading-domain';
 import type { CryptoAsset } from '../../shared/models/trading-view-models';
 import type { TicketState } from './order-ticket-draft-slice';
 
-/** Positive finite number from a typed field, else undefined (empty or invalid). */
-export const parsePositiveOrderTicketPrice = (value: string): number | undefined => {
-  const parsed = Number.parseFloat(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+const PLAIN_DECIMAL = /^(\d+\.?\d*|\.\d+)$/;
+const THOUSANDS_GROUPED = /^\d{1,3}(,\d{3})+$/;
+
+/**
+ * Strict number from a typed ticket field: plain digits with one optional
+ * decimal separator. A single comma is read as the decimal separator (`1,5` is
+ * 1.5) unless it looks like thousands grouping (`60,000`), which is ambiguous
+ * and rejected, as are exponents, signs and trailing text (`1e3`, `0.01abc`).
+ * Returns null for empty or invalid input; never truncates like parseFloat.
+ */
+export const parseOrderTicketNumber = (value: string): number | null => {
+  const trimmed = value.trim();
+  if (trimmed === '' || THOUSANDS_GROUPED.test(trimmed)) return null;
+  const commas = trimmed.split(',').length - 1;
+  const normalized = commas === 1 && !trimmed.includes('.') ? trimmed.replace(',', '.') : trimmed;
+  if (!PLAIN_DECIMAL.test(normalized)) return null;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
 };
 
+/** Positive finite number from a typed field, else undefined (empty or invalid). */
+export const parsePositiveOrderTicketPrice = (value: string): number | undefined => {
+  const parsed = parseOrderTicketNumber(value);
+  return parsed !== null && parsed > 0 ? parsed : undefined;
+};
+
+/** undefined for an empty field, NaN for one that is not a valid number. */
 const parseOptional = (value: string): number | undefined =>
-  value.trim() === '' ? undefined : Number.parseFloat(value);
+  value.trim() === '' ? undefined : (parseOrderTicketNumber(value) ?? Number.NaN);
 
 const hasLiveQuote = (asset: Pick<CryptoAsset, 'bid' | 'ask'>): boolean =>
   Number.isFinite(asset.bid) && Number.isFinite(asset.ask) && asset.bid > 0 && asset.ask > 0;
@@ -33,7 +54,7 @@ export const validateOrderTicketForSubmission = (
   if (asset === undefined) return { ok: false, error: 'Select a market first.' };
 
   const fail = (error: string): TicketValidation => ({ ok: false, error });
-  const volume = Number.parseFloat(ticket.volume);
+  const volume = parseOrderTicketNumber(ticket.volume);
   const leverage = Number(ticket.leverage.trim());
   const takeProfit = parseOptional(ticket.takeProfit);
   const stopLoss = parseOptional(ticket.stopLoss);
@@ -43,7 +64,8 @@ export const validateOrderTicketForSubmission = (
   if (!hasLiveQuote(asset)) {
     return fail('Live bid and ask prices are not available yet. Please wait for market data.');
   }
-  if (!Number.isFinite(volume) || volume <= 0) return fail('Volume must be greater than 0.');
+  if (volume === null) return fail('Volume must be a number, for example 0.01.');
+  if (volume <= 0) return fail('Volume must be greater than 0.');
   if (!Number.isInteger(leverage) || leverage <= 0) {
     return fail('Leverage must be a positive whole number.');
   }
@@ -99,8 +121,7 @@ export const estimateOrderTicketMargin = (
   asset: Pick<CryptoAsset, 'price'> | null | undefined,
   freeMargin: number | null,
 ): TicketEstimate => {
-  const parsedVolume = Number.parseFloat(ticket.volume);
-  const volume = Number.isFinite(parsedVolume) ? parsedVolume : 0;
+  const volume = parseOrderTicketNumber(ticket.volume) ?? 0;
   const parsedLeverage = Number(ticket.leverage.trim());
   const leverage = Number.isInteger(parsedLeverage) && parsedLeverage > 0 ? parsedLeverage : null;
   const marginRequired =

@@ -28,15 +28,19 @@ export const auth = betterAuth({
   user: {
     modelName: 'authUser',
     additionalFields: {
+      // Written only by the server (authUsers.setMobilePin); `input: false`
+      // stops clients setting them through better-auth's sign-up/update-user.
       mobilePinHash: {
         type: 'string',
         required: false,
         returned: false,
+        input: false,
       },
       mobilePinSetAt: {
         type: 'date',
         required: false,
         returned: false,
+        input: false,
       },
     },
   },

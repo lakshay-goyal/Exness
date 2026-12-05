@@ -918,16 +918,35 @@
             "format": "uuid",
             "example": "7c489c62-e6bd-4e92-9694-813bebfce1ba"
           },
-          "symbol": { "type": "string", "example": "SOL" },
+          "userId": { "type": "string", "example": "0b6c2f0e-3d1a-4f7e-9a51-2c8e5d7b1a90" },
+          "symbol": { "type": "string", "enum": ["btc", "eth", "sol"], "example": "sol" },
           "type": { "type": "string", "enum": ["buy", "sell"], "example": "buy" },
           "quantity": { "type": "number", "example": 2.5 },
-          "price": { "type": "number", "example": 142.5 },
           "leverage": { "type": "integer", "example": 10 },
-          "createdAt": {
+          "openPrice": {
+            "type": "number",
+            "description": "Execution price when the position opened.",
+            "example": 142.5
+          },
+          "openTime": {
             "type": "string",
             "format": "date-time",
             "example": "2026-06-08T18:22:45.000Z"
-          }
+          },
+          "takeProfit": { "type": "number", "example": 150.0, "nullable": true },
+          "stopLoss": { "type": "number", "example": 138.5, "nullable": true },
+          "stippage": {
+            "type": "number",
+            "description": "Slippage tolerance (%) the order was placed with. The field name is spelled `stippage` on the wire.",
+            "example": 0.5,
+            "nullable": true
+          },
+          "currentPrice": {
+            "type": "number",
+            "description": "Live price the position would close at (bid for buy, ask for sell).",
+            "example": 143.1
+          },
+          "status": { "type": "string", "enum": ["open"], "example": "open" }
         }
       },
       "ClosedOrderDetails": {
@@ -938,21 +957,45 @@
             "format": "uuid",
             "example": "7c489c62-e6bd-4e92-9694-813bebfce1ba"
           },
-          "symbol": { "type": "string", "example": "SOL" },
+          "symbol": { "type": "string", "enum": ["btc", "eth", "sol"], "example": "sol" },
           "type": { "type": "string", "enum": ["buy", "sell"], "example": "buy" },
           "quantity": { "type": "number", "example": 2.5 },
-          "entryPrice": { "type": "number", "example": 142.5 },
+          "leverage": { "type": "integer", "example": 10 },
+          "openPrice": {
+            "type": "number",
+            "description": "Execution price when the position opened.",
+            "example": 142.5
+          },
           "closePrice": { "type": "number", "example": 145.2 },
-          "pnl": {
+          "openTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-06-08T18:22:45.000Z"
+          },
+          "closeTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-06-08T18:30:12.000Z"
+          },
+          "profitLoss": {
             "type": "number",
             "description": "Realized profit or loss in virtual currency.",
             "example": 6.75
           },
-          "closedAt": {
+          "takeProfit": { "type": "number", "example": 150.0, "nullable": true },
+          "stopLoss": { "type": "number", "example": 138.5, "nullable": true },
+          "stippage": {
+            "type": "number",
+            "description": "Slippage tolerance (%) the order was placed with. The field name is spelled `stippage` on the wire.",
+            "example": 0.5,
+            "nullable": true
+          },
+          "closeReason": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-06-08T18:30:12.000Z"
-          }
+            "enum": ["manual", "take_profit", "stop_loss"],
+            "example": "manual"
+          },
+          "status": { "type": "string", "enum": ["closed"], "example": "closed" }
         }
       },
       "CandleDataResponse": {

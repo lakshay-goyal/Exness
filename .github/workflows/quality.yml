@@ -41,3 +41,9 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Check repository quality
         run: bun run check
+      # The VPS deploys any green main commit, so a commit that does not build
+      # must not go green. This is the deploy's own build (engine, dbstorage and
+      # backend bundles plus the web static export, with same-origin /api);
+      # mobile ships through EAS and is not built here.
+      - name: Build (same as deploy)
+        run: bash scripts/build-tunnel.sh

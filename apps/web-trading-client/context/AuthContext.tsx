@@ -10,7 +10,12 @@ import {
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useRef } from 'react';
 
-import { restoreSession, revalidateSession, signOut } from '@/lib/store/auth-session';
+import {
+  restoreSession,
+  revalidateSession,
+  signOut,
+  takeTokenFromUrl,
+} from '@/lib/store/auth-session';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
 
 const REVALIDATE_MS = 5 * 60 * 1000;
@@ -31,11 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
   useEffect(() => {
     if (restoreStarted.current) return;
     restoreStarted.current = true;
-    const url = new URL(window.location.href);
-    const tokenFromUrl = url.searchParams.get('token');
+    const { token: tokenFromUrl, cleanedUrl } = takeTokenFromUrl(window.location.href);
     if (tokenFromUrl) {
-      url.searchParams.delete('token');
-      window.history.replaceState({}, '', url.toString());
+      window.history.replaceState({}, '', cleanedUrl);
     }
     void dispatch(restoreSession(tokenFromUrl))
       .unwrap()
