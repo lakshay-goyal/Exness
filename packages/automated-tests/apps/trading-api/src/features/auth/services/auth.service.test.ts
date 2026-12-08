@@ -22,6 +22,15 @@ await mock.module('@repo/trading-database', () => ({
       tradingUser instanceof Error ? Promise.reject(tradingUser) : Promise.resolve(tradingUser),
   }),
 }));
+// Bun shares module mocks across test files, and mobile-auth.test.ts stubs this module to
+// return null. Mock it here too so these tests do not depend on file order.
+await mock.module(
+  '../../../../../../../../apps/trading-api/src/features/auth/services/trading-user.js',
+  () => ({
+    ensureTradingUser: () =>
+      tradingUser instanceof Error ? Promise.reject(tradingUser) : Promise.resolve(tradingUser),
+  }),
+);
 
 process.env.JWT_SECRET ??= 'test-secret';
 const { createLoginLinkToken, createMobileRefreshToken } =
